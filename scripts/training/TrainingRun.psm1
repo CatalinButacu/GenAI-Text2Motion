@@ -82,6 +82,7 @@ function __StopTrainingProcess([Diagnostics.Process]$Process) {
                 $stopped += Stop-Process -Id $processId -Force -PassThru -ErrorAction Stop
             }
             catch [Microsoft.PowerShell.Commands.ProcessCommandException] {
+                Wait-Process -Id $processId -Timeout 10 -ErrorAction SilentlyContinue
                 if (Get-CimInstance Win32_Process -Filter "ProcessId=$processId" -ErrorAction Stop) {
                     throw
                 }
