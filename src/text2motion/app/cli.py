@@ -14,6 +14,7 @@ from jsonargparse import ArgumentParser as RequestParser
 from jsonargparse.typing import register_type
 from pydantic import BaseModel
 
+from text2motion.app.config.parts import with_parts_config
 from text2motion.app.runtime.run_log import LOG_LEVELS, configure_logging
 
 logger = logging.getLogger(__name__)
@@ -165,7 +166,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="text2motion",
         description="Streaming text-to-motion: one entry point per stage.",
-        epilog=f"commands:\n{summaries}\n\ntext2motion <command> --help shows the flags.",
+        epilog=f"commands:\n{summaries}\n\ntext2motion <command> --help shows the flags.\n"
+        "Every command also takes --parts <role>/<name> ...: configs/base.yaml plus one part per\n"
+        "role (data, tokenizer, generator, train) from configs/parts/, in place of --config.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
@@ -184,7 +187,7 @@ def main(argv: list[str] | None = None) -> None:
     selected = build_parser().parse_args(arguments)
     configure_logging(selected.log_level)
     logger.info(f"command: text2motion {' '.join(arguments)}")
-    request = parse_request(selected.command, selected.arguments)
+    request = parse_request(selected.command, with_parts_config(selected.arguments))
     from text2motion.app.runtime.context import ApplicationBootstrap
 
     app = ApplicationBootstrap.from_config(

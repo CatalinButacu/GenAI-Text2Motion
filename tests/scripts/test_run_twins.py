@@ -29,7 +29,11 @@ Export-ModuleMember -Function Enter-RepoRoot, Invoke-TrainingStep, Write-DoneMar
 
 
 def launch(
-    workdir: Path, exit_code: int, *extra: str, tokenizer: str = "tok.pt"
+    workdir: Path,
+    exit_code: int,
+    *extra: str,
+    tokenizer: str = "tok.pt",
+    source: tuple[str, ...] = ("-Config", "twin.yaml"),
 ) -> subprocess.CompletedProcess:
     shutil.copy(LAUNCHER, workdir / LAUNCHER.name)
     (workdir / "TrainingRun.psm1").write_text(
@@ -45,8 +49,7 @@ def launch(
             "Bypass",
             "-File",
             str(workdir / LAUNCHER.name),
-            "-Config",
-            "twin.yaml",
+            *source,
             "-RunName",
             "causal",
             "-TokenizerCkpt",
@@ -75,9 +78,9 @@ def test_one_guarded_workflow_call_trains_and_scores_both_twins(tmp_path):
         "90",
     )
     assert arguments == (
-        "-m text2motion.app.cli run --config twin.yaml --workflow EVALUATE "
+        "-m text2motion.app.cli run --workflow EVALUATE "
         "--root runs/outputs/twins/causal --run_name causal --tokenizer_ckpt tok.pt "
-        "--generator_epochs 60 --pretrain_epochs 3"
+        "--generator_epochs 60 --config twin.yaml --pretrain_epochs 3"
     )
     assert (tmp_path / "runs/outputs/twins/causal/DONE.txt").is_file()
 
@@ -95,4 +98,21 @@ def test_a_missing_tokenizer_stops_before_any_run(tmp_path):
 
     assert result.returncode != 0
     assert "missing input: missing.pt" in result.stdout + result.stderr
+    assert not (tmp_path / "calls.txt").exists()
+
+
+def test_parts_replace_the_config_file(tmp_path):
+    result = launch(tmp_path, 0, source=("-Parts", "tokenizer/causal generator/w320"))
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    arguments = (tmp_path / "calls.txt").read_text(encoding="utf-8").strip().split("|")[-1]
+    assert arguments.endswith("--parts tokenizer/causal generator/w320")
+    assert "--config" not in arguments
+
+
+def test_parts_and_config_together_stop_the_launcher(tmp_path):
+    result = launch(tmp_path, 0, "-Parts", "generator/w320")
+
+    assert result.returncode != 0
+    assert "exactly one" in result.stdout + result.stderr
     assert not (tmp_path / "calls.txt").exists()

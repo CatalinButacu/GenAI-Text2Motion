@@ -12,6 +12,7 @@ B ?= mamba
 E ?= 60
 NAME ?= dev
 P ?= 0
+PARTS ?=
 CFG ?= configs/generator/gen_pilot_fsq8x1024.yaml
 TOK ?= runs/checkpoints/tokenizer/fsq_g8_v1024.pt
 GATE ?= runs/outputs/gates/$(B)_34m_overfit.json
@@ -25,7 +26,7 @@ LEVEL ?= INFO
         pdf figs runs runs-apply lic graph last
 
 help:
-	@echo "Variables: B=mamba|transformer  E=epochs  P=pretrain epochs  NAME=run name  CFG=config  CKPT=checkpoint  LEVEL=DEBUG|INFO"
+	@echo "Variables: B=mamba|transformer  E=epochs  P=pretrain epochs  NAME=run name  PARTS=role parts  CFG=config  CKPT=checkpoint  LEVEL=DEBUG|INFO"
 	@echo ""
 	@echo "SETUP     install    sync the environment from uv.lock"
 	@echo "          kernel-restore  put back the saved Mamba CUDA kernel (third_party/mamba_kernel)"
@@ -38,7 +39,7 @@ help:
 	@echo "TRAIN     gate       overfit one batch (required before train)       make gate B=mamba"
 	@echo "          pre        unconditional pretraining, one backbone         make pre B=mamba"
 	@echo "          train      one short unguarded run                         make train B=mamba E=6 NAME=try1"
-	@echo "          twins      guarded twin run: gates, training, val scores   make twins CFG=... NAME=causal E=60 P=0"
+	@echo "          twins      guarded twin run: gates, training, val scores   make twins PARTS='tokenizer/T generator/G' NAME=causal"
 	@echo "EVALUATE  val        validation metrics for one checkpoint           make val B=mamba CKPT=..."
 	@echo "          eval       CITABLE test evaluation of the two twins (run one time)"
 	@echo "          eval-dyn   test evaluation and naturalness of the dynamics checkpoints"
@@ -103,7 +104,7 @@ train:
 	$(CLI) --log_level $(LEVEL) train-generator --config $(CFG) --backbone $(B) --tokenizer_ckpt $(TOK) --overfit_gate $(GATE) --epochs $(E) --batch_size 8 --cfg_scale 6.0 --eval_every 6 --ckpt_name generator_$(B)_$(NAME).pt
 
 twins:
-	$(PS) scripts/training/run_twins.ps1 -Config $(CFG) -RunName $(NAME) -TokenizerCkpt $(TOK) -Epochs $(E) -PretrainEpochs $(P)
+	$(PS) scripts/training/run_twins.ps1 $(if $(PARTS),-Parts "$(PARTS)",-Config $(CFG)) -RunName $(NAME) -TokenizerCkpt $(TOK) -Epochs $(E) -PretrainEpochs $(P)
 
 ext100:
 	$(PS) scripts/training/historical/extend_twin_to_100ep_local.ps1

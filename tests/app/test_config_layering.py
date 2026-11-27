@@ -3,9 +3,9 @@ from pathlib import Path
 import pytest
 
 from text2motion.app.config.loading import load_config, merge_sections
+from text2motion.app.config.parts import split_parts, with_parts_config, write_merged_config
 
-BASE = """
-seed: 2026
+BASE = """seed: 2026
 device: cpu
 paths:
   checkpoints_dir: base_checkpoints
@@ -16,58 +16,111 @@ generator:
 """
 
 
-def write(folder: Path, name: str, text: str) -> Path:
-    path = folder / name
+def write(path: Path, text: str) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
     return path
 
 
-def test_an_experiment_file_keeps_the_base_and_overrides_only_its_own_keys(tmp_path):
-    base = write(tmp_path, "base.yaml", BASE)
-    experiment = write(
-        tmp_path,
-        "twin.yaml",
-        f"base: {base.as_posix()}\npaths:\n  outputs_dir: twin_outputs\ngenerator:\n  d_model: 320\n",
+def layout(root: Path) -> tuple[Path, Path, Path]:
+    base = write(root / "configs" / "base.yaml", BASE)
+    parts = root / "configs" / "parts"
+    write(parts / "generator" / "w320.yaml", "generator:\n  d_model: 320\n")
+    write(parts / "generator" / "w384.yaml", "generator:\n  d_model: 384\n")
+    write(parts / "tokenizer" / "causal.yaml", "tokenizer:\n  causal: true\n")
+    write(
+        parts / "tokenizer" / "sneaky.yaml",
+        "tokenizer:\n  causal: true\npaths:\n  outputs_dir: x\n",
     )
+    return base, parts, root / "runs" / "configs"
 
-    config = load_config(experiment)
+
+def test_parts_override_only_their_own_keys_on_top_of_the_base(tmp_path):
+    base, parts, folder = layout(tmp_path)
+
+    config = load_config(
+        write_merged_config(("generator/w320", "tokenizer/causal"), base, parts, folder)
+    )
 
     assert config.seed == 2026
     assert config.paths.checkpoints_dir == Path("base_checkpoints")
-    assert config.paths.outputs_dir == Path("twin_outputs")
     assert (config.generator.d_model, config.generator.n_layers) == (320, 8)
+    assert config.tokenizer.causal is True
 
 
-def test_a_file_without_base_loads_as_a_complete_file(tmp_path):
-    config = load_config(write(tmp_path, "complete.yaml", BASE))
+def test_the_order_of_parts_does_not_matter(tmp_path):
+    base, parts, folder = layout(tmp_path)
 
-    assert config.generator.d_model == 512
+    first = write_merged_config(("generator/w320", "tokenizer/causal"), base, parts, folder)
+    second = write_merged_config(("tokenizer/causal", "generator/w320"), base, parts, folder)
 
-
-def test_a_base_cannot_name_a_base_of_its_own(tmp_path):
-    root = write(tmp_path, "root.yaml", BASE)
-    middle = write(tmp_path, "middle.yaml", f"base: {root.as_posix()}\n")
-    experiment = write(tmp_path, "twin.yaml", f"base: {middle.as_posix()}\n")
-
-    with pytest.raises(ValueError, match="cannot name a base of its own"):
-        load_config(experiment)
+    assert first == second
 
 
-def test_a_missing_base_fails_loud(tmp_path):
-    experiment = write(tmp_path, "twin.yaml", f"base: {(tmp_path / 'none.yaml').as_posix()}\n")
+def test_a_different_part_gives_a_different_merged_file(tmp_path):
+    base, parts, folder = layout(tmp_path)
 
+    narrow = write_merged_config(("generator/w320",), base, parts, folder)
+    wide = write_merged_config(("generator/w384",), base, parts, folder)
+
+    assert narrow != wide
+
+
+def test_two_parts_of_one_role_fail(tmp_path):
+    base, parts, folder = layout(tmp_path)
+
+    with pytest.raises(ValueError, match="repeated roles: \\['generator'\\]"):
+        write_merged_config(("generator/w320", "generator/w384"), base, parts, folder)
+
+
+def test_a_part_cannot_set_a_section_of_another_role(tmp_path):
+    base, parts, folder = layout(tmp_path)
+
+    with pytest.raises(ValueError, match="sets \\['paths'\\]"):
+        write_merged_config(("tokenizer/sneaky",), base, parts, folder)
+
+
+def test_an_unknown_role_or_a_missing_part_fails(tmp_path):
+    base, parts, folder = layout(tmp_path)
+
+    with pytest.raises(ValueError, match="must be <role>/<name>"):
+        write_merged_config(("model/w320",), base, parts, folder)
     with pytest.raises(FileNotFoundError, match="none.yaml"):
-        load_config(experiment)
+        write_merged_config(("generator/none",), base, parts, folder)
 
 
-def test_an_unknown_key_in_the_experiment_file_still_fails(tmp_path):
-    base = write(tmp_path, "base.yaml", BASE)
-    experiment = write(
-        tmp_path, "twin.yaml", f"base: {base.as_posix()}\ngenerator:\n  d_modle: 320\n"
-    )
+def test_a_misspelled_key_in_a_part_still_fails(tmp_path):
+    base, parts, folder = layout(tmp_path)
+    write(parts / "generator" / "typo.yaml", "generator:\n  d_modle: 320\n")
 
     with pytest.raises(ValueError, match="d_modle"):
-        load_config(experiment)
+        load_config(write_merged_config(("generator/typo",), base, parts, folder))
+
+
+def test_the_flag_is_taken_out_and_replaced_by_the_merged_config(tmp_path, monkeypatch):
+    layout(tmp_path)
+    monkeypatch.chdir(tmp_path)
+
+    arguments = with_parts_config(
+        ["--backbone", "mamba", "--parts", "generator/w320", "--epochs", "3"]
+    )
+
+    assert arguments[:4] == ["--backbone", "mamba", "--epochs", "3"]
+    assert arguments[4] == "--config"
+    assert load_config(arguments[5]).generator.d_model == 320
+
+
+def test_config_and_parts_together_fail():
+    with pytest.raises(ValueError, match="not both"):
+        split_parts(["--config", "configs/default.yaml", "--parts", "generator/w320"])
+    with pytest.raises(ValueError, match="at least one"):
+        split_parts(["--parts", "--epochs", "3"])
+
+
+def test_without_parts_the_arguments_are_unchanged():
+    arguments = ["--config", "configs/default.yaml", "--epochs", "3"]
+
+    assert split_parts(arguments) == (arguments, ())
 
 
 def test_lists_are_replaced_not_joined():
