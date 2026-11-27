@@ -21,7 +21,7 @@ LEVEL ?= INFO
 
 .DEFAULT_GOAL := help
 .PHONY: help install kernel-restore kernel-build test lint fix types check clean gpu \
-        prep corpus tok gate pre train twins ext100 dyn rvq resume \
+        data60 prep corpus tok gate pre train twins ext100 dyn rvq resume \
         val eval eval-dyn bench serve studio health \
         pdf figs runs runs-apply lic graph last
 
@@ -33,13 +33,15 @@ help:
 	@echo "          kernel-build    rebuild the Mamba CUDA kernel, about 46 min (UNTESTED flags)"
 	@echo "          check      lint and tests (the green gate)"
 	@echo "          test lint fix types clean gpu"
-	@echo "DATA      prep       AMASS and HumanML3D to 263 features"
+	@echo "DATA      data60     the 60 fps HumanML3D-263 data set that configs/base.yaml reads"
+	@echo "          prep       AMASS and HumanML3D to 263 features (old 20 fps path)"
 	@echo "          corpus     build the unlabeled AMASS pretraining corpus"
 	@echo "          tok        encode the corpus into tokens"
 	@echo "TRAIN     gate       overfit one batch (required before train)       make gate B=mamba"
 	@echo "          pre        unconditional pretraining, one backbone         make pre B=mamba"
 	@echo "          train      one short unguarded run                         make train B=mamba E=6 NAME=try1"
-	@echo "          twins      guarded twin run: gates, training, val scores   make twins PARTS='tokenizer/T generator/G' NAME=causal"
+	@echo "          twins      guarded run: tokenizer, gates, twins, val scores  make twins PARTS='tokenizer/T generator/G' NAME=causal"
+	@echo "                     with PARTS the tokenizer is trained unless TOK=<tokenizer.pt> is given"
 	@echo "EVALUATE  val        validation metrics for one checkpoint           make val B=mamba CKPT=..."
 	@echo "          eval       CITABLE test evaluation of the two twins (run one time)"
 	@echo "          eval-dyn   test evaluation and naturalness of the dynamics checkpoints"
@@ -85,6 +87,9 @@ clean:
 gpu:
 	nvidia-smi
 
+data60:
+	$(PY) scripts/dataset/build_hml3d.py all --fps 60
+
 prep:
 	$(CLI) --log_level $(LEVEL) prepare --config configs/default.yaml --stage all
 
@@ -104,7 +109,7 @@ train:
 	$(CLI) --log_level $(LEVEL) train-generator --config $(CFG) --backbone $(B) --tokenizer_ckpt $(TOK) --overfit_gate $(GATE) --epochs $(E) --batch_size 8 --cfg_scale 6.0 --eval_every 6 --ckpt_name generator_$(B)_$(NAME).pt
 
 twins:
-	$(PS) scripts/training/run_twins.ps1 $(if $(PARTS),-Parts "$(PARTS)",-Config $(CFG)) -RunName $(NAME) -TokenizerCkpt $(TOK) -Epochs $(E) -PretrainEpochs $(P)
+	$(PS) scripts/training/run_twins.ps1 $(if $(PARTS),-Parts "$(PARTS)" $(if $(filter file,$(origin TOK)),,-TokenizerCkpt $(TOK)),-Config $(CFG) -TokenizerCkpt $(TOK)) -RunName $(NAME) -Epochs $(E) -PretrainEpochs $(P)
 
 ext100:
 	$(PS) scripts/training/historical/extend_twin_to_100ep_local.ps1

@@ -32,9 +32,10 @@ def launch(
     workdir: Path,
     exit_code: int,
     *extra: str,
-    tokenizer: str = "tok.pt",
+    tokenizer: str | None = "tok.pt",
     source: tuple[str, ...] = ("-Config", "twin.yaml"),
 ) -> subprocess.CompletedProcess:
+    given = ("-TokenizerCkpt", tokenizer) if tokenizer else ()
     shutil.copy(LAUNCHER, workdir / LAUNCHER.name)
     (workdir / "TrainingRun.psm1").write_text(
         STUB.replace("EXIT_CODE", str(exit_code)), encoding="utf-8"
@@ -52,8 +53,7 @@ def launch(
             *source,
             "-RunName",
             "causal",
-            "-TokenizerCkpt",
-            tokenizer,
+            *given,
             *extra,
         ],
         capture_output=True,
@@ -99,6 +99,15 @@ def test_a_missing_tokenizer_stops_before_any_run(tmp_path):
     assert result.returncode != 0
     assert "missing input: missing.pt" in result.stdout + result.stderr
     assert not (tmp_path / "calls.txt").exists()
+
+
+def test_without_a_tokenizer_checkpoint_the_workflow_trains_the_tokenizer(tmp_path):
+    result = launch(tmp_path, 0, tokenizer=None, source=("-Parts", "tokenizer/causal"))
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    arguments = (tmp_path / "calls.txt").read_text(encoding="utf-8").strip().split("|")[-1]
+    assert "--run_name causal --tokenizer fsq --generator_epochs 60" in arguments
+    assert "--tokenizer_ckpt" not in arguments
 
 
 def test_parts_replace_the_config_file(tmp_path):
