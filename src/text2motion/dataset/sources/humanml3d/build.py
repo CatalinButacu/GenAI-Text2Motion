@@ -18,7 +18,11 @@ from text2motion.dataset.sources.amass.poses import (
     extract_poses,
     write_clocked_poses,
 )
-from text2motion.dataset.sources.humanml3d.index_stage import build_indexed_joint_clips
+from text2motion.dataset.sources.humanml3d.index_stage import (
+    build_indexed_joint_clips,
+    drop_from_splits,
+    record_dropped,
+)
 from text2motion.dataset.sources.humanml3d.layout import Hml3dPreparationLayout
 from text2motion.dataset.sources.humanml3d.official import OFFICIAL_SPLIT_FILES
 from text2motion.dataset.sources.humanml3d.source import (
@@ -114,7 +118,9 @@ def encode_joint_clips_to_hml3d263(
         )
 
 
-def fill_from_official(official_dir: Path, layout: Hml3dPreparationLayout, fps: int) -> int:
+def fill_from_official(
+    official_dir: Path, layout: Hml3dPreparationLayout, fps: int
+) -> tuple[int, list[str]]:
     return HumanML3DSource(official_dir).fill_missing(
         layout.out_dir, layout.joints, fps, splits=("train", "val", "test")
     )
@@ -211,8 +217,10 @@ def build_joint_clips(request: PreparationRequest) -> None:
     layout.mkdirs()
     build_indexed_joint_clips(request, layout, layout.out_dir / CLOCKED_POSES)
     if request.fill:
-        filled = fill_from_official(official_dir, layout, request.fps)
-        print("clips filled from official features:", filled, flush=True)
+        filled, dropped = fill_from_official(official_dir, layout, request.fps)
+        drop_from_splits(layout.out_dir, dropped)
+        record_dropped(layout.out_dir, dropped)
+        print("clips filled from official features:", filled, "dropped:", dropped, flush=True)
         write_allowed_train_list(official_dir, layout)
 
 

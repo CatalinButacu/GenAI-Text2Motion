@@ -13,9 +13,13 @@ from text2motion.common.manifest import write_manifest
 from text2motion.dataset.core.windows import CropError, cut_mirrored_window
 from text2motion.dataset.sources.amass.reader import resolve_pose_path
 from text2motion.dataset.sources.amass.trim import head_trim_frames
-from text2motion.dataset.sources.base import INDEX_MANIFEST
+from text2motion.dataset.sources.base import (
+    INDEX_MANIFEST,
+    MIRROR_PREFIXES,
+)
 from text2motion.dataset.sources.humanml3d.layout import Hml3dPreparationLayout
-from text2motion.dataset.sources.humanml3d.official import index_frame_scale
+from text2motion.dataset.sources.humanml3d.official import OFFICIAL_SPLIT_FILES, index_frame_scale
+from text2motion.dataset.sources.humanml3d.source import MIN_OFFICIAL_FRAMES
 from text2motion.motion.contracts import PreparationRequest
 from text2motion.motion.representation import swap_left_right
 from text2motion.motion.storage import atomic_numpy_save, sha256_file
@@ -129,3 +133,21 @@ def build_indexed_joint_clips(
     write_index_manifest(layout.out_dir, recipe, written, missing, invalid)
     write_dropped_rows(layout.out_dir, invalid)
     log_index_outcome(written, missing, invalid, len(index_file))
+
+
+def drop_from_splits(out_dir: Path, names: Sequence[str]) -> None:
+    removed = {f"{prefix}{name}" for name in names for prefix in MIRROR_PREFIXES}
+    for split in OFFICIAL_SPLIT_FILES:
+        path = Path(out_dir) / split
+        lines = path.read_bytes().decode("utf-8").splitlines(keepends=True)
+        kept = [line for line in lines if line.strip() not in removed]
+        path.write_bytes("".join(kept).encode("utf-8"))
+
+
+def record_dropped(out_dir: Path, names: Sequence[str]) -> None:
+    reason = f"fewer than {MIN_OFFICIAL_FRAMES} official frames"
+    with open(Path(out_dir) / DROPPED_INDEX_LOG, "a", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle)
+        for name in names:
+            for prefix in MIRROR_PREFIXES:
+                writer.writerow([f"{prefix}{name}", "official new_joint_vecs", reason])

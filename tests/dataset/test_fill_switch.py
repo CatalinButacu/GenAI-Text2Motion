@@ -26,7 +26,9 @@ def stub_steps(monkeypatch, calls: list[str]) -> None:
     monkeypatch.setattr(build, "extract_poses", lambda *a, **k: calls.append("extract"))
     monkeypatch.setattr(build, "write_clocked_poses", lambda *a, **k: {})
     monkeypatch.setattr(build, "build_indexed_joint_clips", lambda *a, **k: calls.append("index"))
-    monkeypatch.setattr(build, "fill_from_official", lambda *a, **k: calls.append("fill") or 0)
+    monkeypatch.setattr(
+        build, "fill_from_official", lambda *a, **k: calls.append("fill") or (0, [])
+    )
 
 
 def make_request(tmp_path: Path, fill: bool):

@@ -16,6 +16,8 @@ from text2motion.dataset.sources.base import (
 )
 from text2motion.dataset.splits.plan import SplitPlan
 
+MIN_OFFICIAL_FRAMES = 2
+
 
 class HumanML3DSource(RecordingSource):
     name = "humanml3d"
@@ -32,7 +34,7 @@ class HumanML3DSource(RecordingSource):
 
     def fill_missing(
         self, out_dir: Path, joints_dir: Path, fps: int, splits: tuple[str, ...] = ("train",)
-    ) -> int:
+    ) -> tuple[int, list[str]]:
         manifest = json.loads((Path(out_dir) / INDEX_MANIFEST).read_text(encoding="utf-8"))
         missing = [str(name).removesuffix(".npy") for name in manifest["missing_names"]]
         listed = set().union(*(self._plan.names(split) for split in splits))
@@ -41,13 +43,14 @@ class HumanML3DSource(RecordingSource):
         absent = [name for name in names if not (vectors / f"{name}.npy").is_file()]
         if absent:
             raise FileNotFoundError(f"{len(absent)} clips have no official features: {absent[:3]}")
-        filled = [name for name in names if np.load(vectors / f"{name}.npy").shape[0] >= 2]
+        frames = {name: np.load(vectors / f"{name}.npy").shape[0] for name in names}
+        filled = [name for name in names if frames[name] >= MIN_OFFICIAL_FRAMES]
         for name in tqdm(filled, desc="fill from official"):
             for prefix in MIRROR_PREFIXES:
                 features = np.load(vectors / f"{prefix}{name}.npy").astype(np.float32)
                 clip = cubic_resample(feature_joints(features), HML3D_FPS, fps)
                 np.save(Path(joints_dir) / f"{prefix}{name}.npy", clip)
-        return len(filled)
+        return len(filled), [name for name in names if frames[name] < MIN_OFFICIAL_FRAMES]
 
 
 def reference_joints_path(joints_dir: Path, clip_id: str) -> Path:
