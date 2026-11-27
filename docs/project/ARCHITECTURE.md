@@ -87,7 +87,8 @@ Moves are made with `scripts/maintenance/move_symbols.py`; renames with `rename_
 ## Twin flow (2026-11-27)
 
 One command trains and scores both twins:
-`make twins CFG=<config> NAME=<run> TOK=<tokenizer.pt> E=60 P=0`.
+`make twins PARTS='tokenizer/<name> generator/<name>' NAME=<run> TOK=<tokenizer.pt> E=60 P=0`
+(config parts: ADR 0008; `CFG=` still runs an older complete config).
 
 1. `scripts/training/run_twins.ps1` runs `text2motion run --workflow EVALUATE` under the
    `Invoke-TrainingStep` guard (72 h budget, 90 min without a heartbeat). Logs and step markers are in

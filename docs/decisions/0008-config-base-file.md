@@ -1,4 +1,4 @@
-# ADR 0008 — Config base file for new runs
+# ADR 0008 — Config base file and role parts for new runs
 
 **Status:** Accepted (2026-11-27, owner in chat: "draw a line, anything after this moment, is focused on what we replicate from now on").
 
@@ -10,15 +10,18 @@ Each run already stores its fully resolved config in its run manifest (`app/runt
 
 ## Decision
 
-1. A config may start with `base: <path>`. The loader merges the experiment file over the base, section by section. A list replaces the base list.
-2. One level only: a base file cannot name a base. A missing base fails. Unknown keys fail as before.
-3. `configs/base.yaml` holds seed, device, data, the shared paths and the avatar. It holds no checkpoint paths.
-4. Every config created from 2026-11-27 uses `base: configs/base.yaml`. Older files stay complete and unchanged; there is no migration.
-5. `scripts/maintenance/show_config.py <file>` prints the merged config.
+1. `configs/base.yaml` holds seed, device, data, the shared paths and the avatar. It holds no checkpoint paths.
+2. A run from 2026-11-27 passes `--parts <role>/<name> ...` instead of `--config`. The roles are `data`, `tokenizer` (with `rvq_baseline`), `generator` (with `text_encoder`) and `train`; each has a folder in `configs/parts/`.
+3. A part may set only the sections of its role. Two parts of one role fail. `--config` with `--parts` fails. Unknown keys fail as before. Sections merge key by key; a list replaces the base list.
+4. The CLI (`app/config/parts.py`) writes the merged config to `runs/configs/parts_<hash>.yaml` and passes it on as `--config`. Every stage, the service and the overfit gate keep reading one config file. The name follows the content, so the workflow cache sees a changed part.
+5. Older configs stay complete and unchanged, and load with `--config`; there is no migration.
+6. `scripts/maintenance/show_config.py --parts ...` prints the merged config.
+
+The first version of this ADR (same day) used a `base:` key inside each experiment file. The owner chose a base that is always loaded plus role parts on the command line instead; the `base:` key was removed before any config used it.
 
 ## Consequences
 
 - A shared change, such as a data path, is one edit for all new runs.
-- An experiment file shows only what makes that experiment different, so two twin configs are easy to compare.
-- To read the full settings of a new config, run `show_config.py` or open the run manifest.
-- A change to `configs/base.yaml` changes every new config that names it. Finished runs keep their record in their manifests.
+- A run is named by its parts, so two runs are easy to compare, and both twins always share the same parts.
+- To read the full settings of a run, run `show_config.py` or open the run manifest.
+- A change to `configs/base.yaml` changes every new run. Finished runs keep their record in their manifests.

@@ -1,25 +1,20 @@
 # configs/ -- layout
 
-## From 2026-11-27: base file plus small experiment files
+## From 2026-11-27: base file plus role parts
 
-A new config starts with `base: configs/base.yaml` and holds only what differs: usually the
-`tokenizer`, `generator` and `train` sections. `configs/base.yaml` holds what every new run shares:
-seed, device, data, the shared paths and the avatar. Checkpoint paths stay out of the base; a twin run
-names its files with `--run_name` and `--tokenizer_ckpt`.
+`configs/base.yaml` is always loaded in the new mode. It holds what every new run shares: seed,
+device, data, the shared paths and the avatar. A run adds one small part per role it changes, from
+`configs/parts/` (see `configs/parts/README.md`):
 
-```yaml
-base: configs/base.yaml
-generator:
-  d_model: 320
-  mamba_n_layers: 15
+```
+text2motion train-generator --parts tokenizer/<name> generator/<name> --backbone mamba
 ```
 
-- One level only: a base file cannot name a base of its own. Sections merge key by key; a list
-  replaces the base list. Unknown keys fail, as before.
-- `python scripts/maintenance/show_config.py <file>` prints the merged config.
-- Each run stores its fully merged config in its run manifest, so a later change to the base does
-  not change the record of a finished run.
-- Files from before 2026-11-27 are complete files without `base:`. They stay as they are and load
+- A part sets only the sections of its role; two parts of one role fail; `--config` and `--parts`
+  together fail. Unknown keys fail, as before.
+- The CLI writes the merged config to `runs/configs/parts_<hash>.yaml` and passes it on as `--config`.
+  Each run stores its full config in its run manifest.
+- Files from before 2026-11-27 are complete files. They stay as they are and load with `--config`
   as before (ADR 0008).
 
 ## Before 2026-11-27
