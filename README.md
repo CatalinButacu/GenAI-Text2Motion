@@ -121,9 +121,38 @@ make kernel-build     # rebuild from source; the MSVC/NVCC flags are a reconstru
 
 `make help` lists a short command for each step of the project (GNU make is necessary).
 
-### Run
+### Replicate the thesis
 
-`text2motion <command> --help` shows each flag and its effect.
+Runs from 2026-11-27 use `configs/base.yaml` plus small parts from `configs/parts/` (ADR 0008).
+The thesis run is named in `configs/parts/README.md`.
+
+1. Install: `make install`, then `make kernel-restore` (the run uses the Mamba CUDA kernel).
+2. Build the 60 fps data set: `make data60`. It reads `data/amass` and
+   `data/HumanML3D_official/index.csv`, and writes `data/HumanML3D_60fps`.
+3. Train and select the twins:
+
+   ```bash
+   make twins PARTS='tokenizer/causal_heading generator/end_token_kernel' NAME=causal
+   ```
+
+   One guarded process trains the causal tokenizer (`runs/checkpoints/tokenizer/tokenizer_causal.pt`),
+   runs both overfit gates, trains both twins and scores them on validation. Selection uses validation
+   only. Start the same command again after a stop: finished steps are skipped and a stopped twin
+   resumes. `DONE.txt` in `runs/outputs/twins/causal/` marks the end.
+
+4. Score the test split once, for the selected checkpoints:
+
+   ```bash
+   text2motion evaluate --parts tokenizer/causal_heading generator/end_token_kernel --run_name causal \
+                        --tokenizer_ckpt runs/checkpoints/tokenizer/tokenizer_causal.pt --cfg_scale 6.0
+   ```
+
+`python scripts/maintenance/show_config.py --parts <role>/<name> ...` prints the full config of a run.
+
+### Run (historical, before 2026-11-27)
+
+These commands use the old full configs and the non-causal tokenizer `fsq_g8_v1024`. Their results
+are historical. `text2motion <command> --help` shows each flag and its effect.
 
 ```bash
 text2motion prepare          --config configs/default.yaml --stage all
