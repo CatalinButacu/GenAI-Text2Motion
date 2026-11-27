@@ -43,6 +43,7 @@ def tokenizer_step(app: Any, request: RunRequest) -> Step:
         exploratory=request.exploratory,
         epochs=request.epochs,
         max_steps=request.max_steps,
+        ckpt_name=trained_tokenizer(app, request).name,
     )
 
     def run(inputs: dict[str, Path], output: Path) -> None:
@@ -52,8 +53,12 @@ def tokenizer_step(app: Any, request: RunRequest) -> Step:
     return Step(TOKENIZER_STEP, (DATA_STEP,), TOKENIZER_STEP, run)
 
 
+def trained_tokenizer(app: Any, request: RunRequest) -> Path:
+    return Path(app.config.paths.checkpoints_dir) / "tokenizer" / f"tokenizer_{request.run_name}.pt"
+
+
 def tokenizer_checkpoint(app: Any, request: RunRequest) -> Path:
-    return request.tokenizer_ckpt or app.config.paths.tokenizer_checkpoint
+    return request.tokenizer_ckpt or trained_tokenizer(app, request)
 
 
 def tokenize_step(app: Any, request: RunRequest, needs: str) -> Step:

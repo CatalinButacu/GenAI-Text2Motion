@@ -33,7 +33,8 @@ def test_data_then_tokenizer_on_the_fixture_writes_one_entry_per_step(tmp_path, 
         "text2motion.app.stages.train_tokenizer.run_train_tokenizer",
         lambda app, args: calls.append(f"train-tokenizer:{args.tokenizer.value}"),
     )
-    app = SimpleNamespace(config=SimpleNamespace(paths=SimpleNamespace(hml3d_out_dir=dataset)))
+    paths = SimpleNamespace(hml3d_out_dir=dataset, checkpoints_dir=tmp_path)
+    app = SimpleNamespace(config=SimpleNamespace(paths=paths))
     request = RunRequest(
         workflow=Workflow.TOKENIZER, root=tmp_path / "run", tokenizer=TokenizerKind.FINITE_SCALAR
     )
@@ -157,6 +158,48 @@ def test_pretrain_feeds_each_twin_and_the_run_name_names_every_checkpoint(tmp_pa
         assert generator.resume is False
         assert (generator.batch_size, generator.eval_every) == (8, 5)
         assert (generator.val_ce_patience, generator.cfg_scale) == (10, 6.0)
+
+
+def test_a_trained_tokenizer_feeds_every_later_step_not_the_configured_one(tmp_path, monkeypatch):
+    dataset = tmp_path / "fixture"
+    build_fixture_dataset(dataset)
+    seen = {}
+
+    def keep(name):
+        def handler(app, args):
+            backbone = getattr(args, "backbone", None)
+            seen[f"{name}:{getattr(backbone, 'value', backbone)}"] = args
+            if name == "sanity-overfit":
+                args.overfit_gate.write_text("{}", encoding="utf-8")
+
+        return handler
+
+    for name, target in (
+        ("prepare", "data.run_prepare"),
+        ("train-tokenizer", "train_tokenizer.run_train_tokenizer"),
+        ("tokenize", "data.run_tokenize"),
+        ("sanity-overfit", "overfit.run_sanity_overfit"),
+        ("train-generator", "train_generator.run_train_generator"),
+    ):
+        monkeypatch.setattr(f"text2motion.app.stages.{target}", keep(name))
+    paths = SimpleNamespace(
+        hml3d_out_dir=dataset, tokenizer_checkpoint=tmp_path / "old.pt", checkpoints_dir=tmp_path
+    )
+    app = SimpleNamespace(config=SimpleNamespace(paths=paths))
+    request = RunRequest(
+        workflow=Workflow.GENERATOR,
+        root=tmp_path / "run",
+        tokenizer=TokenizerKind.FINITE_SCALAR,
+        run_name="causal",
+    )
+
+    run_workflow(app, request)
+
+    trained = tmp_path / "tokenizer" / "tokenizer_causal.pt"
+    assert seen["train-tokenizer:None"].ckpt_name == trained.name
+    assert seen["tokenize:None"].tokenizer_ckpt == trained
+    assert seen["sanity-overfit:mamba"].tokenizer_ckpt == trained
+    assert seen["train-generator:transformer"].tokenizer_ckpt == trained
 
 
 def test_a_run_name_picks_the_twin_checkpoint_instead_of_the_configured_one(tmp_path):
