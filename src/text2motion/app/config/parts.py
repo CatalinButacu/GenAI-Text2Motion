@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from types import MappingProxyType
+from typing import Any
 
 import yaml
 
@@ -44,14 +45,31 @@ def read_part(name: str, parts_dir: Path) -> dict:
     return data
 
 
+def values_in_base(base: Mapping[str, Any], part: Mapping[str, Any], prefix: str = "") -> list[str]:
+    repeated: list[str] = []
+    for key, value in part.items():
+        if key not in base:
+            continue
+        if isinstance(value, Mapping) and isinstance(base[key], Mapping):
+            repeated += values_in_base(base[key], value, f"{prefix}{key}.")
+        elif value == base[key]:
+            repeated.append(f"{prefix}{key}")
+    return repeated
+
+
 def merged_config(parts: Sequence[str], base: Path, parts_dir: Path) -> dict:
     roles = [part_role(name) for name in parts]
     repeated = sorted({role for role in roles if roles.count(role) > 1})
     if repeated:
         raise ValueError(f"one part per role; repeated roles: {repeated}")
-    merged = read_yaml(base)
+    base_data = read_yaml(base)
+    merged = base_data
     for name in parts:
-        merged = merge_sections(merged, read_part(name, parts_dir))
+        part = read_part(name, parts_dir)
+        same = values_in_base(base_data, part)
+        if same:
+            raise ValueError(f"part {name} sets values already in base: {same}")
+        merged = merge_sections(merged, part)
     return merged
 
 

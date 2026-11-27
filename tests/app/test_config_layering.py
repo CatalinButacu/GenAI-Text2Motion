@@ -89,6 +89,14 @@ def test_an_unknown_role_or_a_missing_part_fails(tmp_path):
         write_merged_config(("generator/none",), base, parts, folder)
 
 
+def test_a_part_that_repeats_a_base_value_fails(tmp_path):
+    base, parts, folder = layout(tmp_path)
+    write(parts / "generator" / "copy.yaml", "generator:\n  d_model: 320\n  n_layers: 8\n")
+
+    with pytest.raises(ValueError, match="already in base: \\['generator.n_layers'\\]"):
+        write_merged_config(("generator/copy",), base, parts, folder)
+
+
 def test_a_misspelled_key_in_a_part_still_fails(tmp_path):
     base, parts, folder = layout(tmp_path)
     write(parts / "generator" / "typo.yaml", "generator:\n  d_modle: 320\n")
