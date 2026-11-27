@@ -18,6 +18,7 @@ from text2motion.app.config.validation import (
 )
 
 _T = TypeVar("_T")
+BASE_KEY = "base"
 
 
 _STRICT_KEYS = ConfigDict(extra="forbid")
@@ -85,8 +86,37 @@ def with_environment(section: str, raw: dict) -> dict:
     return values
 
 
+def read_yaml(path: str | Path) -> dict:
+    if not Path(path).is_file():
+        raise FileNotFoundError(f"config file not found: {path}")
+    return yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+
+
+def merge_sections(base: Mapping[str, Any], override: Mapping[str, Any]) -> dict:
+    merged = dict(base)
+    for key, value in override.items():
+        if isinstance(value, Mapping) and isinstance(merged.get(key), Mapping):
+            merged[key] = merge_sections(merged[key], value)
+        else:
+            merged[key] = value
+    return merged
+
+
+def layered_raw(path: str | Path) -> dict:
+    raw = read_yaml(path)
+    if BASE_KEY not in raw:
+        return raw
+    base_path = raw.pop(BASE_KEY)
+    if not isinstance(base_path, str):
+        raise ValueError(f"{path}: {BASE_KEY} must be a path, got {base_path!r}")
+    base = read_yaml(base_path)
+    if BASE_KEY in base:
+        raise ValueError(f"{base_path} is a base file; it cannot name a base of its own")
+    return merge_sections(base, raw)
+
+
 def load_config(path: str | Path) -> ApplicationConfig:
-    raw = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    raw = layered_raw(path)
     check_root_keys(raw, path)
     check_representation_block(raw, path)
     values = {key: raw[key] for key in ApplicationConfig.__dataclass_fields__ if key in raw}

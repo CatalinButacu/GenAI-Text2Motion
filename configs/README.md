@@ -1,5 +1,29 @@
 # configs/ -- layout
 
+## From 2026-11-27: base file plus small experiment files
+
+A new config starts with `base: configs/base.yaml` and holds only what differs: usually the
+`tokenizer`, `generator` and `train` sections. `configs/base.yaml` holds what every new run shares:
+seed, device, data, the shared paths and the avatar. Checkpoint paths stay out of the base; a twin run
+names its files with `--run_name` and `--tokenizer_ckpt`.
+
+```yaml
+base: configs/base.yaml
+generator:
+  d_model: 320
+  mamba_n_layers: 15
+```
+
+- One level only: a base file cannot name a base of its own. Sections merge key by key; a list
+  replaces the base list. Unknown keys fail, as before.
+- `python scripts/maintenance/show_config.py <file>` prints the merged config.
+- Each run stores its fully merged config in its run manifest, so a later change to the base does
+  not change the record of a finished run.
+- Files from before 2026-11-27 are complete files without `base:`. They stay as they are and load
+  as before (ADR 0008).
+
+## Before 2026-11-27
+
 Sorted into subfolders by role (2026-06-29). All path references in scripts/src/deploy/paper were
 updated to match. Base configs stay at the root.
 
