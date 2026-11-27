@@ -1,0 +1,3 @@
+generator:
+  use_end_token: true
+  use_kernel: true
