@@ -16,6 +16,7 @@ from text2motion.app.workflows.requests import RunRequest, Workflow
 from text2motion.common.runner import Step
 from text2motion.generation.contracts import Backbone, BackboneChoice
 from text2motion.motion.contracts import Split
+from text2motion.motion.storage import MEAN_FILE, SPLIT_FILES, STD_FILE
 
 DATA_STEP = "data"
 TOKENIZER_STEP = "tokenizer"
@@ -23,12 +24,26 @@ TOKENIZE_STEP = "tokenize"
 EVALUATE_STEP = "evaluate"
 BACKBONES = (Backbone.TRANSFORMER, Backbone.MAMBA)
 PRETRAINED_SUFFIX = "_pretrained"
+DATASET_FILES = (MEAN_FILE, STD_FILE, *SPLIT_FILES.values())
 
 
 def data_step(app: Any, request: RunRequest) -> Step:
     def run(inputs: dict[str, Path], output: Path) -> None:
         COMMANDS["prepare"].handler(app, PrepareRequest(config=request.config))
         output.write_text(str(app.config.paths.hml3d_out_dir), encoding="utf-8")
+
+    return Step(DATA_STEP, (), DATA_STEP, run)
+
+
+def dataset_check_step(app: Any, request: RunRequest) -> Step:
+    def run(inputs: dict[str, Path], output: Path) -> None:
+        dataset = Path(app.config.paths.hml3d_out_dir)
+        missing = [name for name in DATASET_FILES if not (dataset / name).is_file()]
+        if missing:
+            raise FileNotFoundError(
+                f"data set {dataset} lacks {missing}; build it first (make data60 for configs/base.yaml)"
+            )
+        output.write_text(str(dataset), encoding="utf-8")
 
     return Step(DATA_STEP, (), DATA_STEP, run)
 
@@ -169,7 +184,7 @@ def generator_step(app: Any, request: RunRequest, backbone: Backbone) -> Step:
 
 
 def generator_steps(app: Any, request: RunRequest) -> list[Step]:
-    steps = [data_step(app, request), *tokenizer_chain(app, request)]
+    steps = [dataset_check_step(app, request), *tokenizer_chain(app, request)]
     for backbone in BACKBONES:
         if request.pretrain_epochs is not None:
             steps.append(pretrain_step(app, request, backbone))
@@ -199,7 +214,7 @@ def workflow_steps(app: Any, request: RunRequest) -> list[Step]:
     if request.workflow is Workflow.DATA:
         return [data_step(app, request)]
     if request.workflow is Workflow.TOKENIZER:
-        return [data_step(app, request), tokenizer_step(app, request)]
+        return [dataset_check_step(app, request), tokenizer_step(app, request)]
     if request.workflow is Workflow.GENERATOR:
         return generator_steps(app, request)
     return [*generator_steps(app, request), evaluate_step(app, request)]

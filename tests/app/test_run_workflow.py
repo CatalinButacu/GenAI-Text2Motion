@@ -42,7 +42,7 @@ def test_data_then_tokenizer_on_the_fixture_writes_one_entry_per_step(tmp_path, 
     run_workflow(app, request)
     run_workflow(app, request)
 
-    assert calls == ["prepare", f"train-tokenizer:{TokenizerKind.FINITE_SCALAR.value}"]
+    assert calls == [f"train-tokenizer:{TokenizerKind.FINITE_SCALAR.value}"]
     manifest = json.loads((request.root / MANIFEST_NAME).read_text(encoding="utf-8"))
     assert sorted(manifest["steps"]) == ["data", "tokenizer"]
     stamp = recipe_hash(manifest["recipe"])
@@ -160,6 +160,38 @@ def test_pretrain_feeds_each_twin_and_the_run_name_names_every_checkpoint(tmp_pa
         assert (generator.val_ce_patience, generator.cfg_scale) == (10, 6.0)
 
 
+def test_only_the_data_workflow_runs_prepare(tmp_path, monkeypatch):
+    dataset = tmp_path / "fixture"
+    build_fixture_dataset(dataset)
+    calls = []
+    monkeypatch.setattr(
+        "text2motion.app.stages.data.run_prepare", lambda app, args: calls.append("prepare")
+    )
+    paths = SimpleNamespace(hml3d_out_dir=dataset, checkpoints_dir=tmp_path)
+    app = SimpleNamespace(config=SimpleNamespace(paths=paths))
+
+    run_workflow(app, RunRequest(workflow=Workflow.DATA, root=tmp_path / "run"))
+
+    assert calls == ["prepare"]
+
+
+def test_a_missing_data_set_stops_the_run_before_any_training(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        "text2motion.app.stages.train_tokenizer.run_train_tokenizer",
+        lambda app, args: calls.append("train-tokenizer"),
+    )
+    paths = SimpleNamespace(hml3d_out_dir=tmp_path / "HumanML3D_60fps", checkpoints_dir=tmp_path)
+    app = SimpleNamespace(config=SimpleNamespace(paths=paths))
+    request = RunRequest(
+        workflow=Workflow.TOKENIZER, root=tmp_path / "run", tokenizer=TokenizerKind.FINITE_SCALAR
+    )
+
+    with pytest.raises(FileNotFoundError, match="make data60"):
+        run_workflow(app, request)
+    assert calls == []
+
+
 def test_a_trained_tokenizer_feeds_every_later_step_not_the_configured_one(tmp_path, monkeypatch):
     dataset = tmp_path / "fixture"
     build_fixture_dataset(dataset)
@@ -246,4 +278,4 @@ def test_a_given_tokenizer_checkpoint_skips_tokenizer_training(tmp_path, monkeyp
     run_workflow(app, request)
 
     assert "train-tokenizer" not in calls
-    assert calls[:2] == ["prepare", "tokenize"]
+    assert calls[0] == "tokenize"
