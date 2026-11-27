@@ -7,6 +7,19 @@ text2motion train-generator --parts tokenizer/<name> generator/<name> --backbone
 make twins PARTS='tokenizer/<name> generator/<name>' NAME=<run>
 ```
 
+## The thesis run
+
+| part                         | what it sets                                                           |
+| ---------------------------- | ---------------------------------------------------------------------- |
+| `tokenizer/causal_heading`   | causal Grouped-FSQ, width 1024, 8 groups of [8, 8, 4, 4], heading 0.01 |
+| `generator/end_token_kernel` | end token on, Mamba CUDA kernel on; size from the code defaults        |
+
+```
+make twins PARTS='tokenizer/causal_heading generator/end_token_kernel' NAME=causal
+```
+
+## Rules
+
 | folder       | the part may set only       |
 | ------------ | --------------------------- |
 | `data/`      | `data`                      |
