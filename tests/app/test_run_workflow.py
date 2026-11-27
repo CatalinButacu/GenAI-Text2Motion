@@ -101,8 +101,9 @@ def test_evaluate_workflow_runs_both_twins_from_one_step_list_and_reruns_skip(
     ]
     assert first[-1] == "evaluate:both"
     assert splits == [Split.VALIDATION]
+    assert not any(call.startswith("tokenize") for call in first)
     manifest = json.loads((request.root / MANIFEST_NAME).read_text(encoding="utf-8"))
-    assert len(manifest["steps"]) == 8
+    assert len(manifest["steps"]) == 7
 
 
 def test_pretrain_feeds_each_twin_and_the_run_name_names_every_checkpoint(tmp_path, monkeypatch):
@@ -229,7 +230,6 @@ def test_a_trained_tokenizer_feeds_every_later_step_not_the_configured_one(tmp_p
 
     trained = tmp_path / "tokenizer" / "tokenizer_causal.pt"
     assert seen["train-tokenizer:None"].ckpt_name == trained.name
-    assert seen["tokenize:None"].tokenizer_ckpt == trained
     assert seen["sanity-overfit:mamba"].tokenizer_ckpt == trained
     assert seen["train-generator:transformer"].tokenizer_ckpt == trained
 
@@ -278,4 +278,4 @@ def test_a_given_tokenizer_checkpoint_skips_tokenizer_training(tmp_path, monkeyp
     run_workflow(app, request)
 
     assert "train-tokenizer" not in calls
-    assert calls[0] == "tokenize"
+    assert calls[0] == "sanity-overfit"

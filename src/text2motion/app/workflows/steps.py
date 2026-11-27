@@ -88,10 +88,15 @@ def tokenize_step(app: Any, request: RunRequest, needs: str) -> Step:
     return Step(TOKENIZE_STEP, (needs,), TOKENIZE_STEP, run)
 
 
+def tokenizer_ready(request: RunRequest) -> str:
+    return DATA_STEP if request.tokenizer_ckpt is not None else TOKENIZER_STEP
+
+
 def tokenizer_chain(app: Any, request: RunRequest) -> list[Step]:
-    if request.tokenizer_ckpt is not None:
-        return [tokenize_step(app, request, DATA_STEP)]
-    return [tokenizer_step(app, request), tokenize_step(app, request, TOKENIZER_STEP)]
+    steps = [] if request.tokenizer_ckpt is not None else [tokenizer_step(app, request)]
+    if request.pretrain_epochs is not None:
+        steps.append(tokenize_step(app, request, tokenizer_ready(request)))
+    return steps
 
 
 def twin_checkpoint(app: Any, request: RunRequest, backbone: Backbone, suffix: str = "") -> Path:
@@ -134,7 +139,7 @@ def pretrain_step(app: Any, request: RunRequest, backbone: Backbone) -> Step:
 
 def gate_needs(request: RunRequest, backbone: Backbone) -> tuple[str, ...]:
     if request.pretrain_epochs is None:
-        return (TOKENIZE_STEP,)
+        return (tokenizer_ready(request),)
     return (f"pretrain-{backbone.value}",)
 
 
