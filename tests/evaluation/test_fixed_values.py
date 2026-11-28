@@ -101,6 +101,7 @@ def fixed_evaluator(root) -> HumanMl3dGenerationEvaluator:
         annotation_dir=root / "texts",
         motion_dataset_dir=root,
         tokenizer_downsample_factor=4,
+        data_fps=20,
         motion_embedder=embed_motion,
         text_embedder=embed_text,
         guo_motion_mean=np.zeros(263, np.float32),

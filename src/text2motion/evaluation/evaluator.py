@@ -27,6 +27,8 @@ from text2motion.evaluation.samples import chosen_caption_index, read_ground_tru
 from text2motion.generation.contracts import SamplingConfig
 from text2motion.generation.pipeline import TextToMotionGenerator
 from text2motion.motion.contracts import Split
+from text2motion.motion.recovery import resample_features
+from text2motion.motion.representation import FPS
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +43,7 @@ class HumanMl3dGenerationEvaluator:
     def compute_motion_embeddings(self, feats: list[np.ndarray]) -> np.ndarray:
         return compute_guo_motion_embeddings(
             self.resources.motion_embedder,
-            feats,
+            [resample_features(item, self.resources.data_fps, FPS) for item in feats],
             self.resources.guo_motion_mean,
             self.resources.guo_motion_std,
             self.resources.device,

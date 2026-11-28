@@ -41,6 +41,7 @@ def test_the_sample_set_follows_the_guo_dataset(tmp_path):
         annotation_dir=tmp_path / "texts",
         motion_dataset_dir=tmp_path,
         tokenizer_downsample_factor=4,
+        data_fps=20,
     )
     evaluator = HumanMl3dGenerationEvaluator(cast(GuoEvaluationResources, resources))
 
@@ -133,10 +134,55 @@ def test_the_test_split_keeps_the_mirrored_clips_like_the_official_loader(tmp_pa
     assert val_ids == ["000003"]
 
 
+def test_at_60_fps_the_sample_window_and_caption_times_scale_with_the_frame_rate(tmp_path):
+    (tmp_path / FEATURES_DIR).mkdir()
+    (tmp_path / "texts").mkdir()
+    write_clip(
+        tmp_path, "A", 360, ["whole#a/DET#0.0#0.0", "part#b/DET#1.0#4.0", "tiny#c/DET#0.5#1.0"]
+    )
+    write_clip(tmp_path, "B", 750, ["long#d/DET#0.0#0.0"])
+    write_clip(tmp_path, "C", 300, ["only part#e/DET#0.5#3.0"])
+    resources = SimpleNamespace(
+        clip_ids=lambda split: ["A", "B", "C"],
+        annotation_dir=tmp_path / "texts",
+        motion_dataset_dir=tmp_path,
+        tokenizer_downsample_factor=4,
+        data_fps=60,
+    )
+    evaluator = HumanMl3dGenerationEvaluator(cast(GuoEvaluationResources, resources))
+
+    samples, dropped = evaluator.evaluation_samples("test", None)
+
+    assert [sample.sample_id for sample in samples] == ["A", "A#0", "C#0"]
+    assert [sample.reference.shape[0] for sample in samples] == [360, 180, 148]
+    assert dropped["out_of_length"] == 2
+
+
+def test_60_fps_features_are_resampled_to_20_fps_before_the_motion_encoder(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        "text2motion.evaluation.evaluator.resample_features",
+        lambda item, source, target: calls.append((item.shape[0], source, target)) or item,
+    )
+    monkeypatch.setattr(
+        "text2motion.evaluation.evaluator.compute_guo_motion_embeddings",
+        lambda embedder, feats, mean, std, device: np.zeros((len(feats), 512)),
+    )
+    resources = SimpleNamespace(
+        motion_embedder=None, guo_motion_mean=0, guo_motion_std=1, device="cpu", data_fps=60
+    )
+    evaluator = HumanMl3dGenerationEvaluator(cast(GuoEvaluationResources, resources))
+
+    evaluator.compute_motion_embeddings([np.zeros((300, 263)), np.zeros((150, 263))])
+
+    assert calls == [(300, 60, 20), (150, 60, 20)]
+
+
 def test_a_clip_list_keeps_only_the_listed_clips_and_stops_on_an_unknown_id(tmp_path):
     resources = SimpleNamespace(
         clip_ids=lambda split: ["A", "B", "C"],
         tokenizer_downsample_factor=4,
+        data_fps=20,
         annotation_dir=tmp_path,
         motion_dataset_dir=tmp_path,
     )

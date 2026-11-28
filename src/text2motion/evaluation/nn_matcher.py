@@ -17,7 +17,7 @@ from text2motion.evaluation.guo.vocabulary import (
 )
 from text2motion.motion.contracts import Split
 from text2motion.motion.normalization import MotionScaler
-from text2motion.motion.representation import DIM
+from text2motion.motion.representation import DIM, FPS
 from text2motion.motion.storage import SPLIT_FILES, base_clip_ids, listed_clip_ids
 
 OFFICIAL_POPULATION_SPLITS = frozenset({Split.TEST})
@@ -46,6 +46,7 @@ class GuoEvaluationResources:
     text_embedder: Any
     build_guo_text_inputs: Callable
     tokenizer_downsample_factor: int
+    data_fps: int = FPS
 
     @classmethod
     def from_frozen_guo_assets(
@@ -57,6 +58,7 @@ class GuoEvaluationResources:
         tokenizer_downsample_factor: int,
         annotation_dir: Path | None = None,
         device: str = "cpu",
+        data_fps: int = FPS,
     ) -> GuoEvaluationResources:
         motion_dataset_dir = Path(motion_dataset_dir)
         guo_motion_mean, guo_motion_std = load_guo_motion_normalization_stats(eval_stats_dir)
@@ -75,6 +77,7 @@ class GuoEvaluationResources:
             text_embedder=text_embedder,
             build_guo_text_inputs=build_guo_text_builder(vocab_dir),
             tokenizer_downsample_factor=tokenizer_downsample_factor,
+            data_fps=data_fps,
         )
 
     def clip_ids(self, split: Split | str) -> list[str]:

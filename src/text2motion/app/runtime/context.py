@@ -65,6 +65,7 @@ class ApplicationContext:
             tokenizer_downsample_factor=self.config.tokenizer.downsample,
             annotation_dir=path_config.texts_dir,
             device=self.device,
+            data_fps=self.config.data.fps,
         )
 
     def create_humanml3d_generation_evaluator(

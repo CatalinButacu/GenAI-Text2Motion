@@ -21,13 +21,13 @@ def chosen_caption_index(sample: EvaluationSample, run: int) -> int:
 
 
 def guo_pieces(
-    clip_id: str, motion: np.ndarray, annotations: list[TextAnnotation]
+    clip_id: str, motion: np.ndarray, annotations: list[TextAnnotation], fps: int
 ) -> list[tuple[str, np.ndarray, list[TextAnnotation]]]:
     whole = [item for item in annotations if item.start_time == 0.0 and item.end_time == 0.0]
     tagged = [item for item in annotations if item not in whole]
     pieces = [(clip_id, motion, whole)] if whole else []
     for index, item in enumerate(tagged):
-        segment = motion[int(item.start_time * FPS) : int(item.end_time * FPS)]
+        segment = motion[int(item.start_time * fps) : int(item.end_time * fps)]
         pieces.append((f"{clip_id}#{index}", segment, [item]))
     return pieces
 
@@ -65,9 +65,10 @@ def piece_evaluation_sample(
     piece: np.ndarray,
     annotations: list[TextAnnotation],
     downsample: int,
+    fps: int,
     dropped: dict[str, int],
 ) -> EvaluationSample | None:
-    if not GUO_MIN_FRAMES <= piece.shape[0] < GUO_MAX_FRAMES:
+    if not GUO_MIN_FRAMES * fps // FPS <= piece.shape[0] < GUO_MAX_FRAMES * fps // FPS:
         dropped["out_of_length"] += 1
         return None
     captioned = [item for item in annotations if item.tokens]
@@ -97,9 +98,12 @@ def read_ground_truth_samples(
         loaded = load_annotated_motion(resources, clip_id, dropped)
         if loaded is None:
             continue
-        for sample_id, piece, piece_annotations in guo_pieces(clip_id, *loaded):
+        motion, annotations = loaded
+        for sample_id, piece, piece_annotations in guo_pieces(
+            clip_id, motion, annotations, resources.data_fps
+        ):
             sample = piece_evaluation_sample(
-                sample_id, piece, piece_annotations, downsample, dropped
+                sample_id, piece, piece_annotations, downsample, resources.data_fps, dropped
             )
             if sample is not None:
                 samples.append(sample)
