@@ -45,12 +45,14 @@ def clip_classes(index: ClipIndex, classes: dict[str, int]) -> list[frozenset[in
     return found
 
 
-def caption_groups(index: ClipIndex, counts: dict[str, int], min_len: int) -> list[list[str]]:
+def caption_groups(
+    index: ClipIndex, counts: dict[str, int], min_len: int, fps: int
+) -> list[list[str]]:
     lengths = index.frame_counts()
     groups = []
     for clip_id in index.ids:
         annotations = index.annotations[clip_id]
-        usable = usable_annotations(annotations, lengths[clip_id], min_len)
+        usable = usable_annotations(annotations, lengths[clip_id], min_len, fps)
         groups.append([rarest_verb(annotation, counts) for annotation, _ in usable])
     return groups
 
@@ -104,9 +106,9 @@ class TrainWeighting:
     clip_weights: np.ndarray | None = None
 
 
-def verb_weighting(index: ClipIndex, min_len: int) -> TrainWeighting:
+def verb_weighting(index: ClipIndex, min_len: int, fps: int) -> TrainWeighting:
     counts = count_verb_clips(index, VERB_BALANCE_MIN_CLIPS, "verb clip")
-    groups = caption_groups(index, counts, min_len)
+    groups = caption_groups(index, counts, min_len, fps)
     sizes = verb_group_sizes(groups)
     return TrainWeighting(counts, sizes, verb_group_weights(groups, sizes))
 
@@ -116,7 +118,7 @@ def train_weighting(index: ClipIndex, data: MotionDataConfig) -> TrainWeighting:
     if data.caption_weighting == CaptionWeighting.RARE_VERB:
         counts = count_verb_clips(index, RARE_VERB_MIN_CLIPS, "rare_verb caption")
     if data.clip_weighting == ClipWeighting.VERB:
-        return verb_weighting(index, data.min_motion_len)
+        return verb_weighting(index, data.min_motion_len, data.fps)
     weights: np.ndarray | None = None
     if data.clip_weighting == ClipWeighting.MOTION_CLASS:
         if data.motion_classes is None:

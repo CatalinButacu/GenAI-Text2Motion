@@ -15,7 +15,7 @@ from text2motion.motion.storage import FEATURES_DIR, MEAN_FILE, SPLIT_FILES, STD
 
 
 def repository_or_skip() -> MotionDataModule:
-    cfg = load_config("configs/default.yaml")
+    cfg = load_config("configs/base.yaml")
     out = cfg.paths.hml3d_out_dir
     if not out or not (Path(out) / FEATURES_DIR).is_dir():
         pytest.skip("regenerated HumanML3D-263 data unavailable")

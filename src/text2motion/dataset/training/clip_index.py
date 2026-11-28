@@ -79,6 +79,7 @@ class ClipIndex:
         texts_dir: Path | None = None,
     ) -> None:
         self._min_len = data.min_motion_len
+        self._fps = data.fps
         self._mirror = data.mirror_augment and split == Split.TRAIN
         self._vec_dir = root / FEATURES_DIR
         self._text_dir = Path(texts_dir) if texts_dir is not None else root / TEXTS_DIR
@@ -117,7 +118,9 @@ class ClipIndex:
         uncaptioned = [
             clip_id
             for clip_id in self.ids
-            if not usable_annotations(self.annotations[clip_id], lengths[clip_id], self._min_len)
+            if not usable_annotations(
+                self.annotations[clip_id], lengths[clip_id], self._min_len, self._fps
+            )
         ]
         if uncaptioned:
             raise ValueError(

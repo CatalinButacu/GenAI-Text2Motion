@@ -54,7 +54,7 @@ class CaptionedMotionDataset(Dataset):
         weighting = train_weighting(self._index, data) if self._train else TrainWeighting()
         self._clip_weights = weighting.clip_weights
         self._picker = CaptionPicker(
-            data.min_motion_len, weighting.verb_clip_counts, weighting.verb_group_sizes
+            data.min_motion_len, data.fps, weighting.verb_clip_counts, weighting.verb_group_sizes
         )
 
     @property

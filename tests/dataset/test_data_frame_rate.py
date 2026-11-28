@@ -4,7 +4,9 @@ from pathlib import Path
 import pytest
 
 from text2motion.dataset.contracts import MotionDataConfig
+from text2motion.dataset.training.captions import annotation_frame_range
 from text2motion.dataset.training.module import MotionDataModule
+from text2motion.motion.contracts import TextAnnotation
 
 
 def data_folder(root: Path, fps: int | None) -> Path:
@@ -13,6 +15,13 @@ def data_folder(root: Path, fps: int | None) -> Path:
         manifest = {"recipe": {"fps": fps}, "written": 1, "complete": True}
         (root / "features_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     return root
+
+
+def test_a_caption_segment_in_seconds_maps_to_frames_at_the_data_rate():
+    annotation = TextAnnotation("a person waves", ["wave/VERB"], 1.0, 2.5)
+
+    assert annotation_frame_range(annotation, 600, 20) == (20, 50)
+    assert annotation_frame_range(annotation, 600, 60) == (60, 150)
 
 
 def test_the_data_frame_rate_must_be_a_multiple_of_the_evaluator_rate():

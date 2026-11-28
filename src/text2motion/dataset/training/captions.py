@@ -8,23 +8,24 @@ from text2motion.dataset.training.labels import (
     caption_verbs,
 )
 from text2motion.motion.contracts import TextAnnotation
-from text2motion.motion.representation import FPS
 
 
-def annotation_frame_range(annotation: TextAnnotation, total: int) -> tuple[int, int] | None:
+def annotation_frame_range(
+    annotation: TextAnnotation, total: int, fps: int
+) -> tuple[int, int] | None:
     if annotation.start_time == 0.0 and annotation.end_time == 0.0:
         return None
-    start = max(int(annotation.start_time * FPS), 0)
-    end = min(int(annotation.end_time * FPS), total)
+    start = max(int(annotation.start_time * fps), 0)
+    end = min(int(annotation.end_time * fps), total)
     return start, end
 
 
 def usable_annotations(
-    annotations: list[TextAnnotation], total: int, min_len: int
+    annotations: list[TextAnnotation], total: int, min_len: int, fps: int
 ) -> list[tuple[TextAnnotation, tuple[int, int] | None]]:
     usable = []
     for annotation in annotations:
-        segment = annotation_frame_range(annotation, total)
+        segment = annotation_frame_range(annotation, total, fps)
         if segment is None or segment[1] - segment[0] >= min_len:
             usable.append((annotation, segment))
     return usable
@@ -42,10 +43,12 @@ class CaptionPicker:
     def __init__(
         self,
         min_len: int,
+        fps: int,
         verb_clip_counts: dict[str, int] | None,
         verb_group_sizes: dict[str, int] | None,
     ) -> None:
         self._min_len = min_len
+        self._fps = fps
         self._verb_clip_counts = verb_clip_counts
         self._verb_group_sizes = verb_group_sizes
 
@@ -56,7 +59,7 @@ class CaptionPicker:
     def select_captioned_segment(
         self, annotations: list[TextAnnotation], feat: np.ndarray, rng: np.random.RandomState
     ) -> tuple[TextAnnotation, np.ndarray]:
-        usable = usable_annotations(annotations, feat.shape[0], self._min_len)
+        usable = usable_annotations(annotations, feat.shape[0], self._min_len, self._fps)
         if not usable:
             raise ValueError("no caption of this clip covers a segment of the minimum length")
         annotation, segment = usable[self.caption_index([a for a, _ in usable], rng)]
