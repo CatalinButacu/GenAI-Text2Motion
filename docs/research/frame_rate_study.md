@@ -198,6 +198,26 @@ Check against the separate 20 fps build (`data/HumanML3D_20fps`), 1,500 sampled 
 The view equals the 20 fps build (the feature differences are float rounding). One 60 fps master is
 enough; other rates can be built when needed.
 
+## A30-T6: true 60 fps val and test clips (2026-11-28)
+
+The train build fills every val and test clip from the official 20 fps release, because their source
+recordings are protected (no recording in two splits). For native-rate scoring, the val and test clips
+were cut again at a true 60 fps:
+
+1. `extract_amass_subsets.py --fps 60 --held-out --amass-raw data/amass_heldout` clocks only the
+   protected sources, into `data/HumanML3D_60fps/pose_data_clocked_heldout`, a folder that train builds
+   never read. Subsets whose held-out sources are all stored at 120 fps are not unpacked.
+2. `build_heldout_60fps.py` cuts the clips into `data/HumanML3D_60fps_heldout` (3.5 GB), encoded with the
+   master reference skeleton (clip 000021) and the master train statistics.
+
+| split | built at 60 fps | not built |
+|---|---|---|
+| val | 651 of 730 (89.2%) | HumanAct12 61, Eyes_Japan 8, CMU 6, BMLhandball 4 |
+| test | 1,970 of 2,192 (89.9%) | HumanAct12 171, CMU 24, Eyes_Japan 14, BMLhandball 10, KIT 2 |
+
+Not built: no AMASS source (HumanAct12; BMLhandball has no archive here) or no usable clock row. A
+rerun from the separate pose folder gives the same counts.
+
 ## Next
 
 - A30-T3: fit k for the acceleration-over-speed rule, and test the speed-over-tolerance rule of Song and
