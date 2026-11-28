@@ -99,6 +99,38 @@ HumanML3D detector (`motion/encoding.py:49`, threshold 0.002 per frame at 20 fps
 Result: at 20 fps, positions and foot contacts are kept. What is lost is mostly acceleration jitter. A
 120 fps reference (A30-T5) is the next test of this reading.
 
+## A30-T3: a formula for the needed frame rate (2026-11-28)
+
+Script: `scripts/research/frame_rate_formula.py` (3 tests). Each rule predicts the p99 position error e
+of a clip kept at r fps (A30-T4) from the clip's peak speed v and peak acceleration a (A30-T2, the 99th
+percentile over frames, the maximum over joints). One constant per rule is fitted (median in log space).
+
+| rule | Spearman at 10 / 20 fps | within a factor 2 at 10 / 20 fps | fitted constant at 10 / 20 fps |
+|---|---|---|---|
+| speed, e = c v / r (after Song and Godøy) | 0.74 / 0.47 | 69% / 43% | 0.0138 / 0.0069 |
+| ratio, e = c a / r^2 | 0.90 / 0.84 | 87% / 67% | 0.0138 / 0.0132 |
+| spline, e = c a w^2 / r^4, w = a / v | 0.77 / 0.85 | 56% / 58% | 0.016 / 0.047 |
+
+The ratio rule wins. Its constant is the same at both rates, so the error falls with r squared (the
+median error falls 4.1 times from 10 to 20 fps). The spline rule's constant changes threefold, so its
+r^4 law does not hold for real clips.
+
+Formula: the minimum frame rate for a position tolerance d is
+
+    fps_min = sqrt(c * a_max / d),  c = 0.0133 (a_max in m/s^2, d in m)
+
+This is the form of the interpolation error bound e <= h^2 max|x''| / 8 with h = 1 / fps; the fitted
+constant is smaller because the interpolation is cubic and a_max is a 99th percentile. Example: for
+d = 1 cm, a_max = 30 m/s^2 (the median clip) gives 6.3 fps, and a_max = 212 m/s^2 (the 99th percentile
+clip) gives 16.8 fps.
+
+Held-out check (c fitted on 4,535 clips, tested on 4,636):
+- d = 1 cm: the predicted rate falls in the measured bucket (10, 12, 15, 20, 30, above 30 fps) for 81.7%
+  of clips and within one bucket for 94.9%.
+- d = 2 cm: 94.6% and 99.1%.
+- Limit: of 86 clips that need more than 20 fps at 1 cm, only 6 are flagged. These are the spike clips of
+  A30-T4, whose error does not come from peak acceleration; a quality filter should find them instead.
+
 ## Next
 
 - A30-T3: fit k for the acceleration-over-speed rule, and test the speed-over-tolerance rule of Song and
