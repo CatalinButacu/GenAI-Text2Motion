@@ -5,13 +5,31 @@ from torch import nn
 from torch.nn import functional as F
 
 
-def downsample_stage_count(downsample: int) -> int:
-    if downsample < 1 or downsample & (downsample - 1):
-        raise ValueError(
-            f"tokenizer downsample must be a power of two, got {downsample}; the encoder builds "
-            f"stride-2 stages and any other value would silently change the frame rate per token"
-        )
-    return downsample.bit_length() - 1
+def is_power_of_two(value: int) -> bool:
+    return value >= 1 and not value & (value - 1)
+
+
+def downsample_strides(downsample: int) -> tuple[int, ...]:
+    if is_power_of_two(downsample):
+        return (2,) * (downsample.bit_length() - 1)
+    if downsample % 3 == 0 and is_power_of_two(downsample // 3):
+        return (3,) + (2,) * ((downsample // 3).bit_length() - 1)
+    raise ValueError(
+        f"tokenizer downsample must be a power of two or three times one, got {downsample}; the "
+        "encoder builds stride-2 stages and at most one stride-3 stage"
+    )
+
+
+def upsample_layers(stride: int, width: int, causal: bool) -> list[nn.Module]:
+    if causal:
+        return [
+            nn.Upsample(scale_factor=stride, mode="nearest"),
+            frame_convolution(width, width, 3, 1, causal),
+            nn.ReLU(),
+        ]
+    if stride == 2:
+        return [nn.ConvTranspose1d(width, width, 4, stride=2, padding=1), nn.ReLU()]
+    return [nn.ConvTranspose1d(width, width, stride, stride=stride), nn.ReLU()]
 
 
 ############################################################
@@ -75,14 +93,13 @@ class MotionFeatureEncoder(FrameSequenceConvolution):
         causal: bool = False,
     ) -> None:
         super().__init__()
-        downsample_stages = downsample_stage_count(downsample)
         layers: list[nn.Module] = [
             frame_convolution(feature_count, width, 3, 1, causal),
             nn.ReLU(),
         ]
 
-        for _ in range(downsample_stages):
-            layers += [frame_convolution(width, width, 4, 2, causal), nn.ReLU()]
+        for stride in downsample_strides(downsample):
+            layers += [frame_convolution(width, width, 2 * stride, stride, causal), nn.ReLU()]
 
         for _ in range(residual_block_count):
             layers.append(TemporalResidualBlock(width, causal))
@@ -103,21 +120,13 @@ class MotionFeatureDecoder(FrameSequenceConvolution):
         causal: bool = False,
     ) -> None:
         super().__init__()
-        upsample_stages = downsample_stage_count(downsample)
         layers: list[nn.Module] = []
 
         for _ in range(residual_block_count):
             layers.append(TemporalResidualBlock(width, causal))
 
-        for _ in range(upsample_stages):
-            if causal:
-                layers += [
-                    nn.Upsample(scale_factor=2, mode="nearest"),
-                    frame_convolution(width, width, 3, 1, causal),
-                    nn.ReLU(),
-                ]
-            else:
-                layers += [nn.ConvTranspose1d(width, width, 4, stride=2, padding=1), nn.ReLU()]
+        for stride in reversed(downsample_strides(downsample)):
+            layers += upsample_layers(stride, width, causal)
 
         layers.append(frame_convolution(width, feature_count, 3, 1, causal))
         self.net = nn.Sequential(*layers)

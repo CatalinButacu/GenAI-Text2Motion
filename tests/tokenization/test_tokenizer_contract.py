@@ -18,7 +18,7 @@ from text2motion.tokenization.fsq_quantizer import (
 from text2motion.tokenization.network.base import TokenizerNetwork
 from text2motion.tokenization.network.builder import build_tokenizer_network
 from text2motion.tokenization.network.finite_scalar import FiniteScalarQuantizationTokenizer
-from text2motion.tokenization.network.motion_convolution import downsample_stage_count
+from text2motion.tokenization.network.motion_convolution import downsample_strides
 from text2motion.tokenization.network.residual import ResidualVectorQuantizationTokenizer
 from text2motion.tokenization.quantizer_base import QuantizerStack
 from text2motion.tokenization.vector_quantizer import ResidualVectorQuantizer
@@ -112,11 +112,11 @@ def test_eval_mode_never_drops_levels():
     assert int(tok.encode(torch.randn(2, 32, 263)).min()) >= 0
 
 
-def test_resample_stages_rejects_non_power_of_two():
-    assert downsample_stage_count(4) == 2
-    assert downsample_stage_count(8) == 3
+def test_resample_stages_reject_other_downsample_factors():
+    assert len(downsample_strides(4)) == 2
+    assert len(downsample_strides(8)) == 3
     with pytest.raises(ValueError, match="power of two"):
-        downsample_stage_count(3)
+        downsample_strides(5)
 
 
 @pytest.mark.parametrize("levels", [(2, 4), (1, 4), ()], ids=["level_two", "level_one", "empty"])
