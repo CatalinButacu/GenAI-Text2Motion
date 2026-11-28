@@ -88,6 +88,7 @@ _RIGHT_FEET = (8, 11)
 _LEFT_FEET = (7, 10)
 _FACE_JOINTS = (2, 1, 17, 16)
 _FOOT_VELOCITY_THRESHOLD = 0.002
+FACING_SMOOTHING_SECONDS = 1.0
 _RIGHT_CHAIN = (2, 5, 8, 11, 14, 17, 19, 21)
 _LEFT_CHAIN = (1, 4, 7, 10, 13, 16, 18, 20)
 _LEFT_HAND_CHAIN = (22, 23, 24, 34, 35, 36, 25, 26, 27, 31, 32, 33, 28, 29, 30)
@@ -108,6 +109,7 @@ class FeatureParams:
     leg_joints: tuple[int, int]
     joint_count: int
     foot_velocity_threshold: float
+    facing_sigma_frames: float
 
 
 def swap_left_right(data: np.ndarray) -> np.ndarray:
@@ -144,6 +146,7 @@ def feature_params(offsets: torch.Tensor, fps: int = FPS) -> FeatureParams:
         leg_joints=_LEG_JOINTS,
         joint_count=JOINTS,
         foot_velocity_threshold=_FOOT_VELOCITY_THRESHOLD * (FPS / fps) ** 2,
+        facing_sigma_frames=FACING_SMOOTHING_SECONDS * fps,
     )
 
 
@@ -189,7 +192,11 @@ def encode_joints(positions: np.ndarray, params: FeatureParams) -> tuple[np.ndar
         positions, params.left_feet, params.right_feet, params.foot_velocity_threshold
     )
     cont_6d_params, r_velocity, velocity, r_rot = rotation_features(
-        positions, torch.tensor(params.raw_offsets), params.chains, params.face_joints
+        positions,
+        torch.tensor(params.raw_offsets),
+        params.chains,
+        params.face_joints,
+        params.facing_sigma_frames,
     )
     positions = root_relative_positions(positions, r_rot)
 

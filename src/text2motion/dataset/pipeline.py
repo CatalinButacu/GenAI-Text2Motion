@@ -12,6 +12,7 @@ from text2motion.dataset.sources.humanml3d.build import (
     write_clock_table,
 )
 from text2motion.motion.contracts import PreparationRequest, PreparationStage
+from text2motion.motion.representation import FACING_SMOOTHING_SECONDS
 
 
 def request_from_paths(paths: DatasetPaths, fps: int, fill: bool = True) -> PreparationRequest:
@@ -31,6 +32,7 @@ def recipe_for(request: PreparationRequest) -> dict[str, object]:
         raise ValueError("clock_csv and index_csv must be set to name the recipe")
     return {
         "fps": request.fps,
+        "facing_smoothing_seconds": FACING_SMOOTHING_SECONDS,
         "fill": request.fill,
         "clock_sha256": sha256_file(request.clock_csv),
         "index_sha256": sha256_file(request.index_csv),
@@ -65,8 +67,5 @@ def stage_step(request: PreparationRequest, stage: PreparationStage) -> Step:
 def run_pipeline(
     request: PreparationRequest, stage: PreparationStage = PreparationStage.ALL
 ) -> dict[str, Path]:
-    if stage is PreparationStage.ALL:
-        steps = all_steps(request)
-    else:
-        steps = [stage_step(request, stage)]
+    steps = all_steps(request) if stage is PreparationStage.ALL else [stage_step(request, stage)]
     return run_cached_steps(steps, Path(request.out_dir), {"recipe": recipe_for(request)})

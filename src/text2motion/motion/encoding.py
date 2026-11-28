@@ -71,9 +71,10 @@ def rotation_features(
     raw_offsets: torch.Tensor,
     chains: tuple[tuple[int, ...], ...],
     face_joints: tuple[int, ...],
+    facing_sigma_frames: float,
 ) -> tuple[np.ndarray, ...]:
     skeleton = Skeleton(raw_offsets, chains, "cpu")
-    quat_params = skeleton.inverse_kinematics_np(positions, face_joints, smooth_forward=True)
+    quat_params = skeleton.inverse_kinematics_np(positions, face_joints, facing_sigma_frames)
 
     cont_6d_params = quaternion_to_cont6d_np(quat_params)
     r_rot = quat_params[:, 0].copy()

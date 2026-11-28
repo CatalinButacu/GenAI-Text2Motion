@@ -5,7 +5,12 @@ import torch
 
 from text2motion.motion.geometry import qinv, qrot, quaternion_to_cont6d
 from text2motion.motion.kinematics import Skeleton
-from text2motion.motion.representation import JOINTS
+from text2motion.motion.representation import (
+    JOINTS,
+    encode_joints,
+    feature_params,
+    target_offsets,
+)
 
 
 def check_feature_width(data: torch.Tensor, joint_count: int) -> None:
@@ -83,6 +88,19 @@ def recover_skeleton(feat263: np.ndarray | torch.Tensor) -> np.ndarray:
     )
     check_finite_features(data)
     return recover_from_ric(data.float(), JOINTS).cpu().numpy()
+
+
+def resample_features(features: np.ndarray, source_fps: int, target_fps: int) -> np.ndarray:
+    if source_fps == target_fps:
+        return features
+    if source_fps % target_fps:
+        raise ValueError(
+            f"{source_fps} fps is not a whole multiple of {target_fps} fps; keeping every n-th "
+            "frame needs a whole stride"
+        )
+    kept = recover_skeleton(features)[:: source_fps // target_fps]
+    params = feature_params(target_offsets(kept), target_fps)
+    return encode_joints(kept, params)[0]
 
 
 ############################################################

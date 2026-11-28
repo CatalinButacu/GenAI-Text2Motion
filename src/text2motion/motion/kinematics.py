@@ -23,17 +23,17 @@ def face_across_np(joints: np.ndarray, face_joint_idx: tuple[int, ...]) -> np.nd
     return unit_np(across1 + across2)
 
 
-def facing_direction_np(across: np.ndarray, smooth_forward: bool) -> np.ndarray:
+def facing_direction_np(across: np.ndarray, sigma_frames: float) -> np.ndarray:
     forward = np.cross(np.array([[0, 1, 0]]), across, axis=-1)
-    if smooth_forward:
-        forward = ndimage.gaussian_filter1d(forward, 20, axis=0, mode="nearest")
+    if sigma_frames > 0:
+        forward = ndimage.gaussian_filter1d(forward, sigma_frames, axis=0, mode="nearest")
     return unit_np(forward)
 
 
 def root_quat_np(
-    joints: np.ndarray, face_joint_idx: tuple[int, ...], smooth_forward: bool
+    joints: np.ndarray, face_joint_idx: tuple[int, ...], sigma_frames: float
 ) -> np.ndarray:
-    forward = facing_direction_np(face_across_np(joints, face_joint_idx), smooth_forward)
+    forward = facing_direction_np(face_across_np(joints, face_joint_idx), sigma_frames)
     target = np.array([[0, 0, 1]]).repeat(len(forward), axis=0)
     return qbetween_np(forward, target)
 
@@ -130,9 +130,9 @@ class Skeleton:
         self,
         joints: np.ndarray,
         face_joint_idx: tuple[int, ...],
-        smooth_forward: bool = False,
+        facing_sigma_frames: float = 0.0,
     ) -> np.ndarray:
-        root_quat = root_quat_np(joints, face_joint_idx, smooth_forward)
+        root_quat = root_quat_np(joints, face_joint_idx, facing_sigma_frames)
         quat_params = np.zeros(joints.shape[:-1] + (4,))
         root_quat[0] = np.array([[1.0, 0.0, 0.0, 0.0]])
         quat_params[:, 0] = root_quat
