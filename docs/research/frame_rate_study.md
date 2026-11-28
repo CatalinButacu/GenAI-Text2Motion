@@ -1,0 +1,56 @@
+# Frame rate needed to represent motion (epic A30)
+
+Question: does 60 fps carry motion information that 20 fps loses, and can a formula predict the minimum
+frame rate a clip needs? Data: `data/HumanML3D_60fps`, the true 60 fps rebuild from AMASS (2026-11-28).
+
+## A30-T1: literature (2026-11-28)
+
+Two Haiku web agents, 10 sources. DOIs were checked with the Crossref API and arXiv ids with arXiv.
+References are in `docs/project/references.md`, section "Frame rate".
+
+| source                                                                                                                                                                                                                          | status                                    | finding                                                                                                                                                                                  | use for us                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Song and Godøy, How Fast Is Your Body Motion? Determining a Sufficient Frame Rate for an Optical Motion Tracking System Using Passive Markers, PLOS ONE 11(3) e0150993, 2016, DOI 10.1371/journal.pone.0150993                  | checked                                   | frame rate f > v_max / (K d_min) with K about 0.41; a Nyquist estimate of about 20 Hz was too low for fast small finger motion (1.36 m/s); working minimum rates were 78, 100 and 163 Hz | a second candidate formula: speed over a spatial tolerance, not acceleration over speed |
+| Bigand et al., How Fast Is Sign Language? A Reevaluation of the Kinematic Bandwidth Using Motion Capture, EUSIPCO 2021, pp. 711-715, DOI 10.23919/EUSIPCO54536.2021.9616097                                                     | title checked; numbers to verify          | spectral and residual analysis of sign-language mocap gives a 0 to 12 Hz bandwidth; a 6 Hz filter distorted fast motion                                                                  | 12 Hz content needs more than 24 Hz sampling; 20 fps is below that                      |
+| Antonsson and Mann, The frequency content of gait, Journal of Biomechanics 18:39-47, 1985, DOI 10.1016/0021-9290(85)90043-0                                                                                                     | title checked; numbers to verify          | classic gait spectrum study; numbers not read                                                                                                                                            | read before citing any gait Hz value                                                    |
+| Giakas and Baltzopoulos, Optimal digital filtering requires a different cut-off frequency strategy for the determination of the higher derivatives, Journal of Biomechanics 30:851-855, 1997, DOI 10.1016/S0021-9290(97)00043-2 | title checked; numbers to verify          | the best cut-off differs for position, velocity and acceleration                                                                                                                         | acceleration peaks need care in any rate formula                                        |
+| Jang et al., ELMO: Enhanced Real-time LiDAR Motion Capture through Upsampling, SIGGRAPH Asia 2024, arXiv 2410.06963                                                                                                             | checked                                   | 60 fps capture from a 20 fps LiDAR sequence by a learned upsampler                                                                                                                       | 20 fps input can be lifted by learning; no error curve                                  |
+| Einfalt et al., Uplift and Upsample, WACV 2023, arXiv 2210.06110                                                                                                                                                                | checked                                   | sparse 2D poses to dense 3D poses; 45.0 mm MPJPE on Human3.6M                                                                                                                            | weak evidence; no error against fps                                                     |
+| Borg et al., Using a Graphics Turing Test to Evaluate the Effect of Frame Rate and Motion Blur on Telepresence of Animated Objects, GRAPP 2013, pp. 283-287                                                                     | checked (no DOI)                          | 60 fps passed where 30 and 20 fps failed with blur, for rigid objects                                                                                                                    | perceptual support for 60 fps; not human motion                                         |
+| Wei et al., NeRM, ICLR 2024                                                                                                                                                                                                     | abstract checked; 120 fps claim to verify | fixed-rate preprocessing loses detail; arbitrary-rate generation                                                                                                                         | frame rate as a free parameter                                                          |
+| Winter, Biomechanics and Motor Control of Human Movement, Wiley, 4th ed. 2009                                                                                                                                                   | not opened                                | the often quoted "gait power below 6 Hz" was not confirmed                                                                                                                               | do not cite until read                                                                  |
+
+No checked source gives a per-clip rule from acceleration and speed. The rule f = a_max / (2 pi v_max)
+is exact for one sine wave only.
+
+## A30-T2: frequency content of the true 60 fps train clips (2026-11-28)
+
+Script: `scripts/research/motion_frequency.py` (tests: `tests/scripts/test_motion_frequency.py`, a pure
+sine wave gives back its frequency). Measure: the spectrum of every joint's velocity (Hann window, all
+joints and axes summed), and f95 and f99, the frequencies below which 95% and 99% of the energy lies.
+20 fps can represent content up to 10 Hz (its Nyquist limit); 60 fps up to 30 Hz.
+
+- Clips: 9,171 AMASS-built train clips (178 shorter than 2 s were skipped). Mirrored and filled clips
+  are not counted.
+- f95: median 2.16 Hz, 90th percentile 3.98 Hz, 99th 26.9 Hz.
+- f99: median 3.74 Hz, 90th percentile 16.7 Hz, 99th 29.3 Hz.
+- Share above 10 Hz: f95 4.9% of clips, f99 13.7% of clips.
+
+By action verb (verbs with at least 60 clips): clap 58% of clips with f99 above 10 Hz, cross 53%,
+crawl 45%, shake 37%. Smooth periodic motion is low: run 4.1%, shuffle 2.4%, jog 1.7%.
+
+By AMASS subset the share varies strongly: SSM 50%, DFaust 39%, Eyes_Japan 38%, ACCAD 31%, CMU 20%,
+KIT 1.9%. Part of the high-frequency energy may be capture or fitting noise, which differs by mocap
+system. KIT is stored at 100 fps and was converted to 60 fps by a cubic spline, which may smooth it.
+
+The first formula, f = max over joints of p99(acceleration) / (2 pi p99(speed)), ranks clips only
+moderately like f99 (Spearman 0.44).
+
+Not yet known: whether the energy above 10 Hz is motion or noise. A30-T4 (downsampling error) and
+A30-T5 (120 fps reference) answer this.
+
+## Next
+
+- A30-T3: fit k for the acceleration-over-speed rule, and test the speed-over-tolerance rule of Song and
+  Godøy (fps above v_max / d_tol for a tolerance d_tol in cm).
+- A30-T4: downsample to 10, 15, 20 and 30 fps, interpolate back to 60 fps, and measure the error.
