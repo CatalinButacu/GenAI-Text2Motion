@@ -49,6 +49,32 @@ moderately like f99 (Spearman 0.44).
 Not yet known: whether the energy above 10 Hz is motion or noise. A30-T4 (downsampling error) and
 A30-T5 (120 fps reference) answer this.
 
+## A30-T4: error when a clip is kept at a lower frame rate (2026-11-28)
+
+Script: `scripts/research/downsample_error.py` (4 tests). Each true 60 fps clip is kept at 10, 12, 15, 20
+and 30 fps by frame skipping (as the data build does), interpolated back to 60 fps with a cubic spline,
+and compared with the original. Error: the 99th percentile of the joint position error per clip.
+
+| kept at | p99 error, median | clips over 1 cm | clips over 2 cm | velocity error RMS, median |
+|---|---|---|---|---|
+| 10 fps | 0.41 cm | 18.0% | 3.7% | 3.6 cm/s |
+| 12 fps | 0.26 cm | 8.9% | 1.1% | 2.8 cm/s |
+| 15 fps | 0.16 cm | 3.5% | 0.2% | 2.2 cm/s |
+| 20 fps | 0.10 cm | 1.8% | 0.08% | 1.7 cm/s |
+| 30 fps | 0.06 cm | 1.2% | 0.01% | 1.3 cm/s |
+
+Lowest frame rate within 1 cm: 10 fps for 7,518 clips (82%), 12 fps 835, 15 fps 495, 20 fps 163,
+30 fps 46, above 30 fps 114.
+
+- 161 clips are over 1 cm at 20 fps. 112 of them are Eyes_Japan. 114 of the 161 stay over 1 cm at
+  30 fps, so more frames barely help them: the error looks like spikes or capture noise, not motion.
+- Of the 1,255 clips with f99 above 10 Hz (A30-T2), only 145 are over 1 cm at 20 fps. The energy above
+  10 Hz is mostly of small amplitude.
+
+Result: for joint positions, 20 fps with cubic interpolation keeps almost all clips within 1 cm. The
+claim "60 fps carries position information that 20 fps loses" is not supported for HumanML3D-style
+motion. Not yet measured: acceleration and jerk, foot-contact timing, and the 120 fps reference (A30-T5).
+
 ## Next
 
 - A30-T3: fit k for the acceleration-over-speed rule, and test the speed-over-tolerance rule of Song and
