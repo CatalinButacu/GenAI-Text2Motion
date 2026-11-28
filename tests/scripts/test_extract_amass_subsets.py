@@ -32,6 +32,30 @@ def test_subset_rates_match_archive_names_to_index_names(monkeypatch):
     assert module.subset_rates(RATES, "KIT") == [RATES[2]]
 
 
+def test_held_out_rates_keep_only_the_protected_sources(monkeypatch):
+    module = driver(monkeypatch)
+    rows = [
+        {"source_path": "./pose_data/KIT/3/walking_poses.npy", "stored_fps": "100", "status": "ok"},
+        {"source_path": "./pose_data/KIT/4/run_poses.npy", "stored_fps": "100", "status": "ok"},
+        {
+            "source_path": "./pose_data/KIT/5/jump_poses.npy",
+            "stored_fps": "100",
+            "status": "no_match",
+        },
+    ]
+    protected = {"./pose_data/KIT/4/run_poses.npy", "./pose_data/KIT/5/jump_poses.npy"}
+
+    assert module.held_out_rates(rows, protected) == [("./pose_data/KIT/4/run_poses.npy", 100)]
+
+
+def test_held_out_sources_at_the_label_rate_need_no_raw_files(monkeypatch):
+    module = driver(monkeypatch)
+
+    assert module.needs_raw([("a", 120), ("b", 120)], held_out=True) is False
+    assert module.needs_raw([("a", 120), ("b", 100)], held_out=True) is True
+    assert module.needs_raw([("a", 120)], held_out=False) is True
+
+
 def test_unpacking_stops_when_raw_files_of_another_subset_remain(tmp_path, monkeypatch):
     module = driver(monkeypatch)
     (tmp_path / "CMU" / "01").mkdir(parents=True)
