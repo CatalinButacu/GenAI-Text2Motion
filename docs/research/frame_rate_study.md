@@ -218,6 +218,48 @@ were cut again at a true 60 fps:
 Not built: no AMASS source (HumanAct12; BMLhandball has no archive here) or no usable clock row. A
 rerun from the separate pose folder gives the same counts.
 
+## A31: does a learned tokenizer gain from 60 fps? (2026-11-28, exploratory)
+
+Three causal Grouped-FSQ tokenizers (`tokenizer/causal_heading`, width 1024, 8 groups of [8, 8, 4, 4],
+heading weight 0.01), seed 2026, 50 epochs, batch 128, 3.2 s windows, best checkpoint chosen on
+validation, `--exploratory` (the protocol splits are not frozen yet). Scores on validation only.
+
+| | A: 20 fps view, 4 frames/token | B: 60 fps, 12 frames/token | C: 60 fps, 4 frames/token |
+|---|---|---|---|
+| tokens per second | 5 | 5 | 15 |
+| training time (RTX 4050) | 24 min | 55 min | 64 min |
+| official val at 20 fps (Guo): recon-FID | 0.148 | 0.144 | 0.083 |
+| official val at 20 fps: MPJPE | 92.9 mm | 117.6 mm | 79.6 mm |
+| true 60 fps val (651 clips): joint error | 91.8 mm [85.1, 99.4] | 112.1 mm [104.0, 120.7] | 75.7 mm [70.6, 81.0] |
+| velocity error RMS | 0.224 m/s [0.211, 0.235] | 0.341 m/s [0.324, 0.359] | 0.261 m/s [0.248, 0.274] |
+| relative acceleration error | 1.15 [1.11, 1.18] | 2.84 [2.72, 2.97] | 2.56 [2.46, 2.67] |
+| foot-contact disagreement | 2.8% [2.5, 3.1] | 5.4% [4.9, 5.9] | 3.5% [3.2, 3.9] |
+
+Arm A is reconstructed at 20 fps and upsampled to 60 fps by a cubic spline before the 60 fps scores.
+Brackets: 95% bootstrap intervals over clips (`scripts/research/tokenizer_native_scores.py`).
+
+Paired differences over the same 651 clips (every interval excludes zero):
+
+- B - A (frame rate at equal bitrate): joint error +20.3 mm [+15.3, +25.1], velocity +0.118 m/s, acceleration
+  +1.70, foot contacts +2.6 points. At 5 tokens per second, 60 fps input makes every measure worse.
+- C - B (finer tokens at 60 fps): joint error -36.4 mm [-41.9, -31.3], velocity -0.080 m/s, acceleration
+  -0.28, foot contacts -1.9 points.
+- C - A: joint error -16.1 mm [-20.9, -11.8] and recon-FID 0.083 against 0.148, but velocity +0.038 m/s,
+  acceleration +1.42 and foot contacts +0.7 points.
+
+Reading:
+
+- 60 fps does not help at equal bitrate; it hurts. This matches A30: the frames between 20 fps samples
+  carry little motion and much jitter, and a token over 12 frames must summarise them.
+- Arm C's better positions and recon-FID come with three times the tokens per second. The gain cannot be
+  credited to the frame rate without a 20 fps arm at a higher token rate (2 frames per token, 10 tokens
+  per second, or 1 frame per token, 20 tokens per second).
+- The 60 fps arms reproduce part of the capture jitter, so their velocity, acceleration and contact
+  errors against the true 60 fps clips are higher than arm A's smooth upsampled output.
+
+Open: a 20 fps arm at 10 or 20 tokens per second to separate bitrate from frame rate; the protocol split
+freeze (A31-T3) before any of this becomes citable.
+
 ## Next
 
 - A30-T3: fit k for the acceleration-over-speed rule, and test the speed-over-tolerance rule of Song and

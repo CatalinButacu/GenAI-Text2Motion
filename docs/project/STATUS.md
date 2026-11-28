@@ -2,6 +2,12 @@
 
 Master record for the final paper: docs/paper/FINAL_PAPER.md. Use it for every result, contribution and open decision. This file is a diary only.
 
+## Update (2026-11-28, epics A30 and A31: frame rate)
+
+- A30 (data): at 20 fps 98.2% of true 60 fps train clips stay within 1 cm after cubic interpolation; the lost content is mostly capture jitter; fps_min = sqrt(0.0133 a_max / d) predicts the needed rate (82% same bucket, 95% within one, held-out). docs/research/frame_rate_study.md.
+- Code: data.fps, 1 s facing smoothing at any rate, 20 fps resample before the Guo evaluator, frame-rate-aware captions, metrics, losses, window, studio; one 60 fps master with exact rate views; true 60 fps val/test (89%); data card with caption leakage (10.4% val, 11.2% test captions verbatim in train).
+- A31 (learned tokenizers, exploratory, validation only): at 5 tokens per second 20 fps beats 60 fps on every measure (joint error 91.8 vs 112.1 mm on true 60 fps val). 60 fps at 15 tokens per second is best on positions (75.7 mm, recon-FID 0.083 vs 0.148) but worse than 20 fps on velocity, acceleration and foot contacts; its gain is not separated from bitrate yet.
+
 ## Update (2026-11-26, A29-T3 size limits)
 
 - Owner chose the stricter ratchet limits 250/30/10 (file lines, function lines, methods per class).
