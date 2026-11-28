@@ -17,7 +17,7 @@ PARTS_FLAG = "--parts"
 CONFIG_FLAG = "--config"
 PART_SECTIONS = MappingProxyType(
     {
-        "data": frozenset({"data"}),
+        "data": frozenset({"data", "paths"}),
         "tokenizer": frozenset({"tokenizer", "rvq_baseline"}),
         "generator": frozenset({"generator", "text_encoder"}),
         "train": frozenset({"train"}),

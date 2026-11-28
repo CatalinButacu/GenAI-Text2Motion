@@ -22,7 +22,7 @@ make twins PARTS='tokenizer/causal_heading generator/end_token_kernel' NAME=caus
 
 | folder       | the part may set only       |
 | ------------ | --------------------------- |
-| `data/`      | `data`                      |
+| `data/`      | `data`, `paths`             |
 | `tokenizer/` | `tokenizer`, `rvq_baseline` |
 | `generator/` | `generator`, `text_encoder` |
 | `train/`     | `train`                     |

@@ -1,0 +1,8 @@
+tokenizer:
+  width: 1024
+  downsample: 12
+  num_quantizers: 8
+  fsq_levels: [8, 8, 4, 4]
+  causal: true
+  heading_correction: true
+  heading_weight: 0.01

@@ -80,6 +80,17 @@ def test_a_part_cannot_set_a_section_of_another_role(tmp_path):
         write_merged_config(("tokenizer/sneaky",), base, parts, folder)
 
 
+def test_a_data_part_may_point_to_another_data_folder(tmp_path):
+    base, parts, folder = layout(tmp_path)
+    write(parts / "data" / "view20.yaml", "data:\n  fps: 20\npaths:\n  outputs_dir: view_outputs\n")
+
+    config = load_config(write_merged_config(("data/view20",), base, parts, folder))
+
+    assert config.data.fps == 20
+    assert config.paths.outputs_dir == Path("view_outputs")
+    assert config.paths.checkpoints_dir == Path("base_checkpoints")
+
+
 def test_an_unknown_role_or_a_missing_part_fails(tmp_path):
     base, parts, folder = layout(tmp_path)
 
