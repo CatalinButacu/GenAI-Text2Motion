@@ -26,6 +26,13 @@ def parse_arguments() -> argparse.Namespace:
     )
     parser.add_argument("--data", type=pathlib.Path, default=REPO / "data" / "HumanML3D_60fps")
     parser.add_argument("--fps", type=int, default=60)
+    parser.add_argument("--rates", type=int, nargs="+", default=list(RATES))
+    parser.add_argument(
+        "--joint-list",
+        type=pathlib.Path,
+        default=None,
+        help="text file with one joint .npy path per line, in place of the train clips of --data",
+    )
     parser.add_argument(
         "--out", type=pathlib.Path, default=REPO / "runs" / "outputs" / "motion_frequency"
     )
@@ -97,19 +104,19 @@ def amass_built_train_clips(data: pathlib.Path) -> list[str]:
     return [name for name in names if not name.startswith("M") and name not in filled]
 
 
-def clip_row(data: pathlib.Path, name: str, fps: int) -> dict[str, object] | None:
-    joints = np.load(data / "joints" / f"{name}.npy")
+def clip_row(path: pathlib.Path, name: str, fps: int, rates: list[int]) -> dict[str, object] | None:
+    joints = np.load(path)
     if joints.shape[0] < MIN_SECONDS * fps:
         return None
     row: dict[str, object] = {"name": name, "frames": joints.shape[0]}
     p99_by_rate = {}
-    for rate in RATES:
+    for rate in rates:
         errors = rate_errors(joints, fps, rate)
         p99_by_rate[rate] = errors["p99_position_cm"]
         row.update({f"{key}_{rate}fps": round(value, 4) for key, value in errors.items()})
     for tolerance in TOLERANCES_CM:
         row[f"required_fps_{tolerance:g}cm"] = (
-            required_rate(p99_by_rate, tolerance) or f">{RATES[-1]}"
+            required_rate(p99_by_rate, tolerance) or f">{max(rates)}"
         )
     return row
 
@@ -123,9 +130,9 @@ def metric_quantiles(rows: list[dict[str, object]], rate: int) -> dict[str, floa
     return result
 
 
-def summary(rows: list[dict[str, object]]) -> dict[str, object]:
+def summary(rows: list[dict[str, object]], rates: list[int]) -> dict[str, object]:
     result: dict[str, object] = {"clips": len(rows)}
-    for rate in RATES:
+    for rate in rates:
         p99 = np.array([row[f"p99_position_cm_{rate}fps"] for row in rows], dtype=float)
         velocity = np.array([row[f"rms_velocity_m_s_{rate}fps"] for row in rows], dtype=float)
         result[f"{rate}fps"] = {
@@ -139,10 +146,22 @@ def summary(rows: list[dict[str, object]]) -> dict[str, object]:
     return result
 
 
+def clip_paths(arguments: argparse.Namespace) -> list[tuple[str, pathlib.Path]]:
+    if arguments.joint_list is None:
+        names = amass_built_train_clips(arguments.data)
+        return [(name, arguments.data / "joints" / f"{name}.npy") for name in names]
+    lines = arguments.joint_list.read_text(encoding="utf-8").splitlines()
+    return [(pathlib.Path(line).stem, pathlib.Path(line)) for line in lines if line.strip()]
+
+
 def main() -> None:
     arguments = parse_arguments()
-    names = amass_built_train_clips(arguments.data)
-    rows = [row for name in names if (row := clip_row(arguments.data, name, arguments.fps))]
+    rates = sorted(arguments.rates)
+    rows = [
+        row
+        for name, path in clip_paths(arguments)
+        if (row := clip_row(path, name, arguments.fps, rates))
+    ]
     arguments.out.mkdir(parents=True, exist_ok=True)
     with (arguments.out / f"downsample_error_{arguments.fps}fps.csv").open(
         "w", newline="", encoding="utf-8"
@@ -150,7 +169,7 @@ def main() -> None:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
-    result = summary(rows)
+    result = summary(rows, rates)
     (arguments.out / f"downsample_summary_{arguments.fps}fps.json").write_text(
         json.dumps(result, indent=2), encoding="utf-8"
     )

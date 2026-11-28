@@ -131,6 +131,29 @@ Held-out check (c fitted on 4,535 clips, tested on 4,636):
 - Limit: of 86 clips that need more than 20 fps at 1 cm, only 6 are flagged. These are the spike clips of
   A30-T4, whose error does not come from peak acceleration; a quality filter should find them instead.
 
+## A30-T5: 120 fps reference (2026-11-28)
+
+ACCAD, SFU and Transitions (recorded at 120 fps) were extracted at 120 fps with
+`scripts/dataset/extract_amass_subsets.py --fps 120 --amass-raw data/amass120`. 299 full recordings
+of at least 2 s were tested with `downsample_error.py --fps 120 --rates 10 12 15 20 24 30 40 60`.
+
+| kept at | p99 error median (120 fps ref.) | over 1 cm | over 2 cm | relative acceleration error | p99 error median, same subsets, 60 fps ref. |
+|---|---|---|---|---|---|
+| 10 fps | 1.33 cm | 67.6% | 22.7% | 0.91 | 1.48 cm |
+| 15 fps | 0.60 cm | 21.4% | 1.7% | 0.89 | 0.65 cm |
+| 20 fps | 0.38 cm | 5.4% | 1.3% | 0.88 | 0.41 cm |
+| 30 fps | 0.24 cm | 3.7% | 0.3% | 0.86 | 0.23 cm |
+| 60 fps | 0.11 cm | 1.3% | 0.0% | 0.77 | - |
+
+- The position errors against 120 fps and against 60 fps are nearly the same for these subsets (0.38 and
+  0.41 cm at 20 fps). For positions, 60 fps already captures what 120 fps captures.
+- Even 60 fps loses 77% of the 120 fps acceleration signal. Real human motion does not hold most of its
+  acceleration above 30 Hz, so this is capture jitter; it confirms the reading of A30-T4.
+- With the HumanML3D threshold scaled to 120 fps, jitter flips foot-contact labels (contact starts move
+  by up to 82 ms, p90, even at 60 fps). Contact labels should be computed at 60 fps or lower.
+- These are the noisier subsets: at 20 fps 5.4% of their recordings are over 1 cm, against 1.8% of all
+  train clips (A30-T4).
+
 ## Next
 
 - A30-T3: fit k for the acceleration-over-speed rule, and test the speed-over-tolerance rule of Song and
