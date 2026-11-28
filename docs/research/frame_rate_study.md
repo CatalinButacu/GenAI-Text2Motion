@@ -75,6 +75,30 @@ Result: for joint positions, 20 fps with cubic interpolation keeps almost all cl
 claim "60 fps carries position information that 20 fps loses" is not supported for HumanML3D-style
 motion. Not yet measured: acceleration and jerk, foot-contact timing, and the 120 fps reference (A30-T5).
 
+### A30-T4 extended: acceleration and foot contacts (2026-11-28)
+
+Same downsampling test. Acceleration is the second difference of joint positions. Foot contacts use the
+HumanML3D detector (`motion/encoding.py:49`, threshold 0.002 per frame at 20 fps, scaled to the frame rate).
+
+| kept at | relative acceleration error, median / p90 | contact label disagreement, median / p90 | contact start shift, median / p90 |
+|---|---|---|---|
+| 10 fps | 0.54 / 0.88 | 0.36% / 1.9% | 4.5 / 68.8 ms |
+| 12 fps | 0.50 / 0.87 | 0.23% / 1.5% | 3.0 / 52.8 ms |
+| 15 fps | 0.46 / 0.86 | 0.13% / 1.1% | 1.7 / 35.6 ms |
+| 20 fps | 0.42 / 0.84 | 0.06% / 0.8% | 0.0 / 21.4 ms |
+| 30 fps | 0.35 / 0.78 | 0.00% / 0.5% | 0.0 / 11.1 ms |
+
+- Foot contacts survive 20 fps: labels change on 0.06% of frames (median), and a contact start moves by
+  at most about one 60 fps frame (p90 21 ms).
+- The acceleration error is large but falls only slowly with more frames (0.54 at 10 fps, 0.35 at
+  30 fps). By verb, slow motions have the highest relative error (sit 0.61, look 0.60) and motions with
+  strong real accelerations the lowest (fall 0.28, stumble 0.27, push 0.26). By subset the median ranges
+  from 0.21 (KIT, smoothed by the 100 to 60 fps spline) to 0.70 (ACCAD). This pattern fits capture
+  jitter, which the second difference multiplies by fps squared, more than real fast motion.
+
+Result: at 20 fps, positions and foot contacts are kept. What is lost is mostly acceleration jitter. A
+120 fps reference (A30-T5) is the next test of this reading.
+
 ## Next
 
 - A30-T3: fit k for the acceleration-over-speed rule, and test the speed-over-tolerance rule of Song and

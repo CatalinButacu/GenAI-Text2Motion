@@ -50,6 +50,28 @@ def test_the_required_rate_is_the_lowest_rate_within_the_tolerance(monkeypatch):
     assert module.required_rate(by_rate, 0.05) is None
 
 
+def test_acceleration_error_grows_when_fewer_frames_are_kept(monkeypatch):
+    module = analysis(monkeypatch)
+
+    dense = module.rate_errors(sine_clip(4.0), FPS, 30)
+    sparse = module.rate_errors(sine_clip(4.0), FPS, 10)
+
+    assert dense["relative_acceleration_error"] < 0.1
+    assert sparse["relative_acceleration_error"] > dense["relative_acceleration_error"]
+
+
+def test_contact_onsets_are_matched_to_the_nearest_restored_onset(monkeypatch):
+    module = analysis(monkeypatch)
+    reference = np.zeros((10, 1), bool)
+    reference[2:5, 0] = True
+    reference[7:, 0] = True
+    restored = np.zeros((10, 1), bool)
+    restored[3:5, 0] = True
+    restored[7:, 0] = True
+
+    assert module.onset_shifts_ms(reference, restored, 50) == [20.0, 0.0]
+
+
 def test_a_rate_that_does_not_divide_the_source_rate_fails(monkeypatch):
     module = analysis(monkeypatch)
 

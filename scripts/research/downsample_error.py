@@ -7,8 +7,13 @@ import pathlib
 import numpy as np
 
 from text2motion.dataset.core.rate import cubic_resample
+from text2motion.motion.encoding import detect_foot_contacts
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
+HML3D_FPS = 20
+HML3D_CONTACT_THRESHOLD = 0.002
+LEFT_FEET = (7, 10)
+RIGHT_FEET = (8, 11)
 RATES = (10, 12, 15, 20, 30)
 TOLERANCES_CM = (1.0, 2.0)
 MIN_SECONDS = 2.0
@@ -27,21 +32,56 @@ def parse_arguments() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def rate_errors(joints: np.ndarray, fps: int, rate: int) -> dict[str, float]:
+def restored_pair(joints: np.ndarray, fps: int, rate: int) -> tuple[np.ndarray, np.ndarray]:
     if fps % rate:
         raise ValueError(
             f"{rate} fps does not divide {fps} fps; frame skipping needs a whole stride"
         )
-    kept = joints[:: fps // rate]
-    restored = cubic_resample(kept, rate, fps)
+    restored = cubic_resample(joints[:: fps // rate], rate, fps).astype(np.float64)
     frames = min(restored.shape[0], joints.shape[0])
-    reference = joints[:frames].astype(np.float64)
-    position = np.linalg.norm(restored[:frames] - reference, axis=-1) * 100
-    velocity = np.diff(restored[:frames], axis=0) * fps - np.diff(reference, axis=0) * fps
+    return joints[:frames].astype(np.float64), restored[:frames]
+
+
+def foot_contacts(joints: np.ndarray, fps: int) -> np.ndarray:
+    threshold = HML3D_CONTACT_THRESHOLD * (HML3D_FPS / fps) ** 2
+    left, right = detect_foot_contacts(joints, LEFT_FEET, RIGHT_FEET, threshold)
+    return np.concatenate([left, right], axis=1).astype(bool)
+
+
+def onset_shifts_ms(reference: np.ndarray, restored: np.ndarray, fps: int) -> list[float]:
+    shifts = []
+    for column in range(reference.shape[1]):
+        starts = np.flatnonzero(np.diff(reference[:, column].astype(int)) == 1) + 1
+        found = np.flatnonzero(np.diff(restored[:, column].astype(int)) == 1) + 1
+        if found.size:
+            shifts += [float(np.abs(found - start).min() * 1000 / fps) for start in starts]
+    return shifts
+
+
+def acceleration(joints: np.ndarray, fps: int) -> np.ndarray:
+    return np.diff(joints, n=2, axis=0) * fps**2
+
+
+def rate_errors(joints: np.ndarray, fps: int, rate: int) -> dict[str, float]:
+    reference, restored = restored_pair(joints, fps, rate)
+    position = np.linalg.norm(restored - reference, axis=-1) * 100
+    velocity = np.diff(restored - reference, axis=0) * fps
+    accel_error = np.linalg.norm(
+        acceleration(restored, fps) - acceleration(reference, fps), axis=-1
+    )
+    accel_scale = np.sqrt((np.linalg.norm(acceleration(reference, fps), axis=-1) ** 2).mean())
+    contacts, restored_contacts = foot_contacts(reference, fps), foot_contacts(restored, fps)
+    shifts = onset_shifts_ms(contacts, restored_contacts, fps)
     return {
         "mean_position_cm": float(position.mean()),
         "p99_position_cm": float(np.percentile(position, PEAK_PERCENTILE)),
         "rms_velocity_m_s": float(np.sqrt((np.linalg.norm(velocity, axis=-1) ** 2).mean())),
+        "rms_acceleration_m_s2": float(np.sqrt((accel_error**2).mean())),
+        "relative_acceleration_error": float(
+            np.sqrt((accel_error**2).mean()) / max(accel_scale, 1e-9)
+        ),
+        "contact_disagreement": float((contacts != restored_contacts).mean()),
+        "contact_onset_shift_ms": float(np.mean(shifts)) if shifts else 0.0,
     }
 
 
@@ -74,6 +114,15 @@ def clip_row(data: pathlib.Path, name: str, fps: int) -> dict[str, object] | Non
     return row
 
 
+def metric_quantiles(rows: list[dict[str, object]], rate: int) -> dict[str, float]:
+    result = {}
+    for key in ("relative_acceleration_error", "contact_disagreement", "contact_onset_shift_ms"):
+        values = np.array([row[f"{key}_{rate}fps"] for row in rows], dtype=float)
+        result[f"{key}_median"] = round(float(np.median(values)), 4)
+        result[f"{key}_p90"] = round(float(np.percentile(values, 90)), 4)
+    return result
+
+
 def summary(rows: list[dict[str, object]]) -> dict[str, object]:
     result: dict[str, object] = {"clips": len(rows)}
     for rate in RATES:
@@ -85,6 +134,7 @@ def summary(rows: list[dict[str, object]]) -> dict[str, object]:
             "share_over_1cm": round(float((p99 > 1.0).mean()), 4),
             "share_over_2cm": round(float((p99 > 2.0).mean()), 4),
             "rms_velocity_m_s_median": round(float(np.median(velocity)), 4),
+            **metric_quantiles(rows, rate),
         }
     return result
 
