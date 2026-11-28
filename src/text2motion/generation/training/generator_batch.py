@@ -145,4 +145,5 @@ class GeneratorBatch:
             std=self._std,
             skeleton=self._skeleton,
             weighter=self.trainer.weighter,
+            fps=self.trainer.fps,
         )

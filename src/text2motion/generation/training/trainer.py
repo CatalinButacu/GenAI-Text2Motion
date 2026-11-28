@@ -18,6 +18,7 @@ from text2motion.generation.training.optimizer import (
     build_weighter,
     warmup_cosine_factor,
 )
+from text2motion.motion.representation import FPS
 from text2motion.tokenization.network.base import TokenizerNetwork
 from text2motion.tokenization.parameter_ema import ExponentialMovingAverage
 
@@ -46,12 +47,14 @@ class GeneratorTrainer:
         text_encoder: CLIPTextEncoder | None = None,
         mean: np.ndarray | None = None,
         std: np.ndarray | None = None,
+        fps: int = FPS,
     ) -> None:
         self.token_generator = token_generator
         self.tokenizer_network = tokenizer_network.eval().requires_grad_(False)
         self.text_encoder = text_encoder
         self.training_config = training_config
         self.downsample = downsample
+        self.fps = fps
         self.weighter = build_weighter(token_generator, training_config)
         self.optimizer, self._clip_params = build_optimizer(
             token_generator, text_encoder, training_config, self.weighter

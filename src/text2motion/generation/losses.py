@@ -8,12 +8,13 @@ from torch import nn
 from torch.nn import functional as F
 
 from text2motion.generation.contracts import LossWeights as LossWeights
+from text2motion.generation.dynamics import dynamics_terms, frame_mask
 from text2motion.motion.recovery import (
     recover_from_ric,
     recover_from_rot,
 )
 from text2motion.motion.representation import (
-    FOOT_CONTACT_JOINTS,
+    FPS,
     JOINTS,
     SLICES,
 )
@@ -55,14 +56,6 @@ def soft_decode(logits: torch.Tensor, tokenizer: TokenizerNetwork) -> torch.Tens
     return tokenizer.decoder(tokenizer.post_q(soft_codes))
 
 
-def frame_mask(recon: torch.Tensor, frame_lengths: torch.Tensor | None) -> torch.Tensor | None:
-    if frame_lengths is None:
-        return None
-    return (
-        torch.arange(recon.size(1), device=recon.device)[None, :] < frame_lengths[:, None]
-    ).float()[..., None]
-
-
 def masked_l1(a: torch.Tensor, b: torch.Tensor, mask: torch.Tensor | None) -> torch.Tensor:
     if mask is None:
         return F.l1_loss(a, b)
@@ -102,36 +95,6 @@ def fk_consistency_terms(
         "fk_self": masked_l1(pos_rot, pos_ric, pmask),
         "fk_gt": masked_l1(pos_rot, pos_gt, pmask),
     }
-
-
-def dynamics_terms(
-    recon: torch.Tensor,
-    gt: torch.Tensor,
-    frame_lengths: torch.Tensor | None,
-    mean: torch.Tensor,
-    std: torch.Tensor,
-) -> dict[str, torch.Tensor]:
-    recon_positions = recover_from_ric(recon * std + mean, JOINTS)
-    gt_raw = gt * std + mean
-    gt_positions = recover_from_ric(gt_raw, JOINTS)
-    mask = frame_mask(recon, frame_lengths)
-    valid = torch.ones_like(recon[..., :1]) if mask is None else mask
-
-    feet = list(FOOT_CONTACT_JOINTS)
-    foot_velocity = (
-        recon_positions[:, 1:, feet][..., [0, 2]] - recon_positions[:, :-1, feet][..., [0, 2]]
-    )
-    contact = gt_raw[:, :-1, SLICES["foot"]].clamp(0.0, 1.0) * valid[:, 1:]
-    foot_skate = (foot_velocity.norm(dim=-1) * contact).sum() / contact.sum().clamp(min=1.0)
-
-    recon_acceleration = (
-        recon_positions[:, 2:] - 2 * recon_positions[:, 1:-1] + recon_positions[:, :-2]
-    )
-    gt_acceleration = gt_positions[:, 2:] - 2 * gt_positions[:, 1:-1] + gt_positions[:, :-2]
-    acceleration_valid = (valid[:, 2:] * valid[:, 1:-1] * valid[:, :-2]).unsqueeze(-1)
-    acceleration_gap = (recon_acceleration - gt_acceleration).abs() * acceleration_valid
-    accel = acceleration_gap.sum() / (acceleration_valid.sum().clamp(min=1.0) * JOINTS * 3)
-    return {"foot_skate": foot_skate, "accel": accel}
 
 
 ############################################################
@@ -176,6 +139,7 @@ class LossSetup:
     std: torch.Tensor | None = None
     skeleton: Any = None
     weighter: UncertaintyWeighter | None = None
+    fps: int = FPS
 
 
 def token_lengths_for(batch: LossBatch, setup: LossSetup) -> torch.Tensor | None:
@@ -209,7 +173,9 @@ def optional_dynamics_terms(
     if setup.mean is None or setup.std is None:
         raise ValueError("foot_skate/accel losses need mean and std to recover joint positions")
     weight_map = setup.weights.as_dict()
-    dynamics = dynamics_terms(recon, batch.gt_motion, batch.lengths, setup.mean, setup.std)
+    dynamics = dynamics_terms(
+        recon, batch.gt_motion, batch.lengths, setup.mean, setup.std, setup.fps
+    )
     return {name: value for name, value in dynamics.items() if weight_map[name] > 0}
 
 

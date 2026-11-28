@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from text2motion.generation.contracts import LossWeights
-from text2motion.generation.losses import dynamics_terms
+from text2motion.generation.dynamics import dynamics_terms
 from text2motion.motion.representation import DIM, SLICES
 from text2motion.tokenization.network.base import TokenizerNetwork
 
@@ -49,6 +49,24 @@ def test_a_one_frame_jitter_raises_the_acceleration_term():
     assert dynamics_terms(jittery, gt, None, mean, std)["accel"].item() == pytest.approx(
         expected, rel=1e-3
     )
+
+
+def test_the_same_physical_motion_gives_the_same_losses_at_60_fps():
+    mean, std = torch.zeros(DIM), torch.ones(DIM)
+    gt = standing_motion()
+    sliding_20, sliding_60 = gt.clone(), gt.clone()
+    sliding_20[..., 1] = 0.05
+    sliding_60[..., 1] = 0.05 / 3
+    jittery = gt.clone()
+    jittery[0, 6, 3] += 0.1
+
+    skate_20 = dynamics_terms(sliding_20, gt, None, mean, std)["foot_skate"]
+    skate_60 = dynamics_terms(sliding_60, gt, None, mean, std, fps=60)["foot_skate"]
+    accel_20 = dynamics_terms(jittery, gt, None, mean, std)["accel"]
+    accel_60 = dynamics_terms(jittery, gt, None, mean, std, fps=60)["accel"]
+
+    assert skate_60.item() == pytest.approx(skate_20.item(), rel=1e-3)
+    assert accel_60.item() == pytest.approx(9 * accel_20.item(), rel=1e-3)
 
 
 def test_padding_frames_do_not_count():

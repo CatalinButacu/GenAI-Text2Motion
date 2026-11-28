@@ -62,6 +62,7 @@ def make_overfit_trainer(
         text_encoder=app.models.load_text_encoder(),
         mean=scaler.mean,
         std=scaler.std,
+        fps=app.config.data.fps,
     )
 
 

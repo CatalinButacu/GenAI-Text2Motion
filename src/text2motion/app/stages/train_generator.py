@@ -155,6 +155,7 @@ def make_generator_trainer(
         text_encoder=text_encoder,
         mean=scaler.mean,
         std=scaler.std,
+        fps=app.config.data.fps,
     )
 
 
