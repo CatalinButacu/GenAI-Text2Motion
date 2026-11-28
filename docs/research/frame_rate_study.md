@@ -179,6 +179,25 @@ is 4 frames: 15 steps per second at 60 fps, 5 at 20 fps. Report: `runs/outputs/s
   measured Mamba at 1.76 ms with a CUDA graph on the RTX 3050; this benchmark uses no CUDA graph for
   either twin. A graph-against-graph comparison is still open.
 
+## A30-T8: rate view from one 60 fps master (2026-11-28)
+
+`scripts/dataset/build_rate_view.py --fps 20` builds `data/views/HumanML3D_60fps_to_20fps_stride` from the
+60 fps master (rebuilt with the 1 s facing smoothing): joints at the target rate (frame skipping for
+rates that divide 60, cubic spline otherwise, optional low-pass with `--method lowpass`), then the 263
+features and the train statistics, cached by a recipe in `view_manifest.json`.
+
+Check against the separate 20 fps build (`data/HumanML3D_20fps`), 1,500 sampled train clips:
+
+| source group | clips | same length | joints, max difference | features, max difference |
+|---|---|---|---|---|
+| filled from the official 20 fps features | 319 | all | 0.0000 cm | 0.0000 std |
+| stored at 120 fps | 593 | all | 0.0000 cm | 0.0009 std |
+| stored at 100 fps (KIT, EKUT, MoSh) | 506 | all | 0.0000 cm | 0.0000 std |
+| stored at 60 fps | 82 | all | 0.0000 cm | 0.0000 std |
+
+The view equals the 20 fps build (the feature differences are float rounding). One 60 fps master is
+enough; other rates can be built when needed.
+
 ## Next
 
 - A30-T3: fit k for the acceleration-over-speed rule, and test the speed-over-tolerance rule of Song and
