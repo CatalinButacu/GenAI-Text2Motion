@@ -10,6 +10,7 @@ from text2motion.dataset.sources.amass.clock import USABLE_STATUS
 from text2motion.dataset.sources.amass.names import dataset_name
 from text2motion.dataset.sources.amass.poses import (
     CLOCKED_POSES,
+    HELD_OUT_CLOCKED_POSES,
     extract_poses,
     write_clocked_poses,
 )
@@ -95,6 +96,10 @@ def unpack(archive: pathlib.Path, amass_raw: pathlib.Path) -> None:
         bundle.extractall(amass_raw, filter="data")
 
 
+def clocked_folder(held_out: bool) -> str:
+    return HELD_OUT_CLOCKED_POSES if held_out else CLOCKED_POSES
+
+
 def needs_raw(rates: list[tuple[str, int]], held_out: bool) -> bool:
     return not held_out or any(stored != AMASS_LABEL_FPS for _, stored in rates)
 
@@ -109,7 +114,7 @@ def write_subset_poses(paths: DatasetPaths, subset: str, fps: int, held_out: boo
         paths.amass_raw,
         paths.smplx_models,
         layout.pose_data,
-        layout.out_dir / CLOCKED_POSES,
+        layout.out_dir / clocked_folder(held_out),
         rates,
         fps,
     )

@@ -56,6 +56,13 @@ def test_held_out_sources_at_the_label_rate_need_no_raw_files(monkeypatch):
     assert module.needs_raw([("a", 120)], held_out=False) is True
 
 
+def test_held_out_poses_go_to_their_own_folder_so_train_builds_never_see_them(monkeypatch):
+    module = driver(monkeypatch)
+
+    assert module.clocked_folder(held_out=False) == "pose_data_clocked"
+    assert module.clocked_folder(held_out=True) == "pose_data_clocked_heldout"
+
+
 def test_unpacking_stops_when_raw_files_of_another_subset_remain(tmp_path, monkeypatch):
     module = driver(monkeypatch)
     (tmp_path / "CMU" / "01").mkdir(parents=True)

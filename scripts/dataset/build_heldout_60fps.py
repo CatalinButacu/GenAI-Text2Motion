@@ -12,7 +12,7 @@ import numpy as np
 from text2motion.common.manifest import write_manifest
 from text2motion.dataset.contracts import FEATURES_MANIFEST
 from text2motion.dataset.core.windows import CropError
-from text2motion.dataset.sources.amass.poses import CLOCKED_POSES
+from text2motion.dataset.sources.amass.poses import HELD_OUT_CLOCKED_POSES
 from text2motion.dataset.sources.humanml3d.build import reference_params, write_encoded_clips
 from text2motion.dataset.sources.humanml3d.index_stage import cut_index_row
 from text2motion.dataset.sources.humanml3d.layout import Hml3dPreparationLayout
@@ -76,7 +76,7 @@ def cut_held_out(arguments: argparse.Namespace, layout: Hml3dPreparationLayout):
     counts: dict[str, dict[str, int]] = {}
     for split, names in held_out_names(arguments.official).items():
         outcomes = {
-            name: cut_clip(rows[name], arguments.master / CLOCKED_POSES, layout.joints)
+            name: cut_clip(rows[name], arguments.master / HELD_OUT_CLOCKED_POSES, layout.joints)
             for name in names
         }
         built[split] = [name for name, outcome in outcomes.items() if outcome == "built"]

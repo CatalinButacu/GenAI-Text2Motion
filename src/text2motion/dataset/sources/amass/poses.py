@@ -36,6 +36,7 @@ POSE_VERSION = 2
 
 
 CLOCKED_POSES = "pose_data_clocked"
+HELD_OUT_CLOCKED_POSES = f"{CLOCKED_POSES}_heldout"
 
 
 ADOPT_SAMPLE = 20
