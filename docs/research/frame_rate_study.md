@@ -154,6 +154,31 @@ of at least 2 s were tested with `downsample_error.py --fps 120 --rates 10 12 15
 - These are the noisier subsets: at 20 fps 5.4% of their recordings are over 1 cm, against 1.8% of all
   train clips (A30-T4).
 
+## A30-T9 and A30-T10: streaming compute and memory (2026-11-28)
+
+`text2motion benchmark --parts tokenizer/causal_heading generator/end_token_kernel --horizons
+"[15, 75, 150, 300, 900]"`, RTX 4050, batch 1, random weights, model only (token embedding, backbone
+and argmax per step; no text encoder, sampling, decoding or transport). A step makes one token, which
+is 4 frames: 15 steps per second at 60 fps, 5 at 20 fps. Report: `runs/outputs/streaming_bench/a30_t9_t10.json`.
+
+| stream length | transformer ms per step (p90) | transformer state | Mamba ms per step (p90) | Mamba state |
+|---|---|---|---|---|
+| 15 tokens (1 s at 60 fps, 3 s at 20 fps) | 4.82 (4.94) | 0.52 MB | 11.06 (16.38) | 1.17 MB |
+| 75 tokens (5 s / 15 s) | 4.68 (5.59) | 2.49 MB | 10.50 (13.62) | 1.17 MB |
+| 150 tokens (10 s / 30 s) | 5.15 (7.79) | 4.95 MB | 11.93 (17.11) | 1.17 MB |
+| 300 tokens (20 s / 60 s) | 4.82 (8.09) | 9.86 MB | 10.20 (12.03) | 1.17 MB |
+| 900 tokens (60 s / 180 s) | 5.21 (5.49) | 29.52 MB | 11.54 (17.87) | 1.17 MB |
+
+- Compute: at 60 fps a step must finish within 66.7 ms (200 ms at 20 fps). The slowest p90 is 17.9 ms
+  (Mamba), so both twins run in real time at 60 fps with at least 3.7 times margin at p90.
+- Memory: the transformer KV cache grows by about 32.8 KB per token: 0.49 MB per second of stream at
+  60 fps and 0.16 MB per second at 20 fps. The Mamba state stays at 1.17 MB. The transformer state passes
+  the Mamba state after about 36 tokens: 2.4 s at 60 fps, 7.1 s at 20 fps. 60 fps makes the fixed-state
+  advantage arrive three times sooner in seconds.
+- Not yet fair on speed: Mamba is slower per step here (about 11 ms against 5 ms). STATUS.md (2026-11-01)
+  measured Mamba at 1.76 ms with a CUDA graph on the RTX 3050; this benchmark uses no CUDA graph for
+  either twin. A graph-against-graph comparison is still open.
+
 ## Next
 
 - A30-T3: fit k for the acceleration-over-speed rule, and test the speed-over-tolerance rule of Song and
