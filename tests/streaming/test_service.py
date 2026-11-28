@@ -124,6 +124,7 @@ class _EndlessPipeline:
     checkpoint = "stub.pt"
     anchor_every = 0
     anchor_context = 16
+    fps = 20
 
     def __init__(self) -> None:
         from types import SimpleNamespace
@@ -234,10 +235,12 @@ def test_inference_stats_report_the_time_to_the_first_chunk():
     server = MotionInferenceServer(pipeline, policy={})
     timing = {"generate": 0.4, "send": 0.1, "tokens": 10, "first_chunk": 0.25}
 
-    stats = server.inference_stats(1.0, 0.05, timing, 40, False)
+    stats = server.inference_stats(1.0, 0.05, timing, 40, False, 20)
+    at_60_fps = server.inference_stats(1.0, 0.05, timing, 120, False, 60)
 
     assert stats["first_chunk_ms"] == 250.0
     assert stats["ms_per_step"] == 40.0
+    assert stats["realtime_factor"] == at_60_fps["realtime_factor"] == 2.0
 
 
 class _SteerablePipeline(_EndlessPipeline):

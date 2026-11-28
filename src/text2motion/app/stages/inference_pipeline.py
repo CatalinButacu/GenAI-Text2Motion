@@ -83,6 +83,7 @@ def build_loaded_pipeline(
         checkpoint=str(args.ckpt),
         downsample=app.config.tokenizer.downsample,
         trained_steps=app.config.data.max_motion_len // app.config.tokenizer.downsample,
+        fps=app.config.data.fps,
         max_steps=max_steps,
         device=app.device,
         identity=Release(

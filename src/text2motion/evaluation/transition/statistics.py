@@ -1,6 +1,6 @@
 import numpy as np
 
-from text2motion.evaluation.metrics import FEET, jerk_profile
+from text2motion.evaluation.metrics import FEET, evaluator_rate_stride, jerk_profile
 from text2motion.motion.representation import FPS, kinematic_bones
 
 
@@ -22,8 +22,14 @@ def transition_bone_deviation(data: np.ndarray, boundary: int, half_window: int)
 
 
 def transition_statistics(
-    joints: np.ndarray, boundary: int, half_window: int = 30, floor_height: float = 0.0
+    joints: np.ndarray,
+    boundary: int,
+    half_window: int = 30,
+    floor_height: float = 0.0,
+    fps: int = FPS,
 ) -> dict[str, float | None]:
+    stride = evaluator_rate_stride(fps)
+    joints, boundary, half_window = joints[::stride], boundary // stride, half_window // stride
     jerk_profile(joints)
     require_transition_window(joints, boundary, half_window)
     if not np.isfinite(floor_height):

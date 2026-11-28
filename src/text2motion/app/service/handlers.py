@@ -23,7 +23,6 @@ from text2motion.app.service.stream import (
     start_stream,
     timed_tokens,
 )
-from text2motion.motion.representation import FPS
 
 logger = logging.getLogger(__name__)
 
@@ -104,13 +103,15 @@ class MotionInferenceServer:
                 break
 
     def finish_stream(self, io, run: StreamRun, request: dict) -> None:
+        if self.pipeline is None:
+            raise RuntimeError("a stream can only finish with a loaded model")
         elapsed = time.perf_counter() - run.started
         logger.info(
             f"[service] {'cancelled' if run.cancelled else 'done'} {run.frames} frames in {elapsed:.2f}s "
             f"({request['prompt']!r})"
         )
         stats = self.inference_stats(
-            elapsed, run.encode_seconds, run.timing, run.frames, run.on_cuda
+            elapsed, run.encode_seconds, run.timing, run.frames, run.on_cuda, self.pipeline.fps
         )
         logger.info(f"[perf] {format_stats(stats)}")
         if self.inference_log is not None:
@@ -130,7 +131,7 @@ class MotionInferenceServer:
         )
 
     def inference_stats(
-        self, elapsed: float, encode: float, timing: dict, frames: int, on_cuda: bool
+        self, elapsed: float, encode: float, timing: dict, frames: int, on_cuda: bool, fps: int
     ) -> dict:
         steps = max(1, timing["tokens"])
         host_rss, host_peak = process_memory_gb()
@@ -147,7 +148,7 @@ class MotionInferenceServer:
             "detokenize_ms": detokenize * 1e3,
             "send_ms": send * 1e3,
             "ms_per_step": generate / steps * 1e3,
-            "realtime_factor": (frames / FPS) / elapsed if elapsed > 0 else 0.0,
+            "realtime_factor": (frames / fps) / elapsed if elapsed > 0 else 0.0,
             "peak_gpu_gb": (torch.cuda.max_memory_allocated() / 1e9) if on_cuda else 0.0,
             "host_rss_gb": host_rss,
             "host_peak_gb": host_peak,

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from text2motion.generation.decoder import StreamingMotionDecoder
 from text2motion.generation.pipeline import TextToMotionGenerator
+from text2motion.motion.representation import FPS
 
 
 ############################################################
@@ -23,6 +24,7 @@ class LoadedInferencePipeline:
     identity: dict[str, str]
     anchor_every: int = 0
     anchor_context: int = 16
+    fps: int = FPS
 
     def hello(self) -> dict:
         return {

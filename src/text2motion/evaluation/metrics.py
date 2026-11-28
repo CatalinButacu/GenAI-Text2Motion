@@ -165,7 +165,16 @@ ACCELERATION_LIMIT_M_PER_FRAME2 = 0.08
 TELEPORT_M_PER_FRAME = 0.25
 
 
-def motion_quality_metrics(joints: np.ndarray) -> dict[str, float]:
+def evaluator_rate_stride(fps: int) -> int:
+    if fps <= 0 or fps % FPS:
+        raise ValueError(
+            f"motion metrics are defined at {FPS} fps; {fps} fps is not a multiple of {FPS}"
+        )
+    return fps // FPS
+
+
+def motion_quality_metrics(joints: np.ndarray, fps: int = FPS) -> dict[str, float]:
+    joints = joints[:: evaluator_rate_stride(fps)]
     velocity = np.diff(joints, axis=0)
     acceleration = np.diff(velocity, axis=0)
     jerk = np.diff(acceleration, axis=0)
@@ -202,7 +211,8 @@ def paired_mean_ratio(
     return float(numerator.mean() / denominator.mean()), float(interval.low), float(interval.high)
 
 
-def sharpness_statistics(joints: np.ndarray) -> dict[str, float]:
+def sharpness_statistics(joints: np.ndarray, fps: int = FPS) -> dict[str, float]:
+    joints = joints[:: evaluator_rate_stride(fps)]
     local = joints - joints[:, :1]
     speed = np.linalg.norm(np.diff(local, axis=0), axis=-1) * FPS
     acceleration = np.linalg.norm(np.diff(local, n=2, axis=0), axis=-1) * FPS**2
