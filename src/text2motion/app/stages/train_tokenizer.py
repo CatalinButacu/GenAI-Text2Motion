@@ -199,8 +199,12 @@ def evaluate_best_checkpoint(
     )
 
 
+def scored_split(args: TrainTokenizerRequest, final_split: Split | None) -> Split:
+    return final_split if final_split is not None else args.final_split
+
+
 def run_train_tokenizer(
-    app: ApplicationContext, args: TrainTokenizerRequest, final_split: Split = Split.TEST
+    app: ApplicationContext, args: TrainTokenizerRequest, final_split: Split | None = None
 ) -> None:
     require_tokenizer_protocol(app, args)
     app = with_tokenizer_kind(app, args.tokenizer)
@@ -216,4 +220,6 @@ def run_train_tokenizer(
     run_dir = start_tokenizer_run(app, args, name, resume_path)
     log_tokenizer_setup(app, loader, module)
     fit_tokenizer(app, trainer, loader, args, evaluate, checkpoint_path, resume_path, run_dir)
-    evaluate_best_checkpoint(app, module, evaluate, checkpoint_path, run_dir, args, final_split)
+    evaluate_best_checkpoint(
+        app, module, evaluate, checkpoint_path, run_dir, args, scored_split(args, final_split)
+    )

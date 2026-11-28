@@ -155,6 +155,15 @@
   },
   "train-tokenizer": {
     "$defs": {
+      "Split": {
+        "enum": [
+          "train",
+          "val",
+          "test"
+        ],
+        "title": "Split",
+        "type": "string"
+      },
       "TokenizerKind": {
         "enum": [
           "fsq",
@@ -170,6 +179,11 @@
         "format": "path",
         "title": "Config",
         "type": "string"
+      },
+      "final_split": {
+        "$ref": "#/$defs/Split",
+        "default": "test",
+        "description": "split scored once with the validation-selected best checkpoint; val keeps the test split untouched for comparison runs"
       },
       "exploratory": {
         "default": false,

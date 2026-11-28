@@ -9,7 +9,7 @@ from text2motion.app.requests.base import (
     DefaultConfigRequest,
 )
 from text2motion.dataset.contracts import MotionDataConfig
-from text2motion.motion.contracts import CorpusLayout, PreparationStage
+from text2motion.motion.contracts import CorpusLayout, PreparationStage, Split
 from text2motion.tokenization.contracts import TokenizerKind
 
 
@@ -92,6 +92,11 @@ class TokenizeRequest(CommandRequest):
 #       TrainTokenizerRequest
 ############################################################
 class TrainTokenizerRequest(CommandRequest):
+    final_split: Split = Field(
+        default=Split.TEST,
+        description="split scored once with the validation-selected best checkpoint; val keeps "
+        "the test split untouched for comparison runs",
+    )
     exploratory: bool = Field(
         default=False,
         description="record a non-protocol run that is not citable; protocol runs use seed 2026",
