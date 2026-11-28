@@ -17,19 +17,19 @@ def driver(monkeypatch):
     return module
 
 
-RATES = [
+RATES = (
     ("./pose_data/Eyes_Japan_Dataset/aita/walk-01_poses.npy", 120),
     ("./pose_data/MPI_HDM05/bk/HDM_bk_01_poses.npy", 120),
     ("./pose_data/KIT/3/walking_poses.npy", 100),
-]
+)
 
 
 def test_subset_rates_match_archive_names_to_index_names(monkeypatch):
     module = driver(monkeypatch)
 
-    assert module.subset_rates(RATES, "EyesJapanDataset") == [RATES[0]]
-    assert module.subset_rates(RATES, "HDM05") == [RATES[1]]
-    assert module.subset_rates(RATES, "KIT") == [RATES[2]]
+    assert module.subset_rates(list(RATES), "EyesJapanDataset") == [RATES[0]]
+    assert module.subset_rates(list(RATES), "HDM05") == [RATES[1]]
+    assert module.subset_rates(list(RATES), "KIT") == [RATES[2]]
 
 
 def test_held_out_rates_keep_only_the_protected_sources(monkeypatch):

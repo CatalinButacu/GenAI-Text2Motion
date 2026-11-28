@@ -1,4 +1,5 @@
 import hashlib
+from types import MappingProxyType
 
 import pytest
 import torch
@@ -7,8 +8,8 @@ from text2motion.tokenization.contracts import TokenizerConfig
 from text2motion.tokenization.network.finite_scalar import FiniteScalarQuantizationTokenizer
 from text2motion.tokenization.network.motion_convolution import downsample_strides
 
-DOWNSAMPLE_4_KEYS = {True: "c3ebf86d982619ae", False: "1040ca64fdd5c3a3"}
-DOWNSAMPLE_4_SUMS = {True: -19.346437, False: -6.280291}
+DOWNSAMPLE_4_KEYS = MappingProxyType({True: "c3ebf86d982619ae", False: "1040ca64fdd5c3a3"})
+DOWNSAMPLE_4_SUMS = MappingProxyType({True: -19.346437, False: -6.280291})
 
 
 def build(downsample: int, causal: bool) -> FiniteScalarQuantizationTokenizer:
