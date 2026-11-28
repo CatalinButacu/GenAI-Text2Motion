@@ -30,6 +30,7 @@ from text2motion.tokenization.training.loop import train_tokenizer
 from text2motion.tokenization.training.trainer import TokenizerTrainer
 
 logger = logging.getLogger(__name__)
+TOKENIZER_WINDOW_SECONDS = 3.2
 
 
 def with_tokenizer_kind(app: ApplicationContext, kind: TokenizerKind) -> ApplicationContext:
@@ -63,19 +64,24 @@ def require_tokenizer_protocol(app: ApplicationContext, args: TrainTokenizerRequ
     )
 
 
+def training_window(args: TrainTokenizerRequest, fps: int) -> int:
+    return args.window if args.window is not None else round(TOKENIZER_WINDOW_SECONDS * fps)
+
+
 def create_training_loader(repository: MotionDataModule, args: TrainTokenizerRequest) -> DataLoader:
+    window = training_window(args, repository.data.fps)
     if args.amass_share > 0:
         if args.amass_features is None:
             raise ValueError("amass_features must be set when amass_share is above 0")
         return repository.mixed_window_batch_loader(
-            args.window,
+            window,
             args.batch_size,
             args.amass_features,
             args.amass_share,
             num_workers=args.num_workers,
         )
     return repository.window_batch_loader(
-        Split.TRAIN, args.window, args.batch_size, num_workers=args.num_workers
+        Split.TRAIN, window, args.batch_size, num_workers=args.num_workers
     )
 
 

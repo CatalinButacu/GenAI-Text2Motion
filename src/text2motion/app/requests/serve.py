@@ -82,5 +82,7 @@ class StudioRequest(ModelServiceRequest):
         description="nucleus threshold; lower removes unlikely tokens",
     )
     fps: int = Field(
-        default=FPS, description="frame rate of the motion data, before display upsampling"
+        default=FPS,
+        gt=0,
+        description="frame rate of the motion data, before display upsampling; default data.fps",
     )

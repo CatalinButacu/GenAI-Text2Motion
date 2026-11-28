@@ -189,11 +189,18 @@
         "type": "integer"
       },
       "window": {
-        "default": 64,
-        "description": "training crop in frames; a longer crop gives more context and uses more memory",
-        "exclusiveMinimum": 0,
-        "title": "Window",
-        "type": "integer"
+        "anyOf": [
+          {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "training crop in frames; default 3.2 s at data.fps (64 frames at 20 fps); a longer crop gives more context and uses more memory",
+        "title": "Window"
       },
       "batch_size": {
         "default": 128,
@@ -1302,7 +1309,8 @@
       },
       "fps": {
         "default": 20,
-        "description": "frame rate of the motion data, before display upsampling",
+        "description": "frame rate of the motion data, before display upsampling; default data.fps",
+        "exclusiveMinimum": 0,
         "title": "Fps",
         "type": "integer"
       }

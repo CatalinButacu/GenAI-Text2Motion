@@ -100,10 +100,11 @@ class TrainTokenizerRequest(CommandRequest):
         description="quantizer family: fsq has no learned codebook, rvq is the baseline"
     )
     epochs: int = Field(default=50, gt=0, description="passes over the training set")
-    window: int = Field(
-        default=64,
+    window: int | None = Field(
+        default=None,
         gt=0,
-        description="training crop in frames; a longer crop gives more context and uses more memory",
+        description="training crop in frames; default 3.2 s at data.fps (64 frames at 20 fps); "
+        "a longer crop gives more context and uses more memory",
     )
     batch_size: int = Field(default=128, gt=0, description="clips per step; limited by GPU memory")
     ema_decay: float = Field(

@@ -81,6 +81,8 @@ def select_model(args: StudioRequest, model: str, registry: Path) -> None:
 def run_studio(app: ApplicationContext, args: StudioRequest) -> None:
     from text2motion.studio.viewer import StreamingStudioViewer
 
+    if "fps" not in args.model_fields_set:
+        args = args.model_copy(update={"fps": app.config.data.fps})
     studio_config = load_studio_config(args)
     app = prepare_studio_request(app, args, studio_config)
     address = resolve_service_address(app, args)
