@@ -5,7 +5,10 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from text2motion.motion.representation import RepresentationTrack
+from text2motion.motion.representation import (
+    FPS,
+    RepresentationTrack,
+)
 
 GRAVITY_M_PER_S2 = 9.81
 SOURCE_NAMES = ("amass", "humanml3d")
@@ -173,8 +176,14 @@ class MotionDataConfig:
     motion_classes: Path | None = None
     max_motion_len: int = 196
     min_motion_len: int = 40
+    fps: int = FPS
 
     def __post_init__(self) -> None:
+        if self.fps <= 0 or self.fps % FPS:
+            raise ValueError(
+                f"data fps must be a positive multiple of {FPS}, the Guo evaluator rate, so that "
+                f"scoring can keep every n-th frame; got {self.fps}"
+            )
         if not 0 < self.min_motion_len <= self.max_motion_len:
             raise ValueError(
                 f"motion lengths need 0 < min_motion_len <= max_motion_len, got "
@@ -194,3 +203,6 @@ class MotionDataConfig:
             and self.caption_weighting is CaptionWeighting.RARE_VERB
         ):
             raise ValueError("verb clip weighting picks its own caption; use uniform captions")
+
+
+FEATURES_MANIFEST = "features_manifest.json"

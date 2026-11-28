@@ -10,7 +10,7 @@ import torch
 from tqdm import tqdm
 
 from text2motion.common.manifest import write_manifest
-from text2motion.dataset.contracts import AMASS_LABEL_FPS
+from text2motion.dataset.contracts import AMASS_LABEL_FPS, FEATURES_MANIFEST
 from text2motion.dataset.core.operations import DATA_CLIP_ERRORS, NPY_FILES
 from text2motion.dataset.sources.amass.clock import USABLE_STATUS, estimated_fps_table
 from text2motion.dataset.sources.amass.poses import (
@@ -51,8 +51,6 @@ from text2motion.motion.storage import (
 logger = logging.getLogger(__name__)
 
 logger = logging.getLogger(__name__)
-
-FEATURES_MANIFEST = "features_manifest.json"
 
 
 def joints_to_263(source: np.ndarray, params, joint_count: int):

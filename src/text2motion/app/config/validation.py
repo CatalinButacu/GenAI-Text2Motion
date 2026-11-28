@@ -11,6 +11,8 @@ from text2motion.tokenization.contracts import (
 )
 
 _LEGACY_ROOT_KEYS = frozenset({"hml3d"})
+MIN_CLIP_SECONDS = 2.0
+MAX_CLIP_SECONDS = 10.0
 
 
 _LOSS_WEIGHT_KEYS = MappingProxyType(
@@ -70,6 +72,18 @@ def check_root_keys(raw: dict, source: str | Path) -> None:
         f"{key!r} (did you mean {hint[0]!r}?)" if hint else repr(key) for key, hint in hints.items()
     )
     raise ValueError(f"{source}: unknown root keys {described}; known: {sorted(known)}")
+
+
+def check_clip_seconds(config: ApplicationConfig, source: str | Path) -> None:
+    fps = config.data.fps
+    shortest = config.data.min_motion_len / fps
+    longest = config.data.max_motion_len / fps
+    if shortest < MIN_CLIP_SECONDS or longest > MAX_CLIP_SECONDS:
+        raise ValueError(
+            f"{source}: clips of {config.data.min_motion_len} to {config.data.max_motion_len} "
+            f"frames at {fps} fps last {shortest:.2f} s to {longest:.2f} s; HumanML3D clips last "
+            f"{MIN_CLIP_SECONDS:g} to {MAX_CLIP_SECONDS:g} s, so set the frame counts for {fps} fps"
+        )
 
 
 def validate_config(config: ApplicationConfig, source: str | Path = "<config>") -> None:

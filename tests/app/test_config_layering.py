@@ -142,3 +142,20 @@ def test_the_repository_base_loads_on_its_own():
 
     assert config.seed == 2026
     assert config.paths.hml3d_out_dir == Path("data/HumanML3D_60fps")
+    assert (config.data.fps, config.data.min_motion_len, config.data.max_motion_len) == (
+        60,
+        120,
+        588,
+    )
+
+
+def test_clip_lengths_outside_two_to_ten_seconds_fail(tmp_path):
+    short = write(tmp_path / "short.yaml", "data:\n  fps: 60\n  min_motion_len: 40\n")
+    long = write(
+        tmp_path / "long.yaml", "data:\n  max_motion_len: 600\ngenerator:\n  max_seq_len: 160\n"
+    )
+
+    with pytest.raises(ValueError, match="0.67 s"):
+        load_config(short)
+    with pytest.raises(ValueError, match="30.00 s"):
+        load_config(long)

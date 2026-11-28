@@ -11,6 +11,7 @@ from pydantic import ConfigDict, TypeAdapter
 
 from text2motion.app.config.schema import ApplicationConfig, MotionServiceConfig
 from text2motion.app.config.validation import (
+    check_clip_seconds,
     check_representation_block,
     check_root_keys,
     training_values,
@@ -111,4 +112,5 @@ def load_config(path: str | Path) -> ApplicationConfig:
     values["train"] = training_values(raw)
     config = from_mapping(ApplicationConfig, values)
     validate_config(config, path)
+    check_clip_seconds(config, path)
     return config

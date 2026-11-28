@@ -5,8 +5,12 @@ data:
   track: hml3d263
   sources: [humanml3d]
   mirror_augment: true
-  max_motion_len: 196
-  min_motion_len: 40
+  fps: 60
+  max_motion_len: 588
+  min_motion_len: 120
+
+generator:
+  max_seq_len: 160
 
 paths:
   eval_matcher: data/models/evaluator/extracted/text_mot_match/model/finest.tar

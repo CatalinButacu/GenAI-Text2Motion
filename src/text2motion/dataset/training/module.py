@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import logging
 from pathlib import Path
 
@@ -7,7 +8,7 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader, WeightedRandomSampler
 
-from text2motion.dataset.contracts import MotionDataConfig
+from text2motion.dataset.contracts import FEATURES_MANIFEST, MotionDataConfig
 from text2motion.dataset.training.batching import collate_motion_clips
 from text2motion.dataset.training.captioned import CaptionedMotionDataset
 from text2motion.dataset.training.windows import MixedWindowDataset, MotionWindowDataset
@@ -15,7 +16,7 @@ from text2motion.motion.contracts import (
     Split,
 )
 from text2motion.motion.normalization import MotionScaler
-from text2motion.motion.representation import DIM
+from text2motion.motion.representation import DIM, FPS
 from text2motion.motion.storage import (
     FEATURES_DIR,
     SPLIT_FILES,
@@ -23,6 +24,20 @@ from text2motion.motion.storage import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def check_data_frame_rate(root: Path, fps: int) -> None:
+    manifest = root / FEATURES_MANIFEST
+    if not manifest.is_file():
+        if fps != FPS:
+            raise ValueError(
+                f"{root} has no {FEATURES_MANIFEST}, so its frame rate is unknown; only the "
+                f"official {FPS} fps release may lack it, but data.fps is {fps}"
+            )
+        return
+    built = int(json.loads(manifest.read_text(encoding="utf-8"))["recipe"]["fps"])
+    if built != fps:
+        raise ValueError(f"{root} was built at {built} fps, but data.fps is {fps}")
 
 
 ############################################################
@@ -41,6 +56,7 @@ class MotionDataModule:
             raise ValueError("motion repository root must be set (regenerated 263 output dir)")
         self.root = Path(root)
         self.data = data or MotionDataConfig()
+        check_data_frame_rate(self.root, self.data.fps)
         self.texts_dir = Path(texts_dir) if texts_dir is not None else None
         self.seed = seed
 
