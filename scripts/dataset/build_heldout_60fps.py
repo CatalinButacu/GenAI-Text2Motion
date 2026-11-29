@@ -1,4 +1,4 @@
-# .\.venv\Scripts\python.exe scripts/dataset/build_heldout_60fps.py [--master data/HumanML3D_60fps] [--out data/HumanML3D_60fps_heldout]
+# .\.venv\Scripts\python.exe scripts/dataset/build_heldout_60fps.py [--fps 60] [--master data/HumanML3D_60fps] [--out data/HumanML3D_60fps_heldout]
 import argparse
 import csv
 import json
@@ -21,7 +21,6 @@ from text2motion.motion.representation import JOINTS, swap_left_right
 from text2motion.motion.storage import MEAN_FILE, STD_FILE
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
-FPS = 60
 HELD_OUT_SPLITS = ("val", "test")
 REFERENCE_CLIP = "000021"
 
@@ -30,6 +29,7 @@ def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Cut the val and test clips at a true 60 fps from the clocked AMASS poses."
     )
+    parser.add_argument("--fps", type=int, default=60)
     parser.add_argument("--master", type=pathlib.Path, default=REPO / "data" / "HumanML3D_60fps")
     parser.add_argument(
         "--out", type=pathlib.Path, default=REPO / "data" / "HumanML3D_60fps_heldout"
@@ -54,10 +54,12 @@ def write_split_lists(out: pathlib.Path, built: dict[str, list[str]]) -> None:
         (out / f"{split}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def cut_clip(row: dict[str, str], pose_root: pathlib.Path, joints_dir: pathlib.Path) -> str:
+def cut_clip(
+    row: dict[str, str], pose_root: pathlib.Path, joints_dir: pathlib.Path, fps: int
+) -> str:
     try:
         data = cut_index_row(
-            cast(Mapping[Hashable, Any], row), pose_root, FPS, index_frame_scale(FPS)
+            cast(Mapping[Hashable, Any], row), pose_root, fps, index_frame_scale(fps)
         )
     except CropError:
         return "invalid"
@@ -76,7 +78,9 @@ def cut_held_out(arguments: argparse.Namespace, layout: Hml3dPreparationLayout):
     counts: dict[str, dict[str, int]] = {}
     for split, names in held_out_names(arguments.official).items():
         outcomes = {
-            name: cut_clip(rows[name], arguments.master / HELD_OUT_CLOCKED_POSES, layout.joints)
+            name: cut_clip(
+                rows[name], arguments.master / HELD_OUT_CLOCKED_POSES, layout.joints, arguments.fps
+            )
             for name in names
         }
         built[split] = [name for name, outcome in outcomes.items() if outcome == "built"]
@@ -92,12 +96,18 @@ def main() -> None:
     layout.mkdirs()
     built, counts = cut_held_out(arguments, layout)
     write_split_lists(arguments.out, built)
-    params = reference_params(arguments.master / "joints" / f"{REFERENCE_CLIP}.npy", JOINTS, FPS)
+    params = reference_params(
+        arguments.master / "joints" / f"{REFERENCE_CLIP}.npy", JOINTS, arguments.fps
+    )
     clips = sorted(path.name for path in layout.joints.glob("*.npy"))
     frames, failed = write_encoded_clips(clips, layout, params, JOINTS)
     for name in (MEAN_FILE, STD_FILE):
         shutil.copyfile(arguments.master / name, arguments.out / name)
-    recipe = {"fps": FPS, "master": arguments.master.as_posix(), "reference_clip": REFERENCE_CLIP}
+    recipe = {
+        "fps": arguments.fps,
+        "master": arguments.master.as_posix(),
+        "reference_clip": REFERENCE_CLIP,
+    }
     status = {
         "written": len(clips) - len(failed),
         "frames": frames,
