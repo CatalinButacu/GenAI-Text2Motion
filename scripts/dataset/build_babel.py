@@ -6,11 +6,13 @@ import pathlib
 from collections import defaultdict
 
 from text2motion.dataset.contracts import DatasetPaths
+from text2motion.dataset.sources.amass.names import _FOLDER_NAMES
 from text2motion.dataset.sources.amass.poses import (
     CLOCKED_POSES,
     extract_poses,
     write_clocked_poses,
 )
+from text2motion.dataset.sources.amass.reader import resolve_pose_path
 from text2motion.dataset.sources.babel.index import (
     babel_clips,
     read_clip_table,
@@ -75,24 +77,30 @@ def babel_seconds(arguments: argparse.Namespace) -> dict[str, float]:
     return {row["source_path"]: durations[row["sid"]] for row in rows}
 
 
-def archive_members(source_paths: list[str]) -> dict[str, set[str]]:
-    members: dict[str, set[str]] = defaultdict(set)
+def archive_member(source_path: str) -> str:
+    parts = source_path.removeprefix("./pose_data/").split("/")
+    stem = parts[-1].removesuffix(".npy").removesuffix("_poses").removesuffix("_stageii")
+    return "/".join([_FOLDER_NAMES.get(parts[0], parts[0]), *parts[1:-1], f"{stem}_stageii.npz"])
+
+
+def archive_members(source_paths: list[str]) -> dict[str, dict[str, str]]:
+    members: dict[str, dict[str, str]] = defaultdict(dict)
     for source_path in source_paths:
-        member = source_path.removeprefix("./pose_data/").removesuffix(".npy") + ".npz"
-        members[member.split("/")[0]].add(member)
+        member = archive_member(source_path)
+        members[member.split("/")[0]][member] = source_path
     return members
 
 
 def clock_new_poses(
-    arguments, paths: DatasetPaths, folder: str, members: set[str], seconds
+    arguments, paths: DatasetPaths, folder: str, members: dict[str, str], seconds
 ) -> dict:
-    found = unpack_members(arguments.archives / f"{folder}.tar.bz2", members, paths.amass_raw)
+    found = unpack_members(arguments.archives / f"{folder}.tar.bz2", set(members), paths.amass_raw)
     pose_data = arguments.out / "pose_data"
     pose_data.mkdir(parents=True, exist_ok=True)
     extract_poses(paths.amass_raw, paths.smplx_models, pose_data, FPS)
     rates, unclocked = [], 0
     for member in sorted(found):
-        source_path = "./pose_data/" + member.removesuffix(".npz") + ".npy"
+        source_path = members[member]
         label_seconds = true_clock_seconds(source_path, pose_data, FPS)
         rate = (
             None
@@ -119,10 +127,15 @@ def clock_new_poses(
 def poses_stage(arguments: argparse.Namespace) -> None:
     seconds = babel_seconds(arguments)
     clocked = arguments.out / CLOCKED_POSES
-    new = link_known_poses(arguments.master / CLOCKED_POSES, clocked, sorted(seconds))
+    unknown = link_known_poses(arguments.master / CLOCKED_POSES, clocked, sorted(seconds))
+    new = [path for path in unknown if resolve_pose_path(path, clocked) is None]
     paths = DatasetPaths(REPO, arguments.amass_raw.resolve())
     paths.amass_raw.mkdir(parents=True, exist_ok=True)
-    counts: dict[str, object] = {"linked": len(seconds) - len(new), "new": len(new)}
+    counts: dict[str, object] = {
+        "linked": len(seconds) - len(unknown),
+        "clocked_before": len(unknown) - len(new),
+        "new": len(new),
+    }
     for folder, members in sorted(archive_members(new).items()):
         counts[folder] = clock_new_poses(arguments, paths, folder, members, seconds)
     record(arguments.out, "poses", counts)
