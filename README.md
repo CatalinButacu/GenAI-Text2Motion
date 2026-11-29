@@ -127,8 +127,11 @@ Runs from 2026-11-27 use `configs/base.yaml` plus small parts from `configs/part
 The thesis run is named in `configs/parts/README.md`.
 
 1. Install: `make install`, then `make kernel-restore` (the run uses the Mamba CUDA kernel).
-2. Build the 60 fps data set: `make data60`. It reads `data/amass` and
-   `data/HumanML3D_official/index.csv`, and writes `data/HumanML3D_60fps`.
+2. Build the 120 fps master: `make data120`. It reads the AMASS archives in `data/amass` and
+   `data/HumanML3D_official/index.csv`, and writes `data/HumanML3D_120fps` (joints) and
+   `data/HumanML3D_120fps_heldout` (val and test cut from AMASS). Put the HumanML3D captions
+   (`texts.zip` of the HumanML3D release) in `data/HumanML3D_120fps/texts`. The first run builds the
+   view at `data.fps` (60 in `configs/base.yaml`) in `data/views`; `make data-check` checks every folder.
 3. Train and select the twins:
 
    ```bash

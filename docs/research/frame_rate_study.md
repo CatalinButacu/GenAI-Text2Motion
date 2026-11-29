@@ -185,6 +185,8 @@ is 4 frames: 15 steps per second at 60 fps, 5 at 20 fps. Report: `runs/outputs/s
 60 fps master (rebuilt with the 1 s facing smoothing): joints at the target rate (frame skipping for
 rates that divide 60, cubic spline otherwise, optional low-pass with `--method lowpass`), then the 263
 features and the train statistics, cached by a recipe in `view_manifest.json`.
+On 2026-11-29 the 120 fps master replaced the 60 fps master; this view moved to
+`data/views/HumanML3D_120fps_to_20fps_stride` (see `docs/research/data_card.md`).
 
 Check against the separate 20 fps build (`data/HumanML3D_20fps`), 1,500 sampled train clips:
 

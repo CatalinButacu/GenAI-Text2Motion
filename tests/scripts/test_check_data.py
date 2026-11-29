@@ -75,3 +75,21 @@ def test_a_joints_only_master_is_checked_by_its_joints(tmp_path, monkeypatch):
     assert module.folder_problems(root, root / "texts", 120, joints_only=True) == [
         "000003.npy is not a finite (frames, (22, 3)) array"
     ]
+
+
+def test_a_view_matches_every_nth_master_frame_within_float_rounding(tmp_path, monkeypatch):
+    module = checker(monkeypatch)
+    master, view = tmp_path / "master", tmp_path / "view"
+    for folder in (master, view):
+        (folder / "joints").mkdir(parents=True)
+    manifest = {"recipe": {"fps": 120}}
+    (master / "index_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    joints = np.random.default_rng(0).normal(size=(240, 22, 3)).astype(np.float32)
+    np.save(master / "joints" / "000001.npy", joints)
+    np.save(view / "joints" / "000001.npy", joints[::2] + np.float32(5e-7))
+
+    assert module.view_problems(view, master, 60) == []
+    np.save(view / "joints" / "000001.npy", joints[1::2])
+    assert module.view_problems(view, master, 60) == [
+        "1 sampled view clips differ from the master: ['000001.npy']"
+    ]

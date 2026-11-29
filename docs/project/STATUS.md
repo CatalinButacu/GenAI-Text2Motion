@@ -2,6 +2,12 @@
 
 Master record for the final paper: docs/paper/FINAL_PAPER.md. Use it for every result, contribution and open decision. This file is a diary only.
 
+## Update (2026-11-29, data: one 120 fps master)
+
+- `configs/base.yaml` reads the 120 fps master (`paths.hml3d_master: data/HumanML3D_120fps`); the bootstrap picks the view at `data.fps` (`frame_stride`: 2 for 60 fps, 6 for 20) and builds it on first use.
+- The 60 fps master and the 20 fps view moved into `data/views` as views of the 120 fps master, not rebuilt: their joints equal every 2nd and 6th master frame for all 29,228 clips (worst 0.0005 mm), and re-encoded features differ by at most 1.1e-4 (585 sampled clips).
+- Val and test cut at a true 120 fps (651 and 1,970 clips). `make data120` builds it all; `make data-check` checks 5 folders, all pass.
+
 ## Update (2026-11-28, epics A30 and A31: frame rate)
 
 - A30 (data): at 20 fps 98.2% of true 60 fps train clips stay within 1 cm after cubic interpolation; the lost content is mostly capture jitter; fps_min = sqrt(0.0133 a_max / d) predicts the needed rate (82% same bucket, 95% within one, held-out). docs/research/frame_rate_study.md.

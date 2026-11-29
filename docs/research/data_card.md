@@ -1,16 +1,22 @@
 # Data card: HumanML3D at 60 fps (2026-11-28)
 
-Built by `scripts/dataset/data_card.py` into `data/HumanML3D_60fps/data_card.csv` (one row per base clip)
-and `data_card_summary.json`. Mirrored clips (`M...`) share their base clip's row.
+Built by `scripts/dataset/data_card.py` into `data/views/HumanML3D_120fps_to_60fps_stride/data_card.csv` (one row per base clip)
+and `data_card_summary.json`. Mirrored clips (`M...`) share their base clip's row. The card was computed at 60 fps.
 
-## Folders
+## Folders (since 2026-11-29)
 
 | folder | content |
 |---|---|
-| `data/HumanML3D_60fps` | master: train, val and test at 60 fps; val and test filled from the official 20 fps release (protected sources) |
-| `data/HumanML3D_60fps_heldout` | val and test cut at a true 60 fps from AMASS (A30-T6) |
-| `data/views/HumanML3D_60fps_to_20fps_stride` | 20 fps view of the master; equals a direct 20 fps build (A30-T8) |
+| `data/HumanML3D_120fps` | master: joints for train, val and test at 120 fps, and the captions (`texts`); `configs/base.yaml` reads it (`paths.hml3d_master`) |
+| `data/views/HumanML3D_120fps_to_60fps_stride` | 60 fps view: every 2nd master frame; the former `data/HumanML3D_60fps`, registered without a rebuild (`view_registration.json`) |
+| `data/views/HumanML3D_120fps_to_20fps_stride` | 20 fps view: every 6th master frame; the former `data/views/HumanML3D_60fps_to_20fps_stride` |
+| `data/HumanML3D_60fps` | a directory junction to the 60 fps view, kept for the older configs; delete it only with `cmd /c rmdir`, because a recursive delete may remove the view files |
+| `data/HumanML3D_120fps_heldout` | val (651 of 730) and test (1,970 of 2,192) cut at a true 120 fps from AMASS |
+| `data/HumanML3D_60fps_heldout` | the same clips at 60 fps; every 2nd frame of the 120 fps cut |
 | `data/HumanML3D_official` | official 20 fps release; the Guo evaluator reference |
+
+`make data-check` checks every folder. Other rates: `scripts/dataset/build_rate_view.py --fps N [--method lowpass]`,
+or set `data.fps` in a part: the first run builds the view in `data/views`.
 
 Other rates: `scripts/dataset/build_rate_view.py --fps N [--method lowpass]`.
 

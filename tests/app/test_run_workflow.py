@@ -188,7 +188,7 @@ def test_a_missing_data_set_stops_the_run_before_any_training(tmp_path, monkeypa
         workflow=Workflow.TOKENIZER, root=tmp_path / "run", tokenizer=TokenizerKind.FINITE_SCALAR
     )
 
-    with pytest.raises(FileNotFoundError, match="make data60"):
+    with pytest.raises(FileNotFoundError, match="make data120"):
         run_workflow(app, request)
     assert calls == []
 

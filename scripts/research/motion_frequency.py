@@ -1,4 +1,4 @@
-# .\.venv\Scripts\python.exe scripts/research/motion_frequency.py [--data data/HumanML3D_60fps] [--fps 60]
+# .\.venv\Scripts\python.exe scripts/research/motion_frequency.py [--data data/views/HumanML3D_120fps_to_60fps_stride] [--fps 60]
 import argparse
 import csv
 import json
@@ -28,7 +28,11 @@ def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Frequency content of every AMASS-built train clip, one row per clip."
     )
-    parser.add_argument("--data", type=pathlib.Path, default=REPO / "data" / "HumanML3D_60fps")
+    parser.add_argument(
+        "--data",
+        type=pathlib.Path,
+        default=REPO / "data" / "views" / "HumanML3D_120fps_to_60fps_stride",
+    )
     parser.add_argument("--fps", type=int, default=60)
     parser.add_argument(
         "--out", type=pathlib.Path, default=REPO / "runs" / "outputs" / "motion_frequency"

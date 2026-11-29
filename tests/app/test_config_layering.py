@@ -152,7 +152,8 @@ def test_the_repository_base_loads_on_its_own():
     config = load_config("configs/base.yaml")
 
     assert config.seed == 2026
-    assert config.paths.hml3d_out_dir == Path("data/HumanML3D_60fps")
+    assert config.paths.hml3d_master == Path("data/HumanML3D_120fps")
+    assert config.paths.hml3d_out_dir is None
     assert (config.data.fps, config.data.min_motion_len, config.data.max_motion_len) == (
         60,
         120,

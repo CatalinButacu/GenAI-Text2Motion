@@ -13,7 +13,7 @@ def parse_arguments() -> argparse.Namespace:
     )
     parser.add_argument("--fps", type=int, required=True)
     parser.add_argument("--method", choices=VIEW_METHODS, default="stride")
-    parser.add_argument("--master", type=pathlib.Path, default=REPO / "data" / "HumanML3D_60fps")
+    parser.add_argument("--master", type=pathlib.Path, default=REPO / "data" / "HumanML3D_120fps")
     parser.add_argument("--views", type=pathlib.Path, default=REPO / "data" / "views")
     return parser.parse_args()
 

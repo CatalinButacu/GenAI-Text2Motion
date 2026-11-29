@@ -1,4 +1,4 @@
-# .\.venv\Scripts\python.exe scripts/dataset/data_card.py [--master data/HumanML3D_60fps] [--heldout data/HumanML3D_60fps_heldout]
+# .\.venv\Scripts\python.exe scripts/dataset/data_card.py [--master data/views/HumanML3D_120fps_to_60fps_stride] [--heldout data/HumanML3D_60fps_heldout]
 import argparse
 import csv
 import json
@@ -21,7 +21,11 @@ QUALITY_COLUMNS = ("skating_ratio", "float_mm", "jerk_m_per_s3", "yaw_p99_rad_pe
 
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Per-clip data card of the 60 fps data.")
-    parser.add_argument("--master", type=pathlib.Path, default=REPO / "data" / "HumanML3D_60fps")
+    parser.add_argument(
+        "--master",
+        type=pathlib.Path,
+        default=REPO / "data" / "views" / "HumanML3D_120fps_to_60fps_stride",
+    )
     parser.add_argument(
         "--heldout", type=pathlib.Path, default=REPO / "data" / "HumanML3D_60fps_heldout"
     )

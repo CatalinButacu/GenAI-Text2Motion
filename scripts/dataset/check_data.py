@@ -1,4 +1,4 @@
-# .\.venv\Scripts\python.exe scripts/dataset/check_data.py --folder data/HumanML3D_60fps --fps 60 [--master data/HumanML3D_120fps]
+# .\.venv\Scripts\python.exe scripts/dataset/check_data.py --folder data/views/HumanML3D_120fps_to_60fps_stride --fps 60 [--master data/HumanML3D_120fps]
 import argparse
 import json
 import pathlib
@@ -17,6 +17,7 @@ MIN_SECONDS = 2.0
 MAX_SECONDS = 10.0
 SAMPLED_CLIPS = 200
 JOINTS_DIR = "joints"
+VIEW_TOLERANCE_METRES = 1e-6
 
 
 def parse_arguments() -> argparse.Namespace:
@@ -24,7 +25,7 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument("--folder", type=pathlib.Path, required=True)
     parser.add_argument("--fps", type=int, required=True)
     parser.add_argument(
-        "--texts", type=pathlib.Path, default=REPO / "data" / "HumanML3D_60fps" / "texts"
+        "--texts", type=pathlib.Path, default=REPO / "data" / "HumanML3D_120fps" / "texts"
     )
     parser.add_argument("--master", type=pathlib.Path, default=None, help="check a view against it")
     parser.add_argument(
@@ -95,6 +96,10 @@ def feature_problems(
     return problems, lengths
 
 
+def same_joints(view: np.ndarray, expected: np.ndarray) -> bool:
+    return view.shape == expected.shape and np.allclose(view, expected, atol=VIEW_TOLERANCE_METRES)
+
+
 def view_problems(folder: pathlib.Path, master: pathlib.Path, fps: int) -> list[str]:
     stride = frame_stride(master_fps(master), fps)
     if stride is None:
@@ -104,7 +109,7 @@ def view_problems(folder: pathlib.Path, master: pathlib.Path, fps: int) -> list[
     different = [
         clip.name
         for clip in sampled
-        if not np.array_equal(np.load(folder / "joints" / clip.name), np.load(clip)[::stride])
+        if not same_joints(np.load(folder / JOINTS_DIR / clip.name), np.load(clip)[::stride])
     ]
     if not different:
         return []

@@ -41,7 +41,7 @@ def dataset_check_step(app: Any, request: RunRequest) -> Step:
         missing = [name for name in DATASET_FILES if not (dataset / name).is_file()]
         if missing:
             raise FileNotFoundError(
-                f"data set {dataset} lacks {missing}; build it first (make data60 for configs/base.yaml)"
+                f"data set {dataset} lacks {missing}; build it first (make data120 for configs/base.yaml)"
             )
         output.write_text(str(dataset), encoding="utf-8")
 

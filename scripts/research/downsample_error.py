@@ -1,4 +1,4 @@
-# .\.venv\Scripts\python.exe scripts/research/downsample_error.py [--data data/HumanML3D_60fps] [--fps 60]
+# .\.venv\Scripts\python.exe scripts/research/downsample_error.py [--data data/views/HumanML3D_120fps_to_60fps_stride] [--fps 60]
 import argparse
 import csv
 import json
@@ -24,7 +24,11 @@ def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Error of each clip when kept at a lower frame rate and interpolated back."
     )
-    parser.add_argument("--data", type=pathlib.Path, default=REPO / "data" / "HumanML3D_60fps")
+    parser.add_argument(
+        "--data",
+        type=pathlib.Path,
+        default=REPO / "data" / "views" / "HumanML3D_120fps_to_60fps_stride",
+    )
     parser.add_argument("--fps", type=int, default=60)
     parser.add_argument("--rates", type=int, nargs="+", default=list(RATES))
     parser.add_argument(

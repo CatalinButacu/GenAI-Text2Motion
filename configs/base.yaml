@@ -20,9 +20,9 @@ paths:
   cache_dir: data/.cache
   checkpoints_dir: runs/checkpoints
   outputs_dir: runs/outputs
-  hml3d_out_dir: data/HumanML3D_60fps
+  hml3d_master: data/HumanML3D_120fps
   hml3d_index_csv: data/HumanML3D_official/index.csv
-  texts_dir: data/HumanML3D_60fps/texts
+  texts_dir: data/HumanML3D_120fps/texts
 
 avatar:
   model_type: smplx

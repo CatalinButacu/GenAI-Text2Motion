@@ -21,7 +21,7 @@ LEVEL ?= INFO
 
 .DEFAULT_GOAL := help
 .PHONY: help install kernel-restore kernel-build test lint fix types check clean gpu \
-        data60 data-check prep corpus tok gate pre train twins ext100 dyn rvq resume \
+        data120 data-check prep corpus tok gate pre train twins ext100 dyn rvq resume \
         val eval eval-dyn bench serve studio health \
         pdf figs runs runs-apply lic graph last
 
@@ -33,8 +33,8 @@ help:
 	@echo "          kernel-build    rebuild the Mamba CUDA kernel, about 46 min (UNTESTED flags)"
 	@echo "          check      lint and tests (the green gate)"
 	@echo "          test lint fix types clean gpu"
-	@echo "DATA      data60     the 60 fps HumanML3D-263 data set that configs/base.yaml reads"
-	@echo "          data-check check the master, the held-out clips and the 20 fps view; fails on any problem"
+	@echo "DATA      data120    the 120 fps master that configs/base.yaml reads; rate views are built on first use"
+	@echo "          data-check check the master, the held-out clips and the 60 and 20 fps views; fails on any problem"
 	@echo "          prep       AMASS and HumanML3D to 263 features (old 20 fps path)"
 	@echo "          corpus     build the unlabeled AMASS pretraining corpus"
 	@echo "          tok        encode the corpus into tokens"
@@ -88,15 +88,17 @@ clean:
 gpu:
 	nvidia-smi
 
-data60:
-	$(PY) scripts/dataset/build_hml3d.py all --fps 60
+data120:
+	$(PY) scripts/dataset/extract_amass_subsets.py --fps 120 --both --amass-raw data/amass_120
+	$(PY) scripts/dataset/build_hml3d.py joints --fps 120 --amass-raw data/amass_120
+	$(PY) scripts/dataset/build_heldout_60fps.py --fps 120 --no-stats --master data/HumanML3D_120fps --out data/HumanML3D_120fps_heldout
 
 data-check:
 	$(PY) scripts/dataset/check_data.py --folder data/HumanML3D_120fps --fps 120 --joints-only
-	$(PY) scripts/dataset/check_data.py --folder data/HumanML3D_60fps --fps 60
+	$(PY) scripts/dataset/check_data.py --folder data/views/HumanML3D_120fps_to_60fps_stride --fps 60 --master data/HumanML3D_120fps
 	$(PY) scripts/dataset/check_data.py --folder data/HumanML3D_60fps_heldout --fps 60
 	$(PY) scripts/dataset/check_data.py --folder data/HumanML3D_120fps_heldout --fps 120 --no-stats
-	$(PY) scripts/dataset/check_data.py --folder data/views/HumanML3D_60fps_to_20fps_stride --fps 20 --master data/HumanML3D_60fps
+	$(PY) scripts/dataset/check_data.py --folder data/views/HumanML3D_120fps_to_20fps_stride --fps 20 --master data/HumanML3D_120fps
 
 prep:
 	$(CLI) --log_level $(LEVEL) prepare --config configs/default.yaml --stage all
