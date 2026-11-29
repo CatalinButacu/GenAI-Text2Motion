@@ -114,6 +114,13 @@ def fixed_evaluator(root) -> HumanMl3dGenerationEvaluator:
     return HumanMl3dGenerationEvaluator(cast(GuoEvaluationResources, resources))
 
 
+def assert_both_quality_sets(record: dict[str, float], prefixes: tuple[str, ...]) -> None:
+    quality = {key: value for key, value in record.items() if "quality_" in key}
+    assert len(quality) == len(prefixes) * 13
+    assert all(record[f"{prefix}quality_native_fps"] == 20.0 for prefix in prefixes)
+    assert np.isfinite(list(quality.values())).all()
+
+
 def test_the_protocol_report_keeps_the_recorded_values(tmp_path):
     protocol = GenerationEvaluationProtocol(
         reps=3, bootstrap=5, mm_clips=3, mm_repeats=4, batch_size=7, sampling=SamplingConfig()
@@ -123,7 +130,12 @@ def test_the_protocol_report_keeps_the_recorded_values(tmp_path):
         cast(TextToMotionGenerator, FixedGenerator()), protocol
     )
 
-    assert report.as_dict() == pytest.approx(dict(EXPECTED_REPORT), rel=1e-6)
+    record = report.as_dict()
+
+    assert {key: record[key] for key in EXPECTED_REPORT} == pytest.approx(
+        dict(EXPECTED_REPORT), rel=1e-6
+    )
+    assert_both_quality_sets(record, ("", "reference_"))
 
 
 def test_the_selection_metrics_keep_the_recorded_values(tmp_path):
@@ -131,4 +143,7 @@ def test_the_selection_metrics_keep_the_recorded_values(tmp_path):
         cast(TextToMotionGenerator, FixedGenerator()), batch_size=7
     )
 
-    assert metrics == pytest.approx(dict(EXPECTED_SELECTION), rel=1e-6)
+    assert {key: metrics[key] for key in EXPECTED_SELECTION} == pytest.approx(
+        dict(EXPECTED_SELECTION), rel=1e-6
+    )
+    assert_both_quality_sets(metrics, ("",))

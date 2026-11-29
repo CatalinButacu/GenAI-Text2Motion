@@ -57,9 +57,11 @@ class GenerationEvaluationReport:
     matching_distance_ci95: float
     fid_bootstrap_lo: float = float("nan")
     fid_bootstrap_hi: float = float("nan")
+    quality: dict[str, float] = field(default_factory=dict)
 
     def as_dict(self) -> dict[str, float]:
         record = asdict(self)
+        record.update(record.pop("quality"))
         top1, top2, top3 = self.r_precision
         top1_ci, top2_ci, top3_ci = self.r_precision_ci95
         record.pop("r_precision")

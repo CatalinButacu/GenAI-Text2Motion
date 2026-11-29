@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 
 import numpy as np
 import torch
@@ -18,6 +19,7 @@ from text2motion.evaluation.embeddings import (
 from text2motion.evaluation.generated_set import collect_scorable_set, generate_sample_motions
 from text2motion.evaluation.metrics import bootstrap_fid, fid
 from text2motion.evaluation.nn_matcher import GuoEvaluationResources
+from text2motion.evaluation.quality.rates import set_quality
 from text2motion.evaluation.reports import (
     build_protocol_report,
     calculate_run_metrics,
@@ -175,7 +177,8 @@ class HumanMl3dGenerationEvaluator:
 
         multimodality = protocol_multimodality(self, generator, request, split)
         clips = len(split.generated)
-        return build_protocol_report(runs, clips, request.reps, bootstrap, multimodality)
+        report = build_protocol_report(runs, clips, request.reps, bootstrap, multimodality)
+        return replace(report, quality=set_quality(split, self.resources.data_fps))
 
     @torch.no_grad()
     def evaluate_checkpoint_selection_metrics(
@@ -202,7 +205,8 @@ class HumanMl3dGenerationEvaluator:
             self.resources.device,
         )
 
-        return checkpoint_metrics_record(generated, reference_emb, generated_emb, text_emb)
+        fps = self.resources.data_fps
+        return checkpoint_metrics_record(generated, reference_emb, generated_emb, text_emb, fps)
 
 
 def warn_about_dropped_clips(split: GenerationEvaluationSet) -> None:

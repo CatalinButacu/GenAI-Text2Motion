@@ -17,6 +17,7 @@ from text2motion.evaluation.metrics import (
     r_precision,
     replication_summary,
 )
+from text2motion.evaluation.quality.rates import clip_quality
 
 logger = logging.getLogger(__name__)
 
@@ -73,6 +74,7 @@ def checkpoint_metrics_record(
     reference_emb: np.ndarray,
     generated_emb: np.ndarray,
     text_emb: np.ndarray,
+    fps: int,
 ) -> dict[str, float]:
     rng = np.random.default_rng(0)
     perm = rng.permutation(len(generated_emb))
@@ -88,6 +90,7 @@ def checkpoint_metrics_record(
         "r_top3": float(precision[2]),
         "mm_dist": mm_dist(text_emb, generated_emb),
         "diversity": diversity(generated_emb),
+        **clip_quality(generated.generated, fps),
     }
 
 

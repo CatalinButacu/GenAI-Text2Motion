@@ -75,7 +75,10 @@ def test_the_interval_is_the_guo_half_width_over_runs():
 
 
 def stubbed_evaluator(monkeypatch, ids_of_run) -> tuple[HumanMl3dGenerationEvaluator, list[int]]:
-    evaluator = HumanMl3dGenerationEvaluator(cast(GuoEvaluationResources, None))
+    evaluator = HumanMl3dGenerationEvaluator(
+        cast(GuoEvaluationResources, SimpleNamespace(data_fps=20))
+    )
+    monkeypatch.setattr("text2motion.evaluation.evaluator.set_quality", lambda split, fps: {})
     reference = [np.random.default_rng(index).normal(size=(1, 8)) for index in range(CLIPS)]
     calls: list[int] = []
 
