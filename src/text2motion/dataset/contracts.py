@@ -177,8 +177,11 @@ class MotionDataConfig:
     max_motion_len: int = 196
     min_motion_len: int = 40
     fps: int = FPS
+    view_method: str = "stride"
 
     def __post_init__(self) -> None:
+        if self.view_method not in VIEW_METHODS:
+            raise ValueError(f"data.view_method {self.view_method!r} is not one of {VIEW_METHODS}")
         if self.fps <= 0 or self.fps % FPS:
             raise ValueError(
                 f"data fps must be a positive multiple of {FPS}, the Guo evaluator rate, so that "
@@ -206,3 +209,4 @@ class MotionDataConfig:
 
 
 FEATURES_MANIFEST = "features_manifest.json"
+VIEW_METHODS = ("stride", "lowpass")

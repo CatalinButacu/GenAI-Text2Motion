@@ -94,6 +94,8 @@ class ProjectPathsConfig:
     body_model_dir: Path | None = None
     hml3d_index_csv: Path | None = None
     hml3d_out_dir: Path | None = None
+    hml3d_master: Path | None = None
+    views_dir: Path = Path("data/views")
     texts_dir: Path | None = None
     our_vab_dir: Path = Path("data/models/glove/glove")
     cache_dir: Path = Path("data/.cache")

@@ -15,12 +15,25 @@ from text2motion.app.runtime.environment import apply_precision, resolve_device,
 from text2motion.app.runtime.model_loader import ModelLoader
 from text2motion.app.runtime.run_log import ensure_logging_configured
 from text2motion.dataset.training.module import MotionDataModule
+from text2motion.dataset.views import ensure_rate_view
 from text2motion.evaluation.evaluator import HumanMl3dGenerationEvaluator
 from text2motion.evaluation.nn_matcher import GuoEvaluationResources
 from text2motion.motion.contracts import PreparationRequest
 from text2motion.motion.storage import FAILURE_DUMP_FILE
 
 logger = logging.getLogger(__name__)
+
+
+def with_data_view(config: ApplicationConfig) -> ApplicationConfig:
+    master = config.paths.hml3d_master
+    if master is None:
+        return config
+    if config.paths.hml3d_out_dir is not None:
+        raise ValueError("set paths.hml3d_master or paths.hml3d_out_dir, not both")
+    folder = ensure_rate_view(
+        Path(master), config.data.fps, config.data.view_method, config.paths.views_dir
+    )
+    return replace(config, paths=replace(config.paths, hml3d_out_dir=folder))
 
 
 ############################################################
@@ -133,7 +146,7 @@ class ApplicationBootstrap:
         seed: int | None = None,
     ) -> ApplicationContext:
         ensure_logging_configured()
-        config = load_config(config_path)
+        config = with_data_view(load_config(config_path))
         resolved_seed = config.seed if seed is None else seed
         seed_everything(resolved_seed, config.deterministic)
         apply_precision(config.precision)

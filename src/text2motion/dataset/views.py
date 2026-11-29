@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from text2motion.dataset.contracts import FEATURES_MANIFEST
+from text2motion.dataset.contracts import FEATURES_MANIFEST, VIEW_METHODS
 from text2motion.dataset.core.operations import sha256_file
 from text2motion.dataset.core.rate import cubic_resample, lowpass
 from text2motion.dataset.sources.base import INDEX_MANIFEST
@@ -23,7 +23,6 @@ from text2motion.motion.storage import SPLIT_FILES
 
 logger = logging.getLogger(__name__)
 
-VIEW_METHODS = ("stride", "lowpass")
 LOWPASS_SHARE_OF_NYQUIST = 0.8
 VIEW_MANIFEST = "view_manifest.json"
 COPIED_FILES = (*SPLIT_FILES.values(), ALLOWED_TRAIN_FILE, "dropped_index_rows.csv")
