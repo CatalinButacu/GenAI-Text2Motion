@@ -63,6 +63,14 @@ def test_held_out_poses_go_to_their_own_folder_so_train_builds_never_see_them(mo
     assert module.clocked_folder(held_out=True) == "pose_data_clocked_heldout"
 
 
+def test_both_clocks_train_and_held_out_sources_in_one_pass(monkeypatch):
+    module = driver(monkeypatch)
+
+    assert module.clock_modes(both=True, held_out=False) == (False, True)
+    assert module.clock_modes(both=False, held_out=True) == (True,)
+    assert module.clock_modes(both=False, held_out=False) == (False,)
+
+
 def test_unpacking_stops_when_raw_files_of_another_subset_remain(tmp_path, monkeypatch):
     module = driver(monkeypatch)
     (tmp_path / "CMU" / "01").mkdir(parents=True)

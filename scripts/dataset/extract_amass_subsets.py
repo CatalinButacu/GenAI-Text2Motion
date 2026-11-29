@@ -52,6 +52,11 @@ def parse_arguments() -> argparse.Namespace:
         action="store_true",
         help="clock only the val and test sources that the train build leaves out",
     )
+    parser.add_argument(
+        "--both",
+        action="store_true",
+        help="clock the train sources and the held-out sources during one unpacking",
+    )
     return parser.parse_args()
 
 
@@ -121,18 +126,23 @@ def write_subset_poses(paths: DatasetPaths, subset: str, fps: int, held_out: boo
     print(f"{subset} at {fps} fps: poses {written}, clocked by stored fps {clocked}", flush=True)
 
 
+def clock_modes(both: bool, held_out: bool) -> tuple[bool, ...]:
+    return (False, True) if both else (held_out,)
+
+
 def process_subset(
-    paths: DatasetPaths, subset: str, archive: pathlib.Path, fps_list, held_out: bool
+    paths: DatasetPaths, subset: str, archive: pathlib.Path, fps_list, modes: tuple[bool, ...]
 ) -> None:
     marker = paths.amass_raw / f"{subset}.poses_done"
     if marker.is_file():
         print(f"{subset}: done before, skipped", flush=True)
         return
     require_no_raw(paths.amass_raw)
-    if needs_raw(subset_rates(clock_rates(paths, held_out), subset), held_out):
+    if any(needs_raw(subset_rates(clock_rates(paths, mode), subset), mode) for mode in modes):
         unpack(archive, paths.amass_raw)
     for fps in fps_list:
-        write_subset_poses(paths, subset, fps, held_out)
+        for mode in modes:
+            write_subset_poses(paths, subset, fps, mode)
     removed = remove_raw(paths.amass_raw)
     marker.write_text(f"fps {list(fps_list)}, raw files removed {removed}\n", encoding="utf-8")
     print(f"{subset}: done, removed {removed} raw files", flush=True)
@@ -143,7 +153,8 @@ def main() -> None:
     paths = DatasetPaths(REPO, arguments.amass_raw.resolve())
     for subset in arguments.subsets:
         archive = arguments.archives / f"{subset}.tar.bz2"
-        process_subset(paths, subset, archive, arguments.fps, arguments.held_out)
+        modes = clock_modes(arguments.both, arguments.held_out)
+        process_subset(paths, subset, archive, arguments.fps, modes)
 
 
 if __name__ == "__main__":
