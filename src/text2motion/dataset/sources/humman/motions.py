@@ -20,6 +20,15 @@ ANNOTATION_FOLDER = "data/annotations/"
 WHOLE_TEXT = "all"
 MIN_SECONDS = 2.0
 BODY_JOINT_PARAMETERS = 63
+KEPT_TAKE = "a"
+
+
+def is_kept_take(name: str) -> bool:
+    return PurePosixPath(name).stem.split("_")[1].startswith(KEPT_TAKE)
+
+
+def per_frame(array: np.ndarray) -> np.ndarray:
+    return array.reshape(array.shape[0], -1)
 
 
 def humman_motions(
@@ -29,12 +38,14 @@ def humman_motions(
         names = sorted(
             name
             for name in bundle.namelist()
-            if name.startswith(MOTION_FOLDER) and name.endswith(".npz")
+            if name.startswith(MOTION_FOLDER) and name.endswith(".npz") and is_kept_take(name)
         )
         for name in names:
             stem = PurePosixPath(name).stem
             with np.load(io.BytesIO(bundle.read(name))) as data:
-                params = {key: np.asarray(data[key], dtype=np.float32) for key in data.files}
+                params = {
+                    key: per_frame(np.asarray(data[key], dtype=np.float32)) for key in data.files
+                }
             annotations = json.loads(bundle.read(f"{ANNOTATION_FOLDER}{stem}.json"))
             yield stem, params, annotations
 
