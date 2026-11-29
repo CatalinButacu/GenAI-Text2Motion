@@ -51,6 +51,11 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument(
         "--clock", type=pathlib.Path, default=REPO / "docs" / "notes" / "amass_clock_check.csv"
     )
+    parser.add_argument(
+        "--delete-archives",
+        action="store_true",
+        help="delete each AMASS archive once its members are processed (owner decision 2026-11-29)",
+    )
     return parser.parse_args()
 
 
@@ -125,6 +130,8 @@ def amass_stage(arguments: argparse.Namespace) -> None:
         if not marker.is_file():
             result = process_archive(arguments, paths, archive, used, tables)
             marker.write_text(json.dumps(result), encoding="utf-8")
+        if arguments.delete_archives:
+            archive.unlink()
         counts[archive.stem] = json.loads(marker.read_text(encoding="utf-8"))
     record(arguments.out, "amass", counts)
 
