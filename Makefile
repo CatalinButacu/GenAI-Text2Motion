@@ -95,6 +95,7 @@ data-check:
 	$(PY) scripts/dataset/check_data.py --folder data/HumanML3D_120fps --fps 120 --joints-only
 	$(PY) scripts/dataset/check_data.py --folder data/HumanML3D_60fps --fps 60
 	$(PY) scripts/dataset/check_data.py --folder data/HumanML3D_60fps_heldout --fps 60
+	$(PY) scripts/dataset/check_data.py --folder data/HumanML3D_120fps_heldout --fps 120 --no-stats
 	$(PY) scripts/dataset/check_data.py --folder data/views/HumanML3D_60fps_to_20fps_stride --fps 20 --master data/HumanML3D_60fps
 
 prep:

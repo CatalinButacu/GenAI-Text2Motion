@@ -30,6 +30,9 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument(
         "--joints-only", action="store_true", help="a master with joints and no features"
     )
+    parser.add_argument(
+        "--no-stats", action="store_true", help="a held-out folder without Mean and Std"
+    )
     return parser.parse_args()
 
 
@@ -109,23 +112,26 @@ def view_problems(folder: pathlib.Path, master: pathlib.Path, fps: int) -> list[
 
 
 def folder_problems(
-    folder: pathlib.Path, texts: pathlib.Path, fps: int, joints_only: bool = False
+    folder: pathlib.Path,
+    texts: pathlib.Path,
+    fps: int,
+    joints_only: bool = False,
+    no_stats: bool = False,
 ) -> list[str]:
     if joints_only:
         problems = rate_problems(folder, fps, INDEX_MANIFEST) + coverage_problems(
             folder, texts, JOINTS_DIR
         )
         return problems + feature_problems(folder, fps, JOINTS_DIR)[0]
-    problems = (
-        rate_problems(folder, fps) + coverage_problems(folder, texts) + statistics_problems(folder)
-    )
+    statistics = [] if no_stats else statistics_problems(folder)
+    problems = rate_problems(folder, fps) + coverage_problems(folder, texts) + statistics
     return problems + feature_problems(folder, fps)[0]
 
 
 def main() -> None:
     arguments = parse_arguments()
     problems = folder_problems(
-        arguments.folder, arguments.texts, arguments.fps, arguments.joints_only
+        arguments.folder, arguments.texts, arguments.fps, arguments.joints_only, arguments.no_stats
     )
     if arguments.master is not None:
         problems += view_problems(arguments.folder, arguments.master, arguments.fps)
