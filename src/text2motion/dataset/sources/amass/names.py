@@ -31,6 +31,14 @@ DATASET_ALIASES = MappingProxyType(
         "ssm_synced": "ssm",
         "transitions_mocap": "transitions",
         "eyesjapandataset": "eyes_japan_dataset",
+        "dfaust67": "dfaust",
+        "mpihdm05": "hdm05",
+        "mpilimits": "poseprior",
+        "mpimosh": "mosh",
+        "ssmsynced": "ssm",
+        "transitionsmocap": "transitions",
+        "tcd_handmocap": "tcdhandmocap",
+        "tcdhands": "tcdhandmocap",
     }
 )
 
