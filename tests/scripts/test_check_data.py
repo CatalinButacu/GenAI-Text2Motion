@@ -55,3 +55,23 @@ def test_non_finite_statistics_are_reported(tmp_path, monkeypatch):
     np.save(root / "Std.npy", std)
 
     assert any("Std" in problem for problem in module.folder_problems(root, root / "texts", 20))
+
+
+def test_a_joints_only_master_is_checked_by_its_joints(tmp_path, monkeypatch):
+    module = checker(monkeypatch)
+    root = tmp_path / "master"
+    (root / "joints").mkdir(parents=True)
+    (root / "texts").mkdir()
+    manifest = {"recipe": {"fps": 120}, "written": 2}
+    (root / "index_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    for split, name in (("train", "000001"), ("val", "000002"), ("test", "000003")):
+        (root / f"{split}.txt").write_text(name + "\n", encoding="utf-8")
+        np.save(root / "joints" / f"{name}.npy", np.zeros((300, 22, 3), np.float32))
+        caption = "a person walks.#a/DET#0.0#0.0\n"
+        (root / "texts" / f"{name}.txt").write_text(caption, encoding="utf-8")
+
+    assert module.folder_problems(root, root / "texts", 120, joints_only=True) == []
+    np.save(root / "joints" / "000003.npy", np.full((300, 22, 3), np.nan, np.float32))
+    assert module.folder_problems(root, root / "texts", 120, joints_only=True) == [
+        "000003.npy is not a finite (frames, (22, 3)) array"
+    ]

@@ -92,6 +92,7 @@ data60:
 	$(PY) scripts/dataset/build_hml3d.py all --fps 60
 
 data-check:
+	$(PY) scripts/dataset/check_data.py --folder data/HumanML3D_120fps --fps 120 --joints-only
 	$(PY) scripts/dataset/check_data.py --folder data/HumanML3D_60fps --fps 60
 	$(PY) scripts/dataset/check_data.py --folder data/HumanML3D_60fps_heldout --fps 60
 	$(PY) scripts/dataset/check_data.py --folder data/views/HumanML3D_60fps_to_20fps_stride --fps 20 --master data/HumanML3D_60fps

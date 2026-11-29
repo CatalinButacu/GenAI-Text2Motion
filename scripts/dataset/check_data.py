@@ -7,14 +7,16 @@ import sys
 import numpy as np
 
 from text2motion.dataset.contracts import FEATURES_MANIFEST
+from text2motion.dataset.sources.base import INDEX_MANIFEST
 from text2motion.dataset.views import frame_stride, master_fps
-from text2motion.motion.representation import DIM
+from text2motion.motion.representation import DIM, JOINTS
 from text2motion.motion.storage import FEATURES_DIR, MEAN_FILE, SPLIT_FILES, STD_FILE
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 MIN_SECONDS = 2.0
 MAX_SECONDS = 10.0
 SAMPLED_CLIPS = 200
+JOINTS_DIR = "joints"
 
 
 def parse_arguments() -> argparse.Namespace:
@@ -25,28 +27,37 @@ def parse_arguments() -> argparse.Namespace:
         "--texts", type=pathlib.Path, default=REPO / "data" / "HumanML3D_60fps" / "texts"
     )
     parser.add_argument("--master", type=pathlib.Path, default=None, help="check a view against it")
+    parser.add_argument(
+        "--joints-only", action="store_true", help="a master with joints and no features"
+    )
     return parser.parse_args()
 
 
-def rate_problems(folder: pathlib.Path, fps: int) -> list[str]:
-    manifest = folder / FEATURES_MANIFEST
+def rate_problems(
+    folder: pathlib.Path, fps: int, manifest_name: str = FEATURES_MANIFEST
+) -> list[str]:
+    manifest = folder / manifest_name
     if not manifest.is_file():
-        return [f"{folder} has no {FEATURES_MANIFEST}"]
+        return [f"{folder} has no {manifest_name}"]
     built = int(json.loads(manifest.read_text(encoding="utf-8"))["recipe"]["fps"])
     return [] if built == fps else [f"{folder} was built at {built} fps, expected {fps}"]
 
 
-def coverage_problems(folder: pathlib.Path, texts: pathlib.Path) -> list[str]:
+def coverage_problems(
+    folder: pathlib.Path, texts: pathlib.Path, data_dir: str = FEATURES_DIR
+) -> list[str]:
     problems = []
     present = {split: name for split, name in SPLIT_FILES.items() if (folder / name).is_file()}
     if not present:
         return [f"{folder} has no split list"]
     for split, file_name in present.items():
         names = (folder / file_name).read_text(encoding="utf-8").split()
-        missing = [n for n in names if not (folder / FEATURES_DIR / f"{n}.npy").is_file()]
+        missing = [n for n in names if not (folder / data_dir / f"{n}.npy").is_file()]
         uncaptioned = [n for n in names if not (texts / f"{n}.txt").is_file()]
         if missing:
-            problems.append(f"{split.value}: {len(missing)} clips have no features: {missing[:3]}")
+            problems.append(
+                f"{split.value}: {len(missing)} clips have no {'joints' if data_dir == JOINTS_DIR else 'features'}: {missing[:3]}"
+            )
         if uncaptioned:
             problems.append(
                 f"{split.value}: {len(uncaptioned)} clips have no caption: {uncaptioned[:3]}"
@@ -66,12 +77,15 @@ def statistics_problems(folder: pathlib.Path) -> list[str]:
     return problems
 
 
-def feature_problems(folder: pathlib.Path, fps: int) -> tuple[list[str], dict[str, int]]:
+def feature_problems(
+    folder: pathlib.Path, fps: int, data_dir: str = FEATURES_DIR
+) -> tuple[list[str], dict[str, int]]:
     problems, lengths = [], {"shorter_than_2_s": 0, "longer_than_10_s": 0}
-    for path in sorted((folder / FEATURES_DIR).glob("*.npy")):
+    frame_shape = (JOINTS, 3) if data_dir == JOINTS_DIR else (DIM,)
+    for path in sorted((folder / data_dir).glob("*.npy")):
         features = np.load(path)
-        if features.ndim != 2 or features.shape[1] != DIM or not np.isfinite(features).all():
-            problems.append(f"{path.name} is not a finite (frames, {DIM}) array")
+        if features.shape[1:] != frame_shape or not np.isfinite(features).all():
+            problems.append(f"{path.name} is not a finite (frames, {frame_shape}) array")
         seconds = features.shape[0] / fps
         lengths["shorter_than_2_s"] += seconds < MIN_SECONDS
         lengths["longer_than_10_s"] += seconds > MAX_SECONDS
@@ -94,7 +108,14 @@ def view_problems(folder: pathlib.Path, master: pathlib.Path, fps: int) -> list[
     return [f"{len(different)} sampled view clips differ from the master: {different[:3]}"]
 
 
-def folder_problems(folder: pathlib.Path, texts: pathlib.Path, fps: int) -> list[str]:
+def folder_problems(
+    folder: pathlib.Path, texts: pathlib.Path, fps: int, joints_only: bool = False
+) -> list[str]:
+    if joints_only:
+        problems = rate_problems(folder, fps, INDEX_MANIFEST) + coverage_problems(
+            folder, texts, JOINTS_DIR
+        )
+        return problems + feature_problems(folder, fps, JOINTS_DIR)[0]
     problems = (
         rate_problems(folder, fps) + coverage_problems(folder, texts) + statistics_problems(folder)
     )
@@ -103,10 +124,13 @@ def folder_problems(folder: pathlib.Path, texts: pathlib.Path, fps: int) -> list
 
 def main() -> None:
     arguments = parse_arguments()
-    problems = folder_problems(arguments.folder, arguments.texts, arguments.fps)
+    problems = folder_problems(
+        arguments.folder, arguments.texts, arguments.fps, arguments.joints_only
+    )
     if arguments.master is not None:
         problems += view_problems(arguments.folder, arguments.master, arguments.fps)
-    _, lengths = feature_problems(arguments.folder, arguments.fps)
+    data_dir = JOINTS_DIR if arguments.joints_only else FEATURES_DIR
+    _, lengths = feature_problems(arguments.folder, arguments.fps, data_dir)
     print(
         json.dumps(
             {
