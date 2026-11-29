@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import csv
-import re
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,7 +15,7 @@ from text2motion.dataset.sources.babel.labels import (
     annotation_labels,
     fits_clip,
 )
-from text2motion.dataset.sources.base import HML3D_FPS
+from text2motion.dataset.sources.base import HML3D_FPS, swap_sides
 from text2motion.dataset.splits.plan import HELD_OUT, SplitPlan
 
 ARCHIVE_FOLDERS = MappingProxyType(
@@ -136,13 +135,7 @@ def write_clip_table(path: Path, clips: list[tuple[BabelClip, list[str]]]) -> No
             writer.writerow((name, *row, clip.start_frame, clip.end_frame, "|".join(texts)))
 
 
-SIDE_SWAP = MappingProxyType({"left": "right", "right": "left"})
-SIDE_WORD = re.compile(r"\b(left|right)\b")
 INDEX_FIELDS = ("source_path", "start_frame", "end_frame", "new_name")
-
-
-def swap_sides(text: str) -> str:
-    return SIDE_WORD.sub(lambda match: SIDE_SWAP[match.group(0)], text)
 
 
 def read_clip_table(path: Path) -> list[dict[str, str]]:

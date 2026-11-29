@@ -5,10 +5,10 @@ from text2motion.dataset.sources.babel.index import (
     babel_clips,
     index_frames,
     pose_source_path,
-    swap_sides,
 )
 from text2motion.dataset.sources.babel.labels import BabelLabel, action_pairs, action_segments
 from text2motion.dataset.sources.babel.poses import matches_babel, stored_rate
+from text2motion.dataset.sources.base import swap_sides
 from text2motion.dataset.splits.plan import SplitPlan
 
 WALK = ("walk",)
