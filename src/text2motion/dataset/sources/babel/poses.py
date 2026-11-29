@@ -30,7 +30,9 @@ def link_known_poses(known_root: Path, out_root: Path, source_paths: list[str]) 
 def unpack_members(archive: Path, members: set[str], raw_root: Path) -> set[str]:
     if not archive.is_file():
         raise FileNotFoundError(f"archive {archive} is missing")
-    found = set()
+    found = {member for member in members if (raw_root / member).is_file()}
+    if found == members:
+        return found
     with tarfile.open(archive, "r|bz2") as bundle:
         for member in bundle:
             if member.name in members:

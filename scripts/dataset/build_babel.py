@@ -88,6 +88,7 @@ def clock_new_poses(
 ) -> dict:
     found = unpack_members(arguments.archives / f"{folder}.tar.bz2", members, paths.amass_raw)
     pose_data = arguments.out / "pose_data"
+    pose_data.mkdir(parents=True, exist_ok=True)
     extract_poses(paths.amass_raw, paths.smplx_models, pose_data, FPS)
     rates, unclocked = [], 0
     for member in sorted(found):
