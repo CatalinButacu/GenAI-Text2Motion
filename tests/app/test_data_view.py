@@ -43,3 +43,27 @@ def test_a_master_and_a_data_folder_together_fail(tmp_path):
 def test_an_unknown_view_method_fails():
     with pytest.raises(ValueError, match="view_method"):
         MotionDataConfig(view_method="nearest")
+
+
+def babel_config(master: Path | None, sources: tuple[str, ...]) -> ApplicationConfig:
+    data = MotionDataConfig(sources=sources)
+    paths = ProjectPathsConfig(babel_master=master, views_dir=Path("views"))
+    return replace(ApplicationConfig(), data=data, paths=paths)
+
+
+def test_babel_needs_both_the_source_name_and_the_master_folder(tmp_path):
+    with pytest.raises(ValueError, match="babel_master exactly"):
+        with_data_view(babel_config(None, ("humanml3d", "babel")))
+    with pytest.raises(ValueError, match="babel_master exactly"):
+        with_data_view(babel_config(tmp_path / "BABEL_120fps", ("humanml3d",)))
+
+
+def test_a_babel_master_gives_its_view_at_the_data_frame_rate(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        "text2motion.app.runtime.context.ensure_rate_view",
+        lambda master, fps, method, views: views / f"{master.name}_{fps}",
+    )
+
+    resolved = with_data_view(babel_config(tmp_path / "BABEL_120fps", ("humanml3d", "babel")))
+
+    assert resolved.paths.babel_dir == Path("views") / "BABEL_120fps_20"

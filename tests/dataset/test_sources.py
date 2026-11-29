@@ -14,7 +14,7 @@ def test_three_names_of_one_recording_give_one_key() -> None:
 
 
 def test_registry_holds_every_source_with_its_own_name() -> None:
-    assert set(SOURCES) == {"amass", "humanml3d"}
+    assert set(SOURCES) == {"amass", "babel", "humanml3d"}
     for name, cls in SOURCES.items():
         assert issubclass(cls, RecordingSource)
         assert cls.name == name

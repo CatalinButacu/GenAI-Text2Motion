@@ -5,11 +5,16 @@ from types import MappingProxyType
 
 from text2motion.dataset.contracts import SOURCE_NAMES
 from text2motion.dataset.sources.amass.source import AmassSource
+from text2motion.dataset.sources.babel.source import BabelSource
 from text2motion.dataset.sources.base import RecordingSource
 from text2motion.dataset.sources.humanml3d.source import HumanML3DSource
 
 SOURCES: Mapping[str, type[RecordingSource]] = MappingProxyType(
-    {AmassSource.name: AmassSource, HumanML3DSource.name: HumanML3DSource}
+    {
+        AmassSource.name: AmassSource,
+        BabelSource.name: BabelSource,
+        HumanML3DSource.name: HumanML3DSource,
+    }
 )
 
 

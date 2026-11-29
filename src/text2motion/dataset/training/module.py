@@ -10,7 +10,10 @@ from torch.utils.data import DataLoader, WeightedRandomSampler
 
 from text2motion.dataset.contracts import FEATURES_MANIFEST, MotionDataConfig
 from text2motion.dataset.training.batching import collate_motion_clips
-from text2motion.dataset.training.captioned import CaptionedMotionDataset
+from text2motion.dataset.training.captioned import (
+    CaptionedMotionDataset,
+    CombinedCaptionedDataset,
+)
 from text2motion.dataset.training.windows import MixedWindowDataset, MotionWindowDataset
 from text2motion.motion.contracts import (
     Split,
@@ -51,6 +54,7 @@ class MotionDataModule:
         texts_dir: Path | None = None,
         *,
         seed: int,
+        extra_train: tuple[Path, Path] | None = None,
     ) -> None:
         if root is None:
             raise ValueError("motion repository root must be set (regenerated 263 output dir)")
@@ -59,14 +63,26 @@ class MotionDataModule:
         check_data_frame_rate(self.root, self.data.fps)
         self.texts_dir = Path(texts_dir) if texts_dir is not None else None
         self.seed = seed
+        self.extra_train = extra_train
+        if extra_train is not None:
+            check_data_frame_rate(Path(extra_train[0]), self.data.fps)
 
     def load_scaler(self) -> MotionScaler:
         return MotionScaler.load(self.root, dim=DIM)
 
-    def captioned_dataset(self, split: Split | str) -> CaptionedMotionDataset:
-        return CaptionedMotionDataset(
+    def captioned_dataset(
+        self, split: Split | str
+    ) -> CaptionedMotionDataset | CombinedCaptionedDataset:
+        primary = CaptionedMotionDataset(
             self.root, self.data, split=split, texts_dir=self.texts_dir, seed=self.seed
         )
+        if Split(split) is not Split.TRAIN or self.extra_train is None:
+            return primary
+        root, texts = self.extra_train
+        extra = CaptionedMotionDataset(
+            root, self.data, Split.TRAIN, texts, seed=self.seed, scaler=primary.scaler
+        )
+        return CombinedCaptionedDataset(primary, extra)
 
     def window_dataset(self, split: Split | str, window: int) -> MotionWindowDataset:
         return MotionWindowDataset(self.root, self.data, split, window, seed=self.seed)

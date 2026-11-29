@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from torch.utils.data import Dataset
+from torch.utils.data import ConcatDataset, Dataset
 
 from text2motion.dataset.contracts import MotionDataConfig
 from text2motion.dataset.training.batching import item_rng
@@ -39,6 +39,7 @@ class CaptionedMotionDataset(Dataset):
         texts_dir: Path | None = None,
         *,
         seed: int,
+        scaler: MotionScaler | None = None,
     ) -> None:
         split = Split(split)
         self._max_len = data.max_motion_len
@@ -47,7 +48,7 @@ class CaptionedMotionDataset(Dataset):
         self._epoch = RawValue("q", 0)
 
         root = Path(root)
-        self.scaler = MotionScaler.load(root, dim=DIM)
+        self.scaler = scaler if scaler is not None else MotionScaler.load(root, dim=DIM)
         self._index = ClipIndex(root, data, split, texts_dir)
         self.dropped_clip_ids = self._index.dropped_clip_ids
 
@@ -106,3 +107,30 @@ class CaptionedMotionDataset(Dataset):
             caption=annotation.caption,
             clip_id=clip_id,
         )
+
+
+############################################################
+#       CombinedCaptionedDataset
+############################################################
+class CombinedCaptionedDataset(ConcatDataset):
+    def __init__(self, primary: CaptionedMotionDataset, extra: CaptionedMotionDataset) -> None:
+        if primary.clip_weights is not None or extra.clip_weights is not None:
+            raise ValueError("clip weighting is not defined for two training sources")
+        super().__init__([primary, extra])
+        self.parts = (primary, extra)
+        self.scaler = primary.scaler
+
+    @property
+    def clip_weights(self) -> None:
+        return None
+
+    @property
+    def clip_ids(self) -> list[str]:
+        return [clip_id for part in self.parts for clip_id in part.clip_ids]
+
+    def captions(self) -> list[str]:
+        return sorted({caption for part in self.parts for caption in part.captions()})
+
+    def set_epoch(self, epoch: int) -> None:
+        for part in self.parts:
+            part.set_epoch(epoch)

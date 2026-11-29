@@ -23,8 +23,26 @@ from text2motion.motion.storage import FAILURE_DUMP_FILE
 
 logger = logging.getLogger(__name__)
 
+BABEL = "babel"
+
 
 def with_data_view(config: ApplicationConfig) -> ApplicationConfig:
+    return with_babel_view(with_hml3d_view(config))
+
+
+def with_babel_view(config: ApplicationConfig) -> ApplicationConfig:
+    master = config.paths.babel_master
+    if (master is not None) != (BABEL in config.data.sources):
+        raise ValueError("set paths.babel_master exactly when data.sources names babel")
+    if master is None:
+        return config
+    folder = ensure_rate_view(
+        Path(master), config.data.fps, config.data.view_method, config.paths.views_dir
+    )
+    return replace(config, paths=replace(config.paths, babel_dir=folder))
+
+
+def with_hml3d_view(config: ApplicationConfig) -> ApplicationConfig:
     master = config.paths.hml3d_master
     if master is None:
         return config
@@ -34,6 +52,13 @@ def with_data_view(config: ApplicationConfig) -> ApplicationConfig:
         Path(master), config.data.fps, config.data.view_method, config.paths.views_dir
     )
     return replace(config, paths=replace(config.paths, hml3d_out_dir=folder))
+
+
+def babel_train(config: ApplicationConfig) -> tuple[Path, Path] | None:
+    folder, master = config.paths.babel_dir, config.paths.babel_master
+    if folder is None or master is None:
+        return None
+    return Path(folder), Path(master) / "texts"
 
 
 ############################################################
@@ -59,6 +84,7 @@ class ApplicationContext:
             data=self.config.data,
             texts_dir=self.config.paths.texts_dir,
             seed=self.config.seed,
+            extra_train=babel_train(self.config),
         )
 
     def load_guo_evaluation_resources(
