@@ -95,8 +95,8 @@ class ProjectPathsConfig:
     hml3d_index_csv: Path | None = None
     hml3d_out_dir: Path | None = None
     hml3d_master: Path | None = None
-    babel_master: Path | None = None
-    babel_dir: Path | None = None
+    source_masters: dict[str, Path] = field(default_factory=dict)
+    source_dirs: dict[str, Path] = field(default_factory=dict)
     views_dir: Path = Path("data/views")
     texts_dir: Path | None = None
     our_vab_dir: Path = Path("data/models/glove/glove")

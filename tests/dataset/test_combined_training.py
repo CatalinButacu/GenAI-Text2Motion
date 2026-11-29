@@ -18,7 +18,7 @@ def two_sources(tmp_path):
         primary,
         MotionDataConfig(mirror_augment=False),
         seed=0,
-        extra_train=(extra, extra / "texts"),
+        extra_train=((extra, extra / "texts"),),
     )
     return module, primary, extra
 
@@ -57,5 +57,5 @@ def test_clip_weighting_with_two_sources_fails(tmp_path):
     )
     first._clip_weights = np.ones(len(first))
 
-    with pytest.raises(ValueError, match="two training sources"):
+    with pytest.raises(ValueError, match="several training sources"):
         CombinedCaptionedDataset(first, second)

@@ -11,7 +11,7 @@ from text2motion.motion.representation import (
 )
 
 GRAVITY_M_PER_S2 = 9.81
-SOURCE_NAMES = ("amass", "babel", "humanml3d")
+SOURCE_NAMES = ("amass", "babel", "humanml3d", "humman")
 SEED = 2026
 AMASS_LABEL_FPS = 120
 MOTIONX_FPS = 30

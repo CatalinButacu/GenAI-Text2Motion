@@ -23,23 +23,33 @@ from text2motion.motion.storage import FAILURE_DUMP_FILE
 
 logger = logging.getLogger(__name__)
 
-BABEL = "babel"
+PRIMARY_SOURCE = "humanml3d"
 
 
 def with_data_view(config: ApplicationConfig) -> ApplicationConfig:
-    return with_babel_view(with_hml3d_view(config))
+    return with_source_views(with_hml3d_view(config))
 
 
-def with_babel_view(config: ApplicationConfig) -> ApplicationConfig:
-    master = config.paths.babel_master
-    if (master is not None) != (BABEL in config.data.sources):
-        raise ValueError("set paths.babel_master exactly when data.sources names babel")
-    if master is None:
+def extra_sources(config: ApplicationConfig) -> tuple[str, ...]:
+    return tuple(name for name in config.data.sources if name != PRIMARY_SOURCE)
+
+
+def with_source_views(config: ApplicationConfig) -> ApplicationConfig:
+    if PRIMARY_SOURCE not in config.data.sources:
+        raise ValueError(f"data.sources must name {PRIMARY_SOURCE}: it holds val and test")
+    masters = config.paths.source_masters
+    missing = [name for name in extra_sources(config) if name not in masters]
+    if missing:
+        raise ValueError(f"data.sources names {missing}, but paths.source_masters has no folder")
+    if not extra_sources(config):
         return config
-    folder = ensure_rate_view(
-        Path(master), config.data.fps, config.data.view_method, config.paths.views_dir
-    )
-    return replace(config, paths=replace(config.paths, babel_dir=folder))
+    folders = {
+        name: ensure_rate_view(
+            Path(masters[name]), config.data.fps, config.data.view_method, config.paths.views_dir
+        )
+        for name in extra_sources(config)
+    }
+    return replace(config, paths=replace(config.paths, source_dirs=folders))
 
 
 def with_hml3d_view(config: ApplicationConfig) -> ApplicationConfig:
@@ -54,11 +64,12 @@ def with_hml3d_view(config: ApplicationConfig) -> ApplicationConfig:
     return replace(config, paths=replace(config.paths, hml3d_out_dir=folder))
 
 
-def babel_train(config: ApplicationConfig) -> tuple[Path, Path] | None:
-    folder, master = config.paths.babel_dir, config.paths.babel_master
-    if folder is None or master is None:
-        return None
-    return Path(folder), Path(master) / "texts"
+def extra_train(config: ApplicationConfig) -> tuple[tuple[Path, Path], ...]:
+    paths = config.paths
+    return tuple(
+        (Path(paths.source_dirs[name]), Path(paths.source_masters[name]) / "texts")
+        for name in extra_sources(config)
+    )
 
 
 ############################################################
@@ -84,7 +95,7 @@ class ApplicationContext:
             data=self.config.data,
             texts_dir=self.config.paths.texts_dir,
             seed=self.config.seed,
-            extra_train=babel_train(self.config),
+            extra_train=extra_train(self.config),
         )
 
     def load_guo_evaluation_resources(

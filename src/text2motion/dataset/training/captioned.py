@@ -113,11 +113,12 @@ class CaptionedMotionDataset(Dataset):
 #       CombinedCaptionedDataset
 ############################################################
 class CombinedCaptionedDataset(ConcatDataset):
-    def __init__(self, primary: CaptionedMotionDataset, extra: CaptionedMotionDataset) -> None:
-        if primary.clip_weights is not None or extra.clip_weights is not None:
-            raise ValueError("clip weighting is not defined for two training sources")
-        super().__init__([primary, extra])
-        self.parts = (primary, extra)
+    def __init__(self, primary: CaptionedMotionDataset, *extras: CaptionedMotionDataset) -> None:
+        parts = (primary, *extras)
+        if any(part.clip_weights is not None for part in parts):
+            raise ValueError("clip weighting is not defined for several training sources")
+        super().__init__(parts)
+        self.parts = parts
         self.scaler = primary.scaler
 
     @property

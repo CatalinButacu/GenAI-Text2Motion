@@ -45,25 +45,31 @@ def test_an_unknown_view_method_fails():
         MotionDataConfig(view_method="nearest")
 
 
-def babel_config(master: Path | None, sources: tuple[str, ...]) -> ApplicationConfig:
+def source_config(masters: dict[str, Path], sources: tuple[str, ...]) -> ApplicationConfig:
     data = MotionDataConfig(sources=sources)
-    paths = ProjectPathsConfig(babel_master=master, views_dir=Path("views"))
+    paths = ProjectPathsConfig(source_masters=masters, views_dir=Path("views"))
     return replace(ApplicationConfig(), data=data, paths=paths)
 
 
-def test_babel_needs_both_the_source_name_and_the_master_folder(tmp_path):
-    with pytest.raises(ValueError, match="babel_master exactly"):
-        with_data_view(babel_config(None, ("humanml3d", "babel")))
-    with pytest.raises(ValueError, match="babel_master exactly"):
-        with_data_view(babel_config(tmp_path / "BABEL_120fps", ("humanml3d",)))
+def test_an_extra_source_needs_its_master_folder_and_humanml3d_stays_first(tmp_path):
+    with pytest.raises(ValueError, match="no folder"):
+        with_data_view(source_config({}, ("humanml3d", "babel")))
+    with pytest.raises(ValueError, match="must name humanml3d"):
+        with_data_view(source_config({"babel": tmp_path}, ("babel",)))
 
 
-def test_a_babel_master_gives_its_view_at_the_data_frame_rate(tmp_path, monkeypatch):
+def test_each_extra_source_gets_its_view_at_the_data_frame_rate(tmp_path, monkeypatch):
     monkeypatch.setattr(
         "text2motion.app.runtime.context.ensure_rate_view",
         lambda master, fps, method, views: views / f"{master.name}_{fps}",
     )
+    masters = {"babel": tmp_path / "BABEL_120fps", "humman": tmp_path / "HuMMan_120fps"}
 
-    resolved = with_data_view(babel_config(tmp_path / "BABEL_120fps", ("humanml3d", "babel")))
+    resolved = with_data_view(source_config(masters, ("humanml3d", "babel", "humman")))
+    unused = with_data_view(source_config(masters, ("humanml3d",)))
 
-    assert resolved.paths.babel_dir == Path("views") / "BABEL_120fps_20"
+    assert resolved.paths.source_dirs == {
+        "babel": Path("views") / "BABEL_120fps_20",
+        "humman": Path("views") / "HuMMan_120fps_20",
+    }
+    assert unused.paths.source_dirs == {}

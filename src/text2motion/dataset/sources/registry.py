@@ -8,12 +8,14 @@ from text2motion.dataset.sources.amass.source import AmassSource
 from text2motion.dataset.sources.babel.source import BabelSource
 from text2motion.dataset.sources.base import RecordingSource
 from text2motion.dataset.sources.humanml3d.source import HumanML3DSource
+from text2motion.dataset.sources.humman.source import HummanSource
 
 SOURCES: Mapping[str, type[RecordingSource]] = MappingProxyType(
     {
         AmassSource.name: AmassSource,
         BabelSource.name: BabelSource,
         HumanML3DSource.name: HumanML3DSource,
+        HummanSource.name: HummanSource,
     }
 )
 

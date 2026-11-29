@@ -23,6 +23,9 @@ paths:
   hml3d_master: data/HumanML3D_120fps
   hml3d_index_csv: data/HumanML3D_official/index.csv
   texts_dir: data/HumanML3D_120fps/texts
+  source_masters:
+    babel: data/BABEL_120fps
+    humman: data/HuMMan_120fps
 
 avatar:
   model_type: smplx

@@ -1,4 +1,2 @@
 data:
   sources: [humanml3d, babel]
-paths:
-  babel_master: data/BABEL_120fps

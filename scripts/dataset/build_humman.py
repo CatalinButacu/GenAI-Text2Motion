@@ -17,13 +17,13 @@ from text2motion.dataset.sources.humman.motions import (
     humman_motions,
     master_clip,
 )
+from text2motion.dataset.sources.humman.source import CLIP_PREFIX
 from text2motion.dataset.splits.train_access import ALLOWED_TRAIN_FILE
 from text2motion.motion.representation import swap_left_right
 from text2motion.motion.storage import sha256_file
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 FPS = 120
-CLIP_PREFIX = "H"
 REFERENCE_CLIP = "000021.npy"
 PROVENANCE_FIELDS = ("name", "humman_motion", "frames_30fps", "frames", "interpolated_from_fps")
 
