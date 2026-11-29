@@ -21,7 +21,7 @@ LEVEL ?= INFO
 
 .DEFAULT_GOAL := help
 .PHONY: help install kernel-restore kernel-build test lint fix types check clean gpu \
-        data60 prep corpus tok gate pre train twins ext100 dyn rvq resume \
+        data60 data-check prep corpus tok gate pre train twins ext100 dyn rvq resume \
         val eval eval-dyn bench serve studio health \
         pdf figs runs runs-apply lic graph last
 
@@ -34,6 +34,7 @@ help:
 	@echo "          check      lint and tests (the green gate)"
 	@echo "          test lint fix types clean gpu"
 	@echo "DATA      data60     the 60 fps HumanML3D-263 data set that configs/base.yaml reads"
+	@echo "          data-check check the master, the held-out clips and the 20 fps view; fails on any problem"
 	@echo "          prep       AMASS and HumanML3D to 263 features (old 20 fps path)"
 	@echo "          corpus     build the unlabeled AMASS pretraining corpus"
 	@echo "          tok        encode the corpus into tokens"
@@ -89,6 +90,11 @@ gpu:
 
 data60:
 	$(PY) scripts/dataset/build_hml3d.py all --fps 60
+
+data-check:
+	$(PY) scripts/dataset/check_data.py --folder data/HumanML3D_60fps --fps 60
+	$(PY) scripts/dataset/check_data.py --folder data/HumanML3D_60fps_heldout --fps 60
+	$(PY) scripts/dataset/check_data.py --folder data/views/HumanML3D_60fps_to_20fps_stride --fps 20 --master data/HumanML3D_60fps
 
 prep:
 	$(CLI) --log_level $(LEVEL) prepare --config configs/default.yaml --stage all
