@@ -259,8 +259,34 @@ Reading:
 - The 60 fps arms reproduce part of the capture jitter, so their velocity, acceleration and contact
   errors against the true 60 fps clips are higher than arm A's smooth upsampled output.
 
-Open: a 20 fps arm at 10 or 20 tokens per second to separate bitrate from frame rate; the protocol split
-freeze (A31-T3) before any of this becomes citable.
+Open: the protocol split freeze (A31-T3) before any of this becomes citable.
+
+### Arm D: 20 fps at 10 tokens per second (2026-11-29, exploratory)
+
+Same recipe as arms A to C, with `data/view20` and `tokenizer/causal_heading_d2` (2 frames per token).
+It ran while a CPU data build was running, so its 30 min are not comparable to arm A's 24 min.
+
+| | A: 20 fps, 5 tok/s | C: 60 fps, 15 tok/s | D: 20 fps, 10 tok/s |
+|---|---|---|---|
+| official val at 20 fps: recon-FID | 0.148 | 0.083 | 0.0495 |
+| official val at 20 fps: MPJPE | 92.9 mm | 79.6 mm | 72.1 mm |
+| true 60 fps val (651 clips): joint error | 91.8 mm [85.1, 99.4] | 75.7 mm [70.6, 81.0] | 72.7 mm [66.6, 79.5] |
+| velocity error RMS | 0.224 m/s | 0.261 m/s | 0.163 m/s [0.154, 0.172] |
+| relative acceleration error | 1.15 | 2.56 | 0.91 [0.89, 0.94] |
+| foot-contact disagreement | 2.8% | 3.5% | 1.7% [1.6, 1.9] |
+
+Paired differences over the same 651 clips (bootstrap, 5000 resamples):
+
+- D - C: joint error -2.9 mm [-7.3, +2.3] (no difference), velocity -0.098 m/s [-0.102, -0.093],
+  acceleration -1.65 [-1.74, -1.57], foot contacts -1.8 points [-2.0, -1.6].
+- D - A: joint error -19.1 mm [-23.1, -15.2], velocity -0.060 m/s, acceleration -0.23, foot contacts
+  -1.1 points; every interval excludes zero.
+
+Reading: arm C's gain over arm A came from the token rate, not from the 60 fps input. At 20 fps and
+10 tokens per second the tokenizer reaches C's joint positions with two thirds of C's tokens, and it is
+better on velocity, acceleration and foot contacts. The 60 fps input adds capture jitter that the
+tokenizer reproduces. For the tokenizer, 20 fps input with 2 frames per token is the best arm measured.
+Scores: `runs/outputs/a31_train/native_D.json`.
 
 ## Next
 

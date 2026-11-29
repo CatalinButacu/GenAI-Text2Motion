@@ -2,6 +2,11 @@
 
 Master record for the final paper: docs/paper/FINAL_PAPER.md. Use it for every result, contribution and open decision. This file is a diary only.
 
+## Update (2026-11-29, A31 arm D: frame rate against token rate)
+
+- Arm D (20 fps, 2 frames per token, 10 tokens per second), exploratory, validation only: official val recon-FID 0.0495 and MPJPE 72.1 mm; true 60 fps val joint error 72.7 mm, velocity 0.163 m/s, acceleration 0.91, foot contacts 1.7%.
+- Against arm C (60 fps, 15 tokens per second): equal joint error (-2.9 mm [-7.3, +2.3]) and better velocity, acceleration and foot contacts (all intervals exclude zero). Arm C's gain came from the token rate, not the frame rate. docs/research/frame_rate_study.md.
+
 ## Update (2026-11-29, data: one 120 fps master)
 
 - `configs/base.yaml` reads the 120 fps master (`paths.hml3d_master: data/HumanML3D_120fps`); the bootstrap picks the view at `data.fps` (`frame_stride`: 2 for 60 fps, 6 for 20) and builds it on first use.
