@@ -30,6 +30,11 @@ def parse_arguments() -> argparse.Namespace:
         description="Cut the val and test clips at a true 60 fps from the clocked AMASS poses."
     )
     parser.add_argument("--fps", type=int, default=60)
+    parser.add_argument(
+        "--no-stats",
+        action="store_true",
+        help="do not copy the master Mean and Std (a joints-only master has none)",
+    )
     parser.add_argument("--master", type=pathlib.Path, default=REPO / "data" / "HumanML3D_60fps")
     parser.add_argument(
         "--out", type=pathlib.Path, default=REPO / "data" / "HumanML3D_60fps_heldout"
@@ -101,7 +106,7 @@ def main() -> None:
     )
     clips = sorted(path.name for path in layout.joints.glob("*.npy"))
     frames, failed = write_encoded_clips(clips, layout, params, JOINTS)
-    for name in (MEAN_FILE, STD_FILE):
+    for name in () if arguments.no_stats else (MEAN_FILE, STD_FILE):
         shutil.copyfile(arguments.master / name, arguments.out / name)
     recipe = {
         "fps": arguments.fps,
