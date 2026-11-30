@@ -122,12 +122,13 @@ def register_command_enums() -> None:
     from text2motion.evaluation.contracts import GenerationLengthPolicy
     from text2motion.generation.contracts import Backbone, BackboneChoice
     from text2motion.motion.contracts import PreparationStage, Split
-    from text2motion.tokenization.contracts import TokenizerKind
+    from text2motion.tokenization.contracts import LearningRateSchedule, TokenizerKind
 
     for command_enum in (
         Backbone,
         BackboneChoice,
         GenerationLengthPolicy,
+        LearningRateSchedule,
         PreparationStage,
         Split,
         TokenizerKind,

@@ -1,5 +1,7 @@
+from enum import Enum
 from pathlib import Path
 from types import MappingProxyType
+from typing import get_args
 
 import pytest
 import torch
@@ -115,12 +117,12 @@ def test_a_flag_without_a_value_is_true():
     assert with_flags.model_dump()["fresh_selection"] is True
 
 
-def test_every_command_parses_its_defaults_or_asks_for_required_flags():
-    required = {
-        "run": ["--workflow", "data", "--root", "r"],
-        "tokenize": ["--config", "c.yaml"],
-        "train-tokenizer": ["--config", "c.yaml", "--tokenizer", "fsq"],
-        "sanity-overfit": [
+REQUIRED_FLAGS = MappingProxyType(
+    {
+        "run": ("--workflow", "data", "--root", "r"),
+        "tokenize": ("--config", "c.yaml"),
+        "train-tokenizer": ("--config", "c.yaml", "--tokenizer", "fsq"),
+        "sanity-overfit": (
             "--config",
             "c.yaml",
             "--backbone",
@@ -129,19 +131,41 @@ def test_every_command_parses_its_defaults_or_asks_for_required_flags():
             "t.pt",
             "--overfit_gate",
             "g.json",
-        ],
-        "train-generator": [
+        ),
+        "train-generator": (
             "--config",
             "c.yaml",
             "--backbone",
             "mamba",
             "--overfit_gate",
             "g.json",
-        ],
-        "pretrain": ["--config", "c.yaml", "--backbone", "transformer"],
+        ),
+        "pretrain": ("--config", "c.yaml", "--backbone", "transformer"),
     }
+)
+
+
+def test_every_command_parses_its_defaults_or_asks_for_required_flags():
     for command in COMMANDS:
-        assert parse_request(command, required.get(command, [])) is not None
+        assert parse_request(command, list(REQUIRED_FLAGS.get(command, ()))) is not None
+
+
+def enum_fields(command: str) -> list[tuple[str, type[Enum]]]:
+    fields = []
+    for name, field in COMMANDS[command].request_model.model_fields.items():
+        for candidate in (field.annotation, *get_args(field.annotation)):
+            if isinstance(candidate, type) and issubclass(candidate, Enum):
+                fields.append((name, candidate))
+    return fields
+
+
+@pytest.mark.parametrize("command", list(COMMANDS))
+def test_every_enum_flag_reads_each_lower_case_value(command):
+    required = list(REQUIRED_FLAGS.get(command, ()))
+    for name, enum_class in enum_fields(command):
+        for member in enum_class:
+            parsed = parse_request(command, [*required, f"--{name}", str(member.value)])
+            assert parsed.model_dump()[name] is member, f"{command} --{name} {member.value}"
 
 
 def fail(app, request):
