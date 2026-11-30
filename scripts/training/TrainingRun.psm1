@@ -229,4 +229,4 @@ function Invoke-TokenizerSweep {
     return Write-DoneMarker -Path $DoneMarker -ExitCodes $codes
 }
 
-Export-ModuleMember -Function Enter-RepoRoot, Get-ResumeFlag, Test-RunComplete, Invoke-TrainingStep, Write-DoneMarker, Invoke-TokenizerSweep
+Export-ModuleMember -Function Enter-RepoRoot, Get-ResumeFlag, Test-RunComplete, Invoke-TrainingStep, Write-DoneMarker, Invoke-TokenizerSweep, Assert-NoTokenizerTraining
