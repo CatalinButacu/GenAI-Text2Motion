@@ -34,6 +34,11 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument(
         "--no-stats", action="store_true", help="a held-out folder without Mean and Std"
     )
+    parser.add_argument(
+        "--no-captions",
+        action="store_true",
+        help="a motion-only folder (tokenizer and pretraining)",
+    )
     return parser.parse_args()
 
 
@@ -48,7 +53,7 @@ def rate_problems(
 
 
 def coverage_problems(
-    folder: pathlib.Path, texts: pathlib.Path, data_dir: str = FEATURES_DIR
+    folder: pathlib.Path, texts: pathlib.Path | None, data_dir: str = FEATURES_DIR
 ) -> list[str]:
     problems = []
     present = {split: name for split, name in SPLIT_FILES.items() if (folder / name).is_file()}
@@ -57,7 +62,9 @@ def coverage_problems(
     for split, file_name in present.items():
         names = (folder / file_name).read_text(encoding="utf-8").split()
         missing = [n for n in names if not (folder / data_dir / f"{n}.npy").is_file()]
-        uncaptioned = [n for n in names if not (texts / f"{n}.txt").is_file()]
+        uncaptioned = (
+            [] if texts is None else [n for n in names if not (texts / f"{n}.txt").is_file()]
+        )
         if missing:
             problems.append(
                 f"{split.value}: {len(missing)} clips have no {'joints' if data_dir == JOINTS_DIR else 'features'}: {missing[:3]}"
@@ -118,7 +125,7 @@ def view_problems(folder: pathlib.Path, master: pathlib.Path, fps: int) -> list[
 
 def folder_problems(
     folder: pathlib.Path,
-    texts: pathlib.Path,
+    texts: pathlib.Path | None,
     fps: int,
     joints_only: bool = False,
     no_stats: bool = False,
@@ -136,7 +143,11 @@ def folder_problems(
 def main() -> None:
     arguments = parse_arguments()
     problems = folder_problems(
-        arguments.folder, arguments.texts, arguments.fps, arguments.joints_only, arguments.no_stats
+        arguments.folder,
+        None if arguments.no_captions else arguments.texts,
+        arguments.fps,
+        arguments.joints_only,
+        arguments.no_stats,
     )
     if arguments.master is not None:
         problems += view_problems(arguments.folder, arguments.master, arguments.fps)

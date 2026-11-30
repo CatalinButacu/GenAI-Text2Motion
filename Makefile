@@ -99,6 +99,12 @@ data-check:
 	$(PY) scripts/dataset/check_data.py --folder data/HumanML3D_60fps_heldout --fps 60
 	$(PY) scripts/dataset/check_data.py --folder data/HumanML3D_120fps_heldout --fps 120 --no-stats
 	$(PY) scripts/dataset/check_data.py --folder data/views/HumanML3D_120fps_to_20fps_stride --fps 20 --master data/HumanML3D_120fps
+	$(PY) scripts/dataset/check_data.py --folder data/BABEL_120fps --fps 120 --joints-only --texts data/BABEL_120fps/texts
+	$(PY) scripts/dataset/check_data.py --folder data/views/BABEL_120fps_to_60fps_stride --fps 60 --master data/BABEL_120fps --texts data/BABEL_120fps/texts
+	$(PY) scripts/dataset/check_data.py --folder data/HuMMan_120fps --fps 120 --joints-only --texts data/HuMMan_120fps/texts
+	$(PY) scripts/dataset/check_data.py --folder data/views/HuMMan_120fps_to_60fps_stride --fps 60 --master data/HuMMan_120fps --texts data/HuMMan_120fps/texts
+	$(PY) scripts/dataset/check_data.py --folder data/MotionOnly_120fps --fps 120 --joints-only --no-captions
+	$(PY) scripts/dataset/check_data.py --folder data/views/MotionOnly_120fps_to_60fps_stride --fps 60 --master data/MotionOnly_120fps --no-captions
 
 prep:
 	$(CLI) --log_level $(LEVEL) prepare --config configs/default.yaml --stage all
