@@ -14,7 +14,7 @@ from text2motion.dataset.sources.base import INDEX_MANIFEST
 from text2motion.dataset.sources.humanml3d.build import (
     encode_joint_clips_to_hml3d263,
     fit_hml3d_statistics,
-    open_layout,
+    prepared_layout,
 )
 from text2motion.dataset.splits.train_access import ALLOWED_TRAIN_FILE
 from text2motion.motion.contracts import PreparationRequest
@@ -91,7 +91,7 @@ def write_view_joints(master: Path, out: Path, fps: int, method: str) -> int:
 def build_rate_view(master: Path, fps: int, method: str, out: Path) -> None:
     count = write_view_joints(master, out, fps, method)
     request = PreparationRequest(out_dir=out, fps=fps)
-    encode_joint_clips_to_hml3d263(request, open_layout(request))
+    encode_joint_clips_to_hml3d263(request, prepared_layout(request))
     fit_hml3d_statistics(request)
     logger.info(f"{out}: {count} clips at {fps} fps ({method})")
 

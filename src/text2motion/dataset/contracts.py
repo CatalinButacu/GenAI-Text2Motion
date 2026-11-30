@@ -182,11 +182,8 @@ class MotionDataConfig:
     def __post_init__(self) -> None:
         if self.view_method not in VIEW_METHODS:
             raise ValueError(f"data.view_method {self.view_method!r} is not one of {VIEW_METHODS}")
-        if self.fps <= 0 or self.fps % FPS:
-            raise ValueError(
-                f"data fps must be a positive multiple of {FPS}, the Guo evaluator rate, so that "
-                f"scoring can keep every n-th frame; got {self.fps}"
-            )
+        if self.fps <= 0:
+            raise ValueError(f"data fps must be positive, got {self.fps}")
         if not 0 < self.min_motion_len <= self.max_motion_len:
             raise ValueError(
                 f"motion lengths need 0 < min_motion_len <= max_motion_len, got "

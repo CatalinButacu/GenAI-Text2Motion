@@ -126,6 +126,10 @@ def fill_from_official(
 
 def open_layout(request: PreparationRequest) -> Hml3dPreparationLayout:
     check_hml3d_fps(request.fps)
+    return prepared_layout(request)
+
+
+def prepared_layout(request: PreparationRequest) -> Hml3dPreparationLayout:
     layout = Hml3dPreparationLayout(Path(request.out_dir))
     layout.mkdirs()
     return layout

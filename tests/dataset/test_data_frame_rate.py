@@ -24,9 +24,13 @@ def test_a_caption_segment_in_seconds_maps_to_frames_at_the_data_rate():
     assert annotation_frame_range(annotation, 600, 60) == (60, 150)
 
 
-def test_the_data_frame_rate_must_be_a_multiple_of_the_evaluator_rate():
-    with pytest.raises(ValueError, match="multiple of 20"):
-        MotionDataConfig(fps=25)
+def test_the_data_frame_rate_must_be_positive():
+    with pytest.raises(ValueError, match="positive"):
+        MotionDataConfig(fps=0)
+
+
+def test_a_frame_rate_between_evaluator_multiples_is_allowed():
+    assert MotionDataConfig(fps=30, max_motion_len=294, min_motion_len=60).fps == 30
 
 
 def test_the_default_frame_rate_is_the_humanml3d_rate():

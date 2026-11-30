@@ -3,6 +3,7 @@ import json
 import numpy as np
 import pytest
 
+from text2motion.dataset.sources.humanml3d.build import open_layout, prepared_layout
 from text2motion.dataset.views import (
     VIEW_MANIFEST,
     ensure_rate_view,
@@ -11,6 +12,7 @@ from text2motion.dataset.views import (
     view_folder,
     view_joints,
 )
+from text2motion.motion.contracts import PreparationRequest
 
 MASTER_FPS = 120
 
@@ -81,3 +83,11 @@ def test_a_master_with_features_at_the_requested_rate_is_used_directly(tmp_path)
         (master / name).write_text(json.dumps({"recipe": {"fps": 60}}), encoding="utf-8")
 
     assert ensure_rate_view(master, 60, "stride", tmp_path / "views") == master
+
+
+def test_a_view_at_30_fps_opens_its_folder_without_the_index_rate_check(tmp_path):
+    request = PreparationRequest(out_dir=tmp_path / "view30", fps=30)
+
+    with pytest.raises(ValueError, match="index frames"):
+        open_layout(request)
+    assert prepared_layout(request).joints.is_dir()
