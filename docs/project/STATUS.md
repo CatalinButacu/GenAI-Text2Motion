@@ -2,6 +2,12 @@
 
 Master record for the final paper: docs/paper/FINAL_PAPER.md. Use it for every result, contribution and open decision. This file is a diary only.
 
+## Update (2026-11-30, data: BABEL, HuMMan-MoGen, GRAB, AMASS outside HumanML3D)
+
+- Text sources for train only (official HumanML3D splits 80/5/15 unchanged): BABEL 18,639 clips (segments and action pairs; HumanML3D val/test recordings excluded by recording key) and HuMMan-MoGen 2,313 clips. Parts data/babel, data/humman, data/text_all; with all three, train has 61,446 clips with mirrors.
+- Motion only (tokenizer, pretraining): data/MotionOnly_120fps, 6,144 clips, 23.6 h; 12.0 h on file clock labels only.
+- All 11 folders pass make data-check. AMASS archives deleted after use (owner); KIT-ML on hold (no licence, no AMASS link).
+
 ## Update (2026-11-29, A31 arm D: frame rate against token rate)
 
 - Arm D (20 fps, 2 frames per token, 10 tokens per second), exploratory, validation only: official val recon-FID 0.0495 and MPJPE 72.1 mm; true 60 fps val joint error 72.7 mm, velocity 0.163 m/s, acceleration 0.91, foot contacts 1.7%.
