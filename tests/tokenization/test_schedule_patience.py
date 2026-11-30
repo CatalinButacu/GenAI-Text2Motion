@@ -5,6 +5,7 @@ from typing import cast
 import pytest
 import torch
 
+from text2motion.motion.contracts import RunOutputs
 from text2motion.tokenization.contracts import (
     LearningRateSchedule,
     TokenizerConfig,
@@ -41,6 +42,22 @@ class StubTrainer:
 
     def resume_state(self, epoch, best_fid, run_dir):
         return {"epoch": epoch, "best_fid": best_fid, "best_epoch": self.best_epoch}
+
+
+def test_each_epoch_writes_the_heartbeat_that_the_run_guard_watches(tmp_path):
+    loader = SimpleNamespace(dataset=SimpleNamespace(set_epoch=lambda epoch: None))
+    metrics = {"clips": 1, "mpjpe_mm": 1.0, "feature_l2": 1.0, "recon_fid": 1.0}
+    train_tokenizer(
+        cast(TokenizerTrainer, StubTrainer()),
+        loader,
+        TokenizerSchedule(epochs=3, eval_every=3),
+        "cpu",
+        lambda split: metrics,
+        tmp_path / "tokenizer.pt",
+        tmp_path / "tokenizer_last.pt",
+        RunOutputs(run_dir=tmp_path),
+    )
+    assert (tmp_path / "heartbeat").read_text(encoding="utf-8") == "3"
 
 
 def run(tmp_path, trainer: StubTrainer, schedule: TokenizerSchedule, fids: list[float]) -> float:

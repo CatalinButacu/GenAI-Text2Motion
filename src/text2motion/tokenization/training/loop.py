@@ -78,6 +78,8 @@ def failure_dump(trainer: TokenizerTrainer, outputs: RunOutputs, epoch: int, bes
 
 
 def report_epoch(outputs: RunOutputs, epoch: int, means: dict[str, float]) -> None:
+    if outputs.run_dir is not None:
+        (Path(outputs.run_dir) / "heartbeat").write_text(str(epoch + 1), encoding="utf-8")
     outputs.on_metrics({"epoch": epoch + 1, **means})
     logger.info(
         f"epoch {epoch + 1:3d}  [common] recon {means['recon']:.4f} total {means['total']:.4f}  "
