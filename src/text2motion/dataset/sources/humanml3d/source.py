@@ -7,7 +7,6 @@ import numpy as np
 from tqdm import tqdm
 
 from text2motion.dataset.core.encoding import feature_joints
-from text2motion.dataset.core.rate import cubic_resample
 from text2motion.dataset.sources.base import (
     HML3D_FPS,
     INDEX_MANIFEST,
@@ -15,6 +14,7 @@ from text2motion.dataset.sources.base import (
     RecordingSource,
 )
 from text2motion.dataset.splits.plan import SplitPlan
+from text2motion.motion.recovery import cubic_resample
 
 MIN_OFFICIAL_FRAMES = 2
 

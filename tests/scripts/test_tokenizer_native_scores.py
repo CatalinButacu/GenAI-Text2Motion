@@ -5,6 +5,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from text2motion.motion.recovery import recover_skeleton
+from text2motion.motion.representation import encode_joints, feature_params, target_offsets
+
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "research" / "tokenizer_native_scores.py"
 
 
@@ -41,3 +44,24 @@ def test_frames_are_cut_to_whole_tokens(monkeypatch):
 
     assert module.whole_tokens(np.zeros((50, 263)), 12).shape[0] == 48
     assert module.whole_tokens(np.zeros((50, 263)), 4).shape[0] == 48
+
+
+def test_a_60_fps_heldout_keeps_the_old_reference(monkeypatch, synthetic_joints):
+    module = scores(monkeypatch)
+    params = feature_params(target_offsets(synthetic_joints), 60)
+    features = encode_joints(synthetic_joints, params)[0]
+
+    reference = module.reference_joints(features, 60)
+
+    np.testing.assert_array_equal(reference, recover_skeleton(features))
+
+
+def test_a_120_fps_heldout_gives_a_60_fps_reference(monkeypatch, synthetic_joints):
+    module = scores(monkeypatch)
+    params = feature_params(target_offsets(synthetic_joints), 120)
+    features = encode_joints(synthetic_joints, params)[0]
+
+    reference = module.reference_joints(features, 120)
+
+    kept_joints = len(range(0, features.shape[0], 2))
+    assert reference.shape[0] == kept_joints - 1

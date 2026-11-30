@@ -10,8 +10,8 @@ from typing import Any
 import numpy as np
 import torch
 
-from text2motion.dataset.core.rate import cubic_resample
 from text2motion.dataset.core.windows import cut_mirrored_window
+from text2motion.motion.recovery import cubic_resample
 from text2motion.motion.representation import JOINTS
 
 HUMMAN_FPS = 30

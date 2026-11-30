@@ -9,7 +9,7 @@ import numpy as np
 
 from text2motion.dataset.contracts import FEATURES_MANIFEST, VIEW_METHODS
 from text2motion.dataset.core.operations import sha256_file
-from text2motion.dataset.core.rate import cubic_resample, lowpass
+from text2motion.dataset.core.rate import lowpass
 from text2motion.dataset.sources.base import INDEX_MANIFEST
 from text2motion.dataset.sources.humanml3d.build import (
     encode_joint_clips_to_hml3d263,
@@ -18,6 +18,7 @@ from text2motion.dataset.sources.humanml3d.build import (
 )
 from text2motion.dataset.splits.train_access import ALLOWED_TRAIN_FILE
 from text2motion.motion.contracts import PreparationRequest
+from text2motion.motion.recovery import cubic_resample
 from text2motion.motion.representation import FACING_SMOOTHING_SECONDS
 from text2motion.motion.storage import SPLIT_FILES
 

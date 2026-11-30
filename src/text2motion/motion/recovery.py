@@ -1,7 +1,10 @@
+from __future__ import annotations
+
 import math
 
 import numpy as np
 import torch
+from scipy.interpolate import CubicSpline
 
 from text2motion.motion.geometry import qinv, qrot, quaternion_to_cont6d
 from text2motion.motion.kinematics import Skeleton
@@ -11,6 +14,8 @@ from text2motion.motion.representation import (
     feature_params,
     target_offsets,
 )
+
+WHOLE_FRAME_TOLERANCE = 1e-6
 
 
 def check_feature_width(data: torch.Tensor, joint_count: int) -> None:
@@ -93,12 +98,14 @@ def recover_skeleton(feat263: np.ndarray | torch.Tensor) -> np.ndarray:
 def resample_features(features: np.ndarray, source_fps: int, target_fps: int) -> np.ndarray:
     if source_fps == target_fps:
         return features
-    if source_fps % target_fps:
-        raise ValueError(
-            f"{source_fps} fps is not a whole multiple of {target_fps} fps; keeping every n-th "
-            "frame needs a whole stride"
-        )
-    kept = recover_skeleton(features)[:: source_fps // target_fps]
+
+    joints = recover_skeleton(features)
+    whole_stride = source_fps % target_fps == 0
+    kept = (
+        joints[:: source_fps // target_fps]
+        if whole_stride
+        else cubic_resample(joints, source_fps, target_fps)
+    )
     params = feature_params(target_offsets(kept), target_fps)
     return encode_joints(kept, params)[0]
 
@@ -147,3 +154,19 @@ class StreamingSkeletonRecovery:
         )
         self.yaw = yaw_next
         return placed.cpu().numpy()
+
+
+def cubic_resample(joints: np.ndarray, source_fps: float, target_fps: float) -> np.ndarray:
+    def target_frame_count(source_frames: int, source_fps: float, target_fps: float) -> int:
+        span = (source_frames - 1) / source_fps * target_fps
+        nearest = round(span)
+        whole = abs(span - nearest) < WHOLE_FRAME_TOLERANCE
+        return (nearest if whole else int(np.floor(span))) + 1
+
+    if joints.shape[0] < 2:
+        raise ValueError(f"a cubic spline needs 2 or more frames, got {joints.shape[0]}")
+    times = np.arange(joints.shape[0]) / source_fps
+    count = target_frame_count(joints.shape[0], source_fps, target_fps)
+    targets = np.minimum(np.arange(count) / target_fps, times[-1])
+    curve = CubicSpline(times, joints.astype(np.float64), axis=0)
+    return curve(targets).astype(np.float32)

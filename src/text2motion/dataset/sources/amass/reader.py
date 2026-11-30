@@ -7,10 +7,10 @@ from pathlib import Path
 import numpy as np
 
 from text2motion.dataset.contracts import AMASS_LABEL_FPS
-from text2motion.dataset.core.rate import cubic_resample
 from text2motion.dataset.sources.amass.extractor import AmassPoseExtractor
 from text2motion.dataset.sources.amass.names import _FOLDER_NAMES, DATASET_ALIASES
 from text2motion.dataset.sources.amass.trim import head_trim_frames
+from text2motion.motion.recovery import cubic_resample
 from text2motion.motion.representation import JOINTS
 
 EXCLUDED_AMASS_FOLDERS = frozenset({"MOYO"})

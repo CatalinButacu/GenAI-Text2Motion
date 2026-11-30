@@ -1,9 +1,8 @@
 import numpy as np
-import pytest
 from scipy.interpolate import CubicSpline
 
 from text2motion.motion import representation
-from text2motion.motion.recovery import resample_features
+from text2motion.motion.recovery import recover_skeleton, resample_features
 
 ROOT_HEIGHT = 3
 
@@ -33,9 +32,17 @@ def test_the_same_rate_returns_the_features_unchanged(synthetic_joints):
     assert resample_features(features, 20, 20) is features
 
 
-def test_a_rate_that_is_not_a_whole_multiple_fails(synthetic_joints):
-    with pytest.raises(ValueError, match="whole multiple"):
-        resample_features(encoded_at(synthetic_joints, 20), 50, 20)
+def test_30_fps_features_resampled_to_20_fps_follow_the_motion(synthetic_joints):
+    dense = upsampled(synthetic_joints, 3)[::2]
+
+    resampled = recover_skeleton(resample_features(encoded_at(dense, 30), 30, 20))
+    direct = recover_skeleton(encoded_at(synthetic_joints, 20))
+
+    frames = min(len(resampled), len(direct))
+    assert frames >= len(direct) - 2
+    error = np.abs(resampled[:frames] - direct[:frames])
+    assert float(error.mean()) < 0.005
+    assert float(error.max()) < 0.02
 
 
 def test_60_fps_features_resampled_to_20_fps_match_a_direct_20_fps_encoding(synthetic_joints):

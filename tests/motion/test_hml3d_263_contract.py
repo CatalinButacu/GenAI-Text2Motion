@@ -73,7 +73,7 @@ def constant_speed_joints(frames: int, speed: float) -> np.ndarray:
 
 
 def test_root_velocity_per_frame_is_one_third_at_60_fps():
-    from text2motion.dataset.core.rate import cubic_resample
+    from text2motion.motion.recovery import cubic_resample
 
     source = constant_speed_joints(41, speed=1.0)
     upsampled = cubic_resample(source, 20, 60)

@@ -6,8 +6,8 @@ import pathlib
 
 import numpy as np
 
-from text2motion.dataset.core.rate import cubic_resample
 from text2motion.motion.encoding import detect_foot_contacts
+from text2motion.motion.recovery import cubic_resample
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 HML3D_FPS = 20

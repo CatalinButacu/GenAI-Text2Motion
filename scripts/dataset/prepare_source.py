@@ -18,9 +18,10 @@ from text2motion.dataset.contracts import (
 )
 from text2motion.dataset.core.encoding import clip_features, encoder_params
 from text2motion.dataset.core.quality import upright_share
-from text2motion.dataset.core.rate import cubic_resample, downsample, lowpass
+from text2motion.dataset.core.rate import downsample, lowpass
 from text2motion.dataset.sources.amass.reader import AmassReader, amass_files_outside_hml3d
 from text2motion.dataset.sources.motionx import motionx_body_clips, motionx_captions
+from text2motion.motion.recovery import cubic_resample
 from text2motion.motion.representation import FeatureParams
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
