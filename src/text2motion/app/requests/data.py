@@ -10,7 +10,7 @@ from text2motion.app.requests.base import (
 )
 from text2motion.dataset.contracts import MotionDataConfig
 from text2motion.motion.contracts import CorpusLayout, PreparationStage, Split
-from text2motion.tokenization.contracts import TokenizerKind
+from text2motion.tokenization.contracts import LearningRateSchedule, TokenizerKind
 
 
 ############################################################
@@ -130,6 +130,16 @@ class TrainTokenizerRequest(CommandRequest):
         default=None,
         gt=0,
         description="stop after this many optimizer steps, for equal-step comparisons; not with --resume",
+    )
+    lr_schedule: LearningRateSchedule = Field(
+        default=LearningRateSchedule.CONSTANT,
+        description="constant keeps train.lr; cosine lowers it from train.lr to 0 over --epochs",
+    )
+    patience_epochs: int | None = Field(
+        default=None,
+        gt=0,
+        description="stop after this many epochs without a lower validation recon-FID; "
+        "at least --eval_every; unset trains all epochs",
     )
     num_workers: int = Field(
         default=0,

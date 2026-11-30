@@ -155,6 +155,14 @@
   },
   "train-tokenizer": {
     "$defs": {
+      "LearningRateSchedule": {
+        "enum": [
+          "constant",
+          "cosine"
+        ],
+        "title": "LearningRateSchedule",
+        "type": "string"
+      },
       "Split": {
         "enum": [
           "train",
@@ -265,6 +273,25 @@
         "default": null,
         "description": "stop after this many optimizer steps, for equal-step comparisons; not with --resume",
         "title": "Max Steps"
+      },
+      "lr_schedule": {
+        "$ref": "#/$defs/LearningRateSchedule",
+        "default": "constant",
+        "description": "constant keeps train.lr; cosine lowers it from train.lr to 0 over --epochs"
+      },
+      "patience_epochs": {
+        "anyOf": [
+          {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "stop after this many epochs without a lower validation recon-FID; at least --eval_every; unset trains all epochs",
+        "title": "Patience Epochs"
       },
       "num_workers": {
         "default": 0,

@@ -55,6 +55,8 @@ class TokenizerTrainer:
         self.parameter_ema = ExponentialMovingAverage(
             tokenizer_network, ema_decay, average_buffers=True
         )
+        self.base_lr = lr
+        self.best_epoch = -1
         self.current_inputs: dict[str, torch.Tensor] = {}
         self.current_step = 0
         self.steps_taken = 0
@@ -163,6 +165,7 @@ class TokenizerTrainer:
             "run_dir": None if run_dir is None else str(run_dir),
             "epoch": epoch,
             "best_fid": best_fid,
+            "best_epoch": self.best_epoch,
             "settings": self.resume_settings(),
         }
 
@@ -183,6 +186,7 @@ class TokenizerTrainer:
         self.tokenizer_network.load_state_dict(state["tokenizer"])
         self.optimizer.load_state_dict(state["optimizer"])
         self.parameter_ema.load_state_dict(state["ema"])
+        self.best_epoch = int(state.get("best_epoch", state["epoch"]))
 
         if legacy:
             logger.warning("old resume file: the RNG state is not in it; it starts fresh")

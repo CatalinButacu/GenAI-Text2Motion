@@ -36,6 +36,9 @@ def training_request(tmp_path, resume=False) -> TrainTokenizerRequest:
 
 class _FakeTrainer:
     steps_taken = 0
+    base_lr = 1e-3
+    best_epoch = -1
+    optimizer = SimpleNamespace(param_groups=[{"lr": 1e-3}])
 
     def train_epoch(self, loader, device, max_steps=None):
         return {"recon": 1.0, "total": 1.0, "perplexity": 1.0, "usage_frac": 1.0, "commit": 0.0}

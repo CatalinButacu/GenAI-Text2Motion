@@ -21,6 +21,14 @@ class FiniteScalarStackLayout(StrEnum):
 
 
 ############################################################
+#       LearningRateSchedule
+############################################################
+class LearningRateSchedule(StrEnum):
+    CONSTANT = "constant"
+    COSINE = "cosine"
+
+
+############################################################
 #       TokenizerKind
 ############################################################
 class TokenizerKind(StrEnum):
@@ -125,8 +133,15 @@ class TokenizerSchedule:
     resume: bool = False
     accept_legacy_resume: bool = False
     max_steps: int | None = None
+    lr_schedule: LearningRateSchedule = LearningRateSchedule.CONSTANT
+    patience_epochs: int | None = None
 
     def __post_init__(self) -> None:
+        if self.patience_epochs is not None and self.patience_epochs < self.eval_every:
+            raise ValueError(
+                f"patience_epochs ({self.patience_epochs}) must be at least eval_every "
+                f"({self.eval_every}); a shorter patience stops at the first evaluation"
+            )
         if self.max_steps is not None and self.max_steps <= 0:
             raise ValueError(f"max_steps must be positive, got {self.max_steps}")
         if self.max_steps is not None and self.resume:

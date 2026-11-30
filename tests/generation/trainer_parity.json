@@ -6,6 +6,7 @@
       1.297275185585022
     ],
     "checkpoint_keys": [
+      "best_epoch",
       "best_fid",
       "ema",
       "epoch",

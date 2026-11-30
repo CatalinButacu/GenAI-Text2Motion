@@ -8,6 +8,7 @@ from pathlib import Path
 import torch
 from torch.utils.data import DataLoader
 
+from text2motion.app.config.validation import require_matching_residual_shape
 from text2motion.app.requests.data import TrainTokenizerRequest
 from text2motion.app.runtime.context import ApplicationContext, required_path
 from text2motion.app.runtime.run_log import log_metrics, resumed_run_dir, start_run
@@ -35,7 +36,9 @@ TOKENIZER_WINDOW_SECONDS = 3.2
 
 def with_tokenizer_kind(app: ApplicationContext, kind: TokenizerKind) -> ApplicationContext:
     tokenizer = replace(app.config.tokenizer, kind=kind)
-    return replace(app, config=replace(app.config, tokenizer=tokenizer))
+    config = replace(app.config, tokenizer=tokenizer)
+    require_matching_residual_shape(config, "train-tokenizer --tokenizer")
+    return replace(app, config=config)
 
 
 def create_tokenizer_trainer(
@@ -143,6 +146,18 @@ def log_tokenizer_setup(
     )
 
 
+def tokenizer_schedule(args: TrainTokenizerRequest) -> TokenizerSchedule:
+    return TokenizerSchedule(
+        args.epochs,
+        args.eval_every,
+        args.resume,
+        args.accept_legacy_resume,
+        args.max_steps,
+        args.lr_schedule,
+        args.patience_epochs,
+    )
+
+
 def fit_tokenizer(
     app: ApplicationContext,
     trainer: TokenizerTrainer,
@@ -156,13 +171,7 @@ def fit_tokenizer(
     train_tokenizer(
         trainer,
         loader,
-        TokenizerSchedule(
-            args.epochs,
-            args.eval_every,
-            args.resume,
-            args.accept_legacy_resume,
-            args.max_steps,
-        ),
+        tokenizer_schedule(args),
         device=app.device,
         evaluate=evaluate,
         checkpoint_path=checkpoint_path,

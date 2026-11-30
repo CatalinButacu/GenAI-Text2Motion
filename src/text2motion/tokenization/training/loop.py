@@ -18,7 +18,7 @@ from text2motion.motion.storage import (
     dump_on_failure,
     is_legacy_resume,
 )
-from text2motion.tokenization.contracts import TokenizerSchedule
+from text2motion.tokenization.contracts import LearningRateSchedule, TokenizerSchedule
 from text2motion.tokenization.training.trainer import TOKENIZER_RESUME_FORMAT, TokenizerTrainer
 
 logger = logging.getLogger(__name__)
@@ -44,11 +44,25 @@ def resume_start_point(
     return start_epoch, best_fid
 
 
+def epoch_learning_rate(base_lr: float, epoch: int, schedule: TokenizerSchedule) -> float:
+    if schedule.lr_schedule is LearningRateSchedule.CONSTANT:
+        return base_lr
+
+    return base_lr * 0.5 * (1.0 + math.cos(math.pi * epoch / schedule.epochs))
+
+
+def set_learning_rate(trainer: TokenizerTrainer, lr: float) -> None:
+    for group in trainer.optimizer.param_groups:
+        group["lr"] = lr
+
+
 def run_training_epoch(
     trainer: TokenizerTrainer, loader, schedule: TokenizerSchedule, device: str, epoch: int
 ) -> dict[str, float]:
+    lr = epoch_learning_rate(trainer.base_lr, epoch, schedule)
+    set_learning_rate(trainer, lr)
     loader.dataset.set_epoch(epoch)
-    return trainer.train_epoch(loader, device, schedule.max_steps)
+    return trainer.train_epoch(loader, device, schedule.max_steps) | {"lr": lr}
 
 
 def failure_dump(trainer: TokenizerTrainer, outputs: RunOutputs, epoch: int, best_fid: float):
@@ -100,20 +114,39 @@ def validate_epoch(
 
 
 def keep_best(
-    trainer: TokenizerTrainer, checkpoint_path: Path, best_fid: float, metrics: dict[str, float]
+    trainer: TokenizerTrainer,
+    checkpoint_path: Path,
+    best_fid: float,
+    metrics: dict[str, float],
+    epoch: int,
 ) -> float:
     if metrics["recon_fid"] < best_fid:
         best_fid = metrics["recon_fid"]
+        trainer.best_epoch = epoch
         with trainer.ema_weights() as module:
             atomic_torch_save(module.state_dict(), checkpoint_path)
         logger.info(f"  saved best (val) -> {checkpoint_path} (val recon-FID {best_fid:.4f})")
     return best_fid
 
 
-def budget_message(schedule: TokenizerSchedule, trainer: TokenizerTrainer) -> str:
+def patience_message(schedule: TokenizerSchedule, trainer: TokenizerTrainer, epoch: int) -> str:
+    if schedule.patience_epochs is None or trainer.best_epoch < 0:
+        return ""
+
+    waited = epoch - trainer.best_epoch
+    if waited < schedule.patience_epochs:
+        return ""
+
+    return (
+        f"  {waited} epochs without a lower validation recon-FID (patience "
+        f"{schedule.patience_epochs}, best at epoch {trainer.best_epoch + 1}); the run stops"
+    )
+
+
+def budget_message(schedule: TokenizerSchedule, trainer: TokenizerTrainer, epoch: int) -> str:
     if budget_reached(schedule, trainer):
         return f"  step budget of {schedule.max_steps} steps reached; the run stops"
-    return ""
+    return patience_message(schedule, trainer, epoch)
 
 
 def train_tokenizer(
@@ -134,9 +167,9 @@ def train_tokenizer(
         if evaluation_skipped(epoch, schedule, budget_reached(schedule, trainer)):
             return ""
         metrics = validate_epoch(trainer, evaluate, outputs, epoch)
-        best_fid = keep_best(trainer, checkpoint_path, best_fid, metrics)
+        best_fid = keep_best(trainer, checkpoint_path, best_fid, metrics, epoch)
         atomic_torch_save(trainer.resume_state(epoch, best_fid, outputs.run_dir), resume_path)
-        return budget_message(schedule, trainer)
+        return budget_message(schedule, trainer, epoch)
 
     run_epochs(
         start_epoch,
