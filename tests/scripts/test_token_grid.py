@@ -29,6 +29,7 @@ def arguments(module, **values) -> argparse.Namespace:
         "token_ms": list(module.TOKEN_MS),
         "families": None,
         "batch": [128],
+        "micro_batches": None,
     }
     return argparse.Namespace(**(defaults | values))
 
@@ -67,9 +68,23 @@ def test_the_long_stage_has_both_families(monkeypatch):
 
 def test_a_batch_per_frame_rate_needs_one_value_per_rate(monkeypatch):
     module = grid(monkeypatch)
-    with pytest.raises(ValueError, match="one value per --fps"):
-        module.batch_for(20, arguments(module, fps=[20, 60], batch=[128, 64, 32]))
-    assert module.batch_for(60, arguments(module, fps=[20, 60], batch=[128, 64])) == 64
+    with pytest.raises(ValueError, match="--batch takes one value"):
+        module.value_for(20, [128, 64, 32], [20, 60], "--batch")
+    assert module.value_for(60, [128, 64], [20, 60], "--batch") == 64
+
+
+def test_only_120_fps_splits_its_batch_by_default(monkeypatch):
+    module = grid(monkeypatch)
+    cells = module.stage_cells(arguments(module, token_ms=[100]))
+    assert {(cell.fps, cell.batch, cell.micro_batches) for cell in cells} == {
+        (20, 128, 1),
+        (30, 128, 1),
+        (40, 128, 1),
+        (60, 128, 1),
+        (120, 128, 2),
+    }
+    chosen = arguments(module, fps=[60], token_ms=[100], micro_batches=[4])
+    assert [cell.micro_batches for cell in module.stage_cells(chosen)] == [4]
 
 
 @pytest.mark.parametrize("family", ["fsq", "rvq"])

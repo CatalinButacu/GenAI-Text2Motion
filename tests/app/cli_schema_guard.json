@@ -231,6 +231,13 @@
         "title": "Batch Size",
         "type": "integer"
       },
+      "micro_batches": {
+        "default": 1,
+        "description": "split each batch into this many parts and add their gradients; the update stays the same and the GPU memory goes down",
+        "exclusiveMinimum": 0,
+        "title": "Micro Batches",
+        "type": "integer"
+      },
       "ema_decay": {
         "default": 0.99,
         "description": "decay of the averaged weights that are evaluated; higher is smoother and slower",

@@ -25,6 +25,7 @@ MIN_CLIP_SECONDS = 2.0
 RVQ_CODEBOOK = 1024
 HELDOUT = "data/HumanML3D_120fps_heldout"
 HELDOUT_FPS = 120
+MICRO_BATCHES = MappingProxyType({120: 2})
 CONFIG_DIR = REPO / "runs" / "configs" / "token_grid"
 OUT_DIR = REPO / "runs" / "outputs" / "token_grid"
 LOG_DIR = REPO / "runs" / "logs" / "train"
@@ -63,6 +64,7 @@ class Cell:
     downsample: int
     window: int
     batch: int
+    micro_batches: int
     epochs: int
     eval_every: int
     lr_schedule: str
@@ -80,6 +82,13 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument("--families", nargs="+", choices=FAMILIES, default=None)
     parser.add_argument(
         "--batch", type=int, nargs="+", default=[128], help="one value, or one per --fps"
+    )
+    parser.add_argument(
+        "--micro-batches",
+        type=int,
+        nargs="+",
+        default=None,
+        help="parts per batch, one value or one per --fps; default MICRO_BATCHES",
     )
     parser.add_argument("--paper", action="store_true", help="collect: also write the paper CSV")
     return parser.parse_args()
@@ -103,14 +112,21 @@ def cell_window(fps: int, downsample: int) -> int:
     return math.ceil(WINDOW_SECONDS * fps / downsample) * downsample
 
 
-def batch_for(fps: int, arguments: argparse.Namespace) -> int:
-    if len(arguments.batch) == 1:
-        return arguments.batch[0]
+def value_for(fps: int, values: list[int], rates: list[int], flag: str) -> int:
+    if len(values) == 1:
+        return values[0]
 
-    if len(arguments.batch) != len(arguments.fps):
-        raise ValueError("--batch takes one value, or one value per --fps")
+    if len(values) != len(rates):
+        raise ValueError(f"{flag} takes one value, or one value per --fps")
 
-    return dict(zip(arguments.fps, arguments.batch, strict=True))[fps]
+    return dict(zip(rates, values, strict=True))[fps]
+
+
+def micro_batches_for(fps: int, arguments: argparse.Namespace) -> int:
+    if arguments.micro_batches is None:
+        return MICRO_BATCHES.get(fps, 1)
+
+    return value_for(fps, arguments.micro_batches, arguments.fps, "--micro-batches")
 
 
 def residual_shape(tokenizer: dict, downsample: int) -> dict:
@@ -169,7 +185,8 @@ def stage_cells(arguments: argparse.Namespace) -> list[Cell]:
                         token_ms=token_ms,
                         downsample=downsample,
                         window=cell_window(fps, downsample),
-                        batch=batch_for(fps, arguments),
+                        batch=value_for(fps, arguments.batch, arguments.fps, "--batch"),
+                        micro_batches=micro_batches_for(fps, arguments),
                         epochs=stage.epochs,
                         eval_every=stage.eval_every,
                         lr_schedule=stage.lr_schedule,

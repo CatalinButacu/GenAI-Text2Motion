@@ -28,7 +28,7 @@ foreach ($cell in $cells) {
             "-m", "text2motion.app.cli", "train-tokenizer", "--config", $cell.config,
             "--tokenizer", $cell.family, "--exploratory", "--final_split", "val",
             "--epochs", "$($cell.epochs)", "--eval_every", "$($cell.eval_every)",
-            "--batch_size", "$($cell.batch)", "--window", "$($cell.window)",
+            "--batch_size", "$($cell.batch)", "--micro_batches", "$($cell.micro_batches)", "--window", "$($cell.window)",
             "--lr_schedule", $cell.lr_schedule, "--ckpt_name", "$($cell.name).pt", $resume
         ) + $patience
         $code = Invoke-TrainingStep -Tag "train_$($cell.name)" -LogFile "runs/outputs/token_grid/$($cell.name).log" `

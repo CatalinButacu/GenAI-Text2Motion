@@ -112,6 +112,12 @@ class TrainTokenizerRequest(CommandRequest):
         "a longer crop gives more context and uses more memory",
     )
     batch_size: int = Field(default=128, gt=0, description="clips per step; limited by GPU memory")
+    micro_batches: int = Field(
+        default=1,
+        gt=0,
+        description="split each batch into this many parts and add their gradients; the update "
+        "stays the same and the GPU memory goes down",
+    )
     ema_decay: float = Field(
         default=0.99,
         ge=0.0,

@@ -30,6 +30,21 @@ def pad_to_multiple(motion: torch.Tensor, multiple: int) -> torch.Tensor:
     return torch.nn.functional.pad(motion, (0, 0, 0, multiple - remainder))
 
 
+def micro_batches_of(
+    motion: torch.Tensor, lengths: torch.Tensor | None, count: int
+) -> list[tuple[torch.Tensor, torch.Tensor | None, float]]:
+    if count > motion.shape[0]:
+        raise ValueError(f"a batch of {motion.shape[0]} clips cannot split into {count} parts")
+    chunks = torch.tensor_split(motion, count)
+    if lengths is None:
+        return [(chunk, None, chunk.shape[0] / motion.shape[0]) for chunk in chunks]
+    total = float(lengths.sum())
+    return [
+        (chunk, part, float(part.sum()) / total)
+        for chunk, part in zip(chunks, torch.tensor_split(lengths, count), strict=True)
+    ]
+
+
 TOKENIZER_RESUME_FORMAT = "text2motion.tokenizer_resume"
 
 
@@ -45,7 +60,11 @@ class TokenizerTrainer:
         ema_decay: float,
         commitment_beta: float = 0.0,
         grad_clip: float = 1.0,
+        micro_batches: int = 1,
     ) -> None:
+        if micro_batches < 1:
+            raise ValueError(f"micro_batches must be at least 1, got {micro_batches}")
+        self.micro_batches = micro_batches
         self.tokenizer_network = tokenizer_network
         self.commitment_beta = commitment_beta
         self.grad_clip = grad_clip
@@ -97,8 +116,6 @@ class TokenizerTrainer:
         return reconstruction_loss, total
 
     def apply_update(self, total: torch.Tensor) -> None:
-        self.optimizer.zero_grad()
-        total.backward()
         gradient_norm = nn.utils.clip_grad_norm_(
             self.tokenizer_network.parameters(), self.grad_clip
         )
@@ -110,20 +127,22 @@ class TokenizerTrainer:
     def train_step(
         self, motion: torch.Tensor, lengths: torch.Tensor | None = None
     ) -> dict[str, torch.Tensor]:
-        reconstruction, indices, commitment_loss = self.tokenizer_network(motion)
-        reconstruction_loss, total = self.objective(
-            reconstruction, motion, lengths, commitment_loss
-        )
-        self.apply_update(total)
-        perplexity, usage_fraction = self.code_statistics(indices)
-
-        return {
-            "recon": reconstruction_loss.detach(),
-            "total": total.detach(),
-            "perplexity": perplexity,
-            "usage_frac": usage_fraction,
-            "commit": commitment_loss.detach(),
-        }
+        self.optimizer.zero_grad()
+        sums: dict[str, torch.Tensor] = {}
+        indices = []
+        for chunk, chunk_lengths, weight in micro_batches_of(motion, lengths, self.micro_batches):
+            reconstruction, chunk_indices, commitment_loss = self.tokenizer_network(chunk)
+            reconstruction_loss, total = self.objective(
+                reconstruction, chunk, chunk_lengths, commitment_loss
+            )
+            (weight * total).backward()
+            parts = {"recon": reconstruction_loss, "total": total, "commit": commitment_loss}
+            for key, value in parts.items():
+                sums[key] = sums.get(key, 0.0) + weight * value.detach()
+            indices.append(chunk_indices)
+        self.apply_update(sums["total"])
+        perplexity, usage_fraction = self.code_statistics(torch.cat(indices))
+        return sums | {"perplexity": perplexity, "usage_frac": usage_fraction}
 
     def train_epoch(self, loader, device: str, max_steps: int | None = None) -> dict[str, float]:
         self.tokenizer_network.train()
