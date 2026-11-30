@@ -231,7 +231,7 @@ def encode_hml3d_features(request: PreparationRequest) -> None:
 
 
 def fit_hml3d_statistics(request: PreparationRequest) -> None:
-    layout = open_layout(request)
+    layout = prepared_layout(request)
     train_split = layout.out_dir / SPLIT_FILES[Split.TRAIN]
     if not train_split.is_file():
         raise FileNotFoundError(
