@@ -107,3 +107,29 @@ zeitgeist and distinguish on the 4-conjunct claim (next-token, discrete, causal,
 ## Lessons (donor diagnosis, not external)
 - Prior plateau root-causes (token-CE-only loss, no EMA, 24 epochs, frozen encoder, greedy sampling,
   ~5M params, 14k clips) — `D:\Facultate\dissertation\.claude\docs\TRAINING_DIAGNOSIS_AND_PHYSICS.md`.
+
+## Time scales of human action (docs/research/action_time_scales.md, 2026-11-30)
+
+Metadata of every entry was checked with the Crossref API on 2026-11-30. "checked" below means the
+claim was also seen in the source or its abstract; "to verify" means the number comes from a citing
+paper and the full text was not read. BibTeX keys are in docs/paper/cls/bib.bib.
+
+- **Pöppel 1997** - A hierarchical model of temporal perception. Trends Cogn Sci 1(2):56-61, DOI 10.1016/S1364-6613(97)01008-5. About 30 ms system states; 2 to 3 s integration window. [metadata checked; numbers to verify]
+- **Pöppel 2004** - Lost in time: a historical frame, elementary processing units and the 3-second window. Acta Neurobiol Exp 64(3):295-301, DOI 10.55782/ane-2004-1514. [metadata checked; numbers to verify]
+- **VanRullen and Koch 2003** - Is perception discrete or continuous? Trends Cogn Sci 7(5):207-213, DOI 10.1016/S1364-6613(03)00095-0. Perceptual moments of about 100 ms are debated. [checked: abstract; numbers to verify]
+- **Pruszynski and Scott 2012** - Optimal feedback control and the long-latency stretch response. Exp Brain Res 218(3):341-359, DOI 10.1007/s00221-012-3041-8. Long-latency response 50 to 100 ms. [metadata checked; numbers to verify]
+- **McAuley and Marsden 2000** - Physiological and pathological tremors and rhythmic central motor control. Brain 123(8):1545-1567, DOI 10.1093/brain/123.8.1545. Physiological tremor 8 to 12 Hz, several causes. [checked]
+- **Lakie et al. 2012** - The resonant component of human physiological hand tremor is altered by slow voluntary movements. J Physiol 590(10):2471-2483, DOI 10.1113/jphysiol.2011.226449. Hand tremor near 8 Hz, mechanical resonance. [checked]
+- **Engel and Fries 2010** - Beta-band oscillations, signalling the status quo? Curr Opin Neurobiol 20(2):156-165, DOI 10.1016/j.conb.2010.02.015. Motor beta 13 to 30 Hz. [checked]
+- **Ding et al. 2017** - Temporal modulations in speech and music. Neurosci Biobehav Rev 81:181-187, DOI 10.1016/j.neubiorev.2017.02.011 (preprint 10.1101/059683). Speech near 5 Hz, music near 2 Hz. [checked]
+- **Loram et al. 2014** - Does the motor system need intermittent control? Exerc Sport Sci Rev 42(3):117-125, DOI 10.1249/JES.0000000000000018. Serial selection at 2 to 4 per s. [checked: claim in review]
+- **Gawthrop et al. 2011** - Intermittent control: a computational theory of human control. Biol Cybern 104(1-2):31-51, DOI 10.1007/s00422-010-0416-4. [checked: title and abstract]
+- **Craik 1947** - Theory of the human operator in control systems. Br J Psychol Gen Sect 38(2):56-61, DOI 10.1111/j.2044-8295.1947.tb01141.x. Origin of the refractory limit. [metadata checked; numbers to verify]
+- **Doeringer and Hogan 1998** - Intermittency in preplanned elbow movements persists in the absence of visual feedback. J Neurophysiol 80(4):1787-1799, DOI 10.1152/jn.1998.80.4.1787. Submovement rate about 2.5 Hz (from citing papers). [metadata checked; numbers to verify]
+- **Hogan and Sternad 2012** - Dynamic primitives of motor behavior. Biol Cybern 106(11-12):727-739, DOI 10.1007/s00422-012-0527-1. Submovements, oscillations, impedances. [checked]
+- **Flash and Hogan 1985** - The coordination of arm movements: an experimentally confirmed mathematical model. J Neurosci 5(7):1688-1703, DOI 10.1523/JNEUROSCI.05-07-01688.1985. Minimum jerk, bell-shaped speed. [checked]
+- **Tudor-Locke et al. 2018** - How fast is fast enough? Walking cadence as a practical estimate of intensity in adults. Br J Sports Med 52(12):776-788, DOI 10.1136/bjsports-2017-097628. 100 steps/min moderate; 100 to 119 brisk. [checked]
+- **Zacks et al. 2007** - Event perception: a mind-brain perspective. Psychol Bull 133(2):273-293, DOI 10.1037/0033-2909.133.2.273. Fine and coarse event units. [checked: theory; durations theoretical]
+- **Bigand et al. 2021** - EUSIPCO 2021, pp. 711-715, DOI 10.23919/EUSIPCO54536.2021.9616097 (also in the Frame rate section). [metadata checked; numbers to verify]
+- **Song and Godøy 2016** - PLOS ONE 11(3):e0150993, DOI 10.1371/journal.pone.0150993 (also in the Frame rate section). [checked]
+- **Winter, Biomechanics and Motor Control of Human Movement** - 6 Hz gait cutoff, second-hand only. Not in the bibliography. [to verify]

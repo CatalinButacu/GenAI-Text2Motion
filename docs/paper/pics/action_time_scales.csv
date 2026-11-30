@@ -1,0 +1,14 @@
+time_scale,phenomenon,source_key,value_status
+about 30 ms,shortest gap for temporal order; elementary system states,poppel1997hierarchical,to verify (full text not read)
+50 to 100 ms,long-latency stretch response through motor cortex,pruszynski2012longlatency,to verify
+about 100 ms,proposed perceptual moment (debated; one group argues for about 400 ms),vanrullen2003perception,to verify
+8 to 12 Hz,physiological tremor of the limbs (hand about 8 Hz),mcauley2000tremor; lakie2012tremor,checked
+0 to 12 Hz,kinematic bandwidth of fast voluntary motion (sign language),bigand2021sign,to verify
+13 to 30 Hz,motor beta rhythm (strong while a posture is held),engel2010beta,checked
+about 5 Hz,syllable rhythm of speech,ding2017temporal,checked
+2 to 4 per s,serial limit of intermittent motor control,craik1947operator; loram2014intermittent; gawthrop2011intermittent,checked (review)
+about 2.5 per s,submovement rate in reaching,doeringer1998intermittency,to verify (citing papers)
+one bell-shaped speed pulse,minimum-jerk point-to-point movement,flash1985coordination; hogan2012primitives,checked
+1.7 to 2 Hz,walking cadence (100 to 120 steps per min),tudorlocke2018cadence,checked
+2 to 3 s,subjective present,poppel1997hierarchical; poppel2004lost,to verify
+under 1 s to tens of s,fine and coarse event units,zacks2007event,checked (theoretical range)

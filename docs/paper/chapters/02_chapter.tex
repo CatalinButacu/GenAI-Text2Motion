@@ -8,6 +8,41 @@ A motion clip is a sequence of body poses sampled at a fixed frame rate. A pose 
 
 Whole-body models such as SMPL-X~\cite{pavlakos2019smplx} add articulated hands and a face to the body. We use SMPL-X only to draw a body surface from the 22 recovered joints.
 
+\subsection{Time Scales of Human Action}
+\label{sec:bg_time_scales}
+
+A frame rate and a token length are choices about time. Biology and physics give them a scale. \tabref{tab:time_scales} lists the scales that matter for motion. Nothing in motor control or perception is faster than about a millisecond, and the motor and perceptual scales start at about 30~ms.
+
+The smallest unit of voluntary action is the submovement: one smooth, bell-shaped pulse of speed~\cite{flash1985coordination,hogan2012primitives}. The motor system starts new submovements at about two to four per second~\cite{craik1947operator,loram2014intermittent,gawthrop2011intermittent,doeringer1998intermittency}. One unit therefore lasts about 0.25 to 0.5~s. Rhythmic motion, such as walking, forms a second class of primitive, the oscillation~\cite{hogan2012primitives}. Above these units, observers mark fine events of about a second and coarse events of tens of seconds~\cite{zacks2007event}. A HumanML3D caption describes a clip of 2 to 10~s, which is this level.
+
+\begin{table}[H]
+\centering
+\caption{Time scales of human action and perception. The values come from the cited reviews and studies.}
+\label{tab:time_scales}
+\begin{tabular}{p{0.2\textwidth}p{0.5\textwidth}p{0.22\textwidth}}
+\toprule
+Scale & Phenomenon & Source \\
+\midrule
+about 30 ms & shortest gap at which the order of two events is perceived & \cite{poppel1997hierarchical} \\
+50 to 100 ms & long-latency correction through the motor cortex & \cite{pruszynski2012longlatency} \\
+about 100 ms & proposed perceptual moment (debated) & \cite{vanrullen2003perception} \\
+8 to 12 Hz & physiological tremor of the limbs & \cite{mcauley2000tremor,lakie2012tremor} \\
+0 to 12 Hz & bandwidth of fast voluntary motion & \cite{bigand2021sign} \\
+13 to 30 Hz & motor beta rhythm, strong while a posture is held & \cite{engel2010beta} \\
+about 5 Hz & syllable rhythm of speech & \cite{ding2017temporal} \\
+2 to 4 per s & serial limit of intermittent motor control & \cite{craik1947operator,loram2014intermittent} \\
+0.25 to 0.5 s & one submovement & \cite{flash1985coordination,doeringer1998intermittency} \\
+1.7 to 2 Hz & walking cadence & \cite{tudorlocke2018cadence} \\
+2 to 3 s & subjective present & \cite{poppel1997hierarchical,poppel2004lost} \\
+1 s to tens of s & fine and coarse events & \cite{zacks2007event} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+These scales set three limits for a motion model. First, voluntary motion stays below about 12~Hz, so by the sampling theorem 24 to 30 frames per second hold it; the tremor band above that is unwanted detail~\cite{bigand2021sign,song2016bodymotion}. Second, a token should be shorter than a submovement, so that each unit of action spans several tokens. Third, a window of 2 to 3~s matches the span over which perception groups events.
+
+We measured submovements in the HumanML3D train clips that we rebuilt from AMASS at 60 frames per second (9,171 clips). A submovement is the interval between two speed minima of a joint, after a zero-lag low-pass filter. With a 10~Hz filter, the median submovement lasts 0.45~s at the wrists, 0.50~s at the root and 0.52~s at the feet. The interquartile range is about 0.25 to 0.75~s. The median moves between 0.42 and 0.65~s when the filter changes from 12 to 6~Hz. At 20 frames per second a median submovement spans about 9 to 10 frames; at 120 frames per second it spans 54 to 64 frames.
+
 \section{Discrete Motion Tokenization}
 \label{sec:bg_tokenization}
 

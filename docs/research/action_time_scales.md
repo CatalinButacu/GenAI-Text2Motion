@@ -48,11 +48,49 @@ perceptual scales start at about 30 ms.
 | window         | 2 to 3 s subjective present                                                      | tokenizer window 3.2 s                                                      | already matches                                                                                                       |
 | streaming step | feedback corrections at 50 to 100 ms; reaction about 150 to 250 ms (to verify)   | one token is 100 ms                                                         | a 100 ms step is within human correction time                                                                         |
 
+## Result: submovements in HumanML3D (2026-11-30)
+
+Script: `scripts/research/submovements.py` (6 tests: back-to-back minimum-jerk pulses of 0.3, 0.4 and
+0.6 s give back their length; a still joint gives none). Data: the 9,171 AMASS-built train clips at
+true 60 fps. Method: zero-lag 4th-order Butterworth low-pass on joint positions, speed, peaks above
+0.1 m/s with prominence 0.05 m/s; a submovement runs from one speed minimum to the next. Output:
+`runs/outputs/submovements/`, paper copy `docs/paper/pics/submovements_60fps.csv`.
+
+| joint (10 Hz filter) | submovements | median | p25 to p75     | share in 0.25 to 0.5 s | per moving second |
+| -------------------- | ------------ | ------ | -------------- | ---------------------- | ----------------- |
+| root                 | 54,246       | 0.50 s | 0.27 to 0.73 s | 29%                    | 1.45              |
+| left foot            | 33,320       | 0.53 s | 0.27 to 0.97 s | 28%                    | 1.91              |
+| right foot           | 35,805       | 0.52 s | 0.27 to 0.93 s | 28%                    | 2.00              |
+| left wrist           | 77,522       | 0.47 s | 0.25 to 0.75 s | 31%                    | 1.57              |
+| right wrist          | 79,976       | 0.45 s | 0.23 to 0.73 s | 31%                    | 1.58              |
+
+- Filter sensitivity: the median moves from 0.48 to 0.65 s (6 Hz) to 0.42 to 0.47 s (12 Hz). A higher
+  cutoff lets more small pulses through.
+- The medians sit at the upper end of the biological range (0.25 to 0.5 s). The rate, 1.5 to 2 per
+  moving second, is a little below the 2 to 3 per second of reaching studies. A unit here includes the
+  slow part between two pulses, which lengthens it.
+- In frames, a median wrist submovement (0.45 s) spans 9 frames at 20 fps, 14 at 30, 18 at 40, 27 at
+  60 and 54 at 120. A 100 ms token covers about one fifth of it at any frame rate.
+
+## Frames per token against token length
+
+Four frames at 20 fps (200 ms) and eight frames at 120 fps (67 ms) are different units of time. The
+open question: does a tokenizer's quality follow the token length in milliseconds, or the number of
+frames per token? The valid encoder strides (powers of two, or three times one) allow this grid:
+
+| token length | 20 fps    | 30 fps | 40 fps | 60 fps     | 120 fps |
+| ------------ | --------- | ------ | ------ | ---------- | ------- |
+| 50 ms        | 1         | -      | 2      | 3          | 6       |
+| 67 ms        | -         | 2      | -      | 4 (arm C)  | 8       |
+| 100 ms       | 2 (arm D) | 3      | 4      | 6          | 12      |
+| 200 ms       | 4 (arm A) | 6      | 8      | 12 (arm B) | 24      |
+
+Along one row the token rate, and so the bitrate, is equal; only the frame rate changes. Along one
+column the frame rate is fixed and the token length changes.
+
 ## Experiments that follow from this (proposed, not run)
 
-1. Measure submovements in our data: count speed minima per joint on the 60 fps train clips and report
-   the distribution of their durations. If the median is 0.25 to 0.5 s, the unit above holds for
-   HumanML3D. CPU only, under 30 min.
+1. Done: submovements in our data (see the result above). Median 0.45 to 0.53 s at a 10 Hz filter.
 2. Token length at a fixed frame rate: 30 fps with 3 frames per token (100 ms) and 6 frames per token
    (200 ms), next to arm D (20 fps, 100 ms). This tests the 24 to 30 fps Nyquist reading.
 3. Jitter control: low-pass the 60 fps data at 12 Hz, then train 60 fps with 6 frames per token
@@ -61,8 +99,9 @@ perceptual scales start at about 30 ms.
 
 ## References
 
-Author lists, volumes and pages were written from memory and are not checked. Check them before any
-citation, even where the claim is marked checked.
+Author lists, volumes, pages and DOIs were checked with the Crossref API on 2026-11-30; the list below
+was written before that check, so use `docs/project/references.md` or `docs/paper/cls/bib.bib` for the
+exact metadata. The status marks refer to the claims.
 
 - Pöppel E. A hierarchical model of temporal perception. Trends in Cognitive Sciences 1(2):56-61, 1997. DOI 10.1016/S1364-6613(97)01008-5. [to verify: full text not read]
 - Pöppel E. Lost in time: a historical frame, elementary processing units and the 3-second window. Acta Neurobiologiae Experimentalis 64:295-301, 2004. [to verify]
