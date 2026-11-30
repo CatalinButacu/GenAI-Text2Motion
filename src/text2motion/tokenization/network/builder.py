@@ -24,6 +24,11 @@ def build_tokenizer_network(
                 raise ValueError(
                     "an RVQ tokenizer needs its ResidualVectorQuantizationConfig; pass rvq_baseline"
                 )
-            return ResidualVectorQuantizationTokenizer(residual_vector_config)
+            return ResidualVectorQuantizationTokenizer(
+                residual_vector_config,
+                finite_scalar_config.causal,
+                finite_scalar_config.heading_correction,
+                finite_scalar_config.heading_weight,
+            )
         case unknown:
             assert_never(unknown)

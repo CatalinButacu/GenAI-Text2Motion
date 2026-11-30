@@ -86,6 +86,25 @@ def check_clip_seconds(config: ApplicationConfig, source: str | Path) -> None:
         )
 
 
+def require_matching_residual_shape(config: ApplicationConfig, source: str | Path) -> None:
+    if config.tokenizer.kind != TokenizerKind.RESIDUAL_VECTOR:
+        return
+
+    shape = ("num_quantizers", "downsample", "width", "n_resblocks")
+    differing = [
+        name
+        for name in shape
+        if getattr(config.tokenizer, name) != getattr(config.rvq_baseline, name)
+    ]
+
+    if differing:
+        raise ValueError(
+            f"{source}: tokenizer and rvq_baseline differ in {differing}; the RVQ network is built "
+            f"from rvq_baseline, while the generator reads its codebook count and token rate from "
+            f"tokenizer"
+        )
+
+
 def validate_config(config: ApplicationConfig, source: str | Path = "<config>") -> None:
     if config.generator.text_prefix_len != config.text_encoder.prefix_len:
         raise ValueError(
@@ -105,14 +124,4 @@ def validate_config(config: ApplicationConfig, source: str | Path = "<config>") 
             f"training clip would be truncated by the position budget."
         )
 
-    if (
-        config.tokenizer.kind == TokenizerKind.RESIDUAL_VECTOR
-        and config.tokenizer.num_quantizers != config.rvq_baseline.num_quantizers
-    ):
-        raise ValueError(
-            f"{source}: tokenizer.num_quantizers ({config.tokenizer.num_quantizers}) must equal "
-            f"rvq_baseline.num_quantizers ({config.rvq_baseline.num_quantizers}) -- the generator's "
-            f"num_codebooks is resolved from tokenizer.num_quantizers, while the RVQ tokenizer model "
-            f"itself is built from rvq_baseline.num_quantizers. A silent mismatch shapes the "
-            f"generator's token embedding table wrong for the tokenizer it will actually decode."
-        )
+    require_matching_residual_shape(config, source)

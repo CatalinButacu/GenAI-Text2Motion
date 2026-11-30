@@ -18,9 +18,19 @@ def build(heading: bool, random_head: bool = False) -> FiniteScalarQuantizationT
     )
     torch.manual_seed(2026)
     module = FiniteScalarQuantizationTokenizer(config).eval()
+    assert (module.heading_head is not None) == heading
     if random_head and module.heading_head is not None:
         torch.nn.init.normal_(module.heading_head.weight, std=0.1)
     return module
+
+
+def test_a_trained_heading_head_changes_only_the_turning_channel():
+    motion = torch.randn(2, FRAMES, 263, generator=torch.Generator().manual_seed(2026))
+    with torch.no_grad():
+        plain = build(heading=True)(motion)[0]
+        turned = build(heading=True, random_head=True)(motion)[0]
+    assert not torch.allclose(plain[..., :1], turned[..., :1])
+    assert torch.allclose(plain[..., 1:], turned[..., 1:])
 
 
 def test_a_zero_initialised_heading_head_leaves_the_output_unchanged():

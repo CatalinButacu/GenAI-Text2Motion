@@ -3,7 +3,9 @@ from __future__ import annotations
 import torch
 from torch import nn
 
-from text2motion.tokenization.contracts import TokenizerReconstruction
+from text2motion.tokenization.contracts import (
+    TokenizerReconstruction,
+)
 from text2motion.tokenization.quantizer_base import QuantizerStack, reject_dropped_codes
 
 
@@ -18,6 +20,18 @@ class TokenizerNetwork(nn.Module):
     downsample: int
     heading_weight: float = 0.0
     heading_head: nn.Linear | None
+
+    def set_heading(self, width: int, enabled: bool, weight: float) -> None:
+        self.heading_weight = weight if enabled else 0.0
+        self.heading_head = zero_heading_head(width) if enabled else None
+
+    def correct_heading(self, reconstruction: torch.Tensor, latent: torch.Tensor) -> torch.Tensor:
+        if self.heading_head is None:
+            return reconstruction
+
+        correction = self.heading_head(latent).repeat_interleave(self.downsample, dim=1)
+        turning = reconstruction[..., :1] + correction
+        return torch.cat([turning, reconstruction[..., 1:]], dim=-1)
 
     def checked_frame_count(self, motion: torch.Tensor) -> torch.Tensor:
         def reject_non_finite_motion(motion: torch.Tensor) -> torch.Tensor:
@@ -57,8 +71,16 @@ class TokenizerNetwork(nn.Module):
     def forward(self, motion: torch.Tensor) -> TokenizerReconstruction:
         latent = self.pre_q(self.encoder(self.checked_frame_count(motion)))
         quantized, indices, commitment_loss = self.quantizer_stack()(latent)
+        decoded_latent = self.post_q(quantized)
         return TokenizerReconstruction(
-            reconstruction=self.decoder(self.post_q(quantized)),
+            reconstruction=self.correct_heading(self.decoder(decoded_latent), decoded_latent),
             token_indices=indices,
             commitment_loss=commitment_loss,
         )
+
+
+def zero_heading_head(width: int) -> nn.Linear:
+    head = nn.Linear(width, 1)
+    nn.init.zeros_(head.weight)
+    nn.init.zeros_(head.bias)
+    return head
