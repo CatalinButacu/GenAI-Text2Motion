@@ -115,8 +115,8 @@ def test_eval_mode_never_drops_levels():
 def test_resample_stages_reject_other_downsample_factors():
     assert len(downsample_strides(4)) == 2
     assert len(downsample_strides(8)) == 3
-    with pytest.raises(ValueError, match="power of two"):
-        downsample_strides(5)
+    with pytest.raises(ValueError, match="product of 2, 3 and 5"):
+        downsample_strides(7)
 
 
 @pytest.mark.parametrize("levels", [(2, 4), (1, 4), ()], ids=["level_two", "level_one", "empty"])

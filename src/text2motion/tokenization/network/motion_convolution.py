@@ -4,20 +4,28 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-
-def is_power_of_two(value: int) -> bool:
-    return value >= 1 and not value & (value - 1)
+STAGE_STRIDES = (5, 3, 2)
 
 
 def downsample_strides(downsample: int) -> tuple[int, ...]:
-    if is_power_of_two(downsample):
-        return (2,) * (downsample.bit_length() - 1)
-    if downsample % 3 == 0 and is_power_of_two(downsample // 3):
-        return (3,) + (2,) * ((downsample // 3).bit_length() - 1)
-    raise ValueError(
-        f"tokenizer downsample must be a power of two or three times one, got {downsample}; the "
-        "encoder builds stride-2 stages and at most one stride-3 stage"
-    )
+    if downsample < 1:
+        raise ValueError(f"tokenizer downsample must be at least 1, got {downsample}")
+
+    strides: list[int] = []
+    rest = downsample
+
+    for stride in STAGE_STRIDES:
+        while rest % stride == 0:
+            strides.append(stride)
+            rest //= stride
+
+    if rest != 1:
+        raise ValueError(
+            f"tokenizer downsample must be a product of 2, 3 and 5, got {downsample}; the encoder "
+            "builds one stage for each factor"
+        )
+
+    return tuple(strides)
 
 
 def upsample_layers(stride: int, width: int, causal: bool) -> list[nn.Module]:

@@ -20,13 +20,39 @@ def build(downsample: int, causal: bool) -> FiniteScalarQuantizationTokenizer:
     return FiniteScalarQuantizationTokenizer(config).eval()
 
 
-def test_strides_cover_powers_of_two_and_three_times_a_power_of_two():
+def test_strides_keep_the_old_stage_order():
+    assert downsample_strides(1) == ()
     assert downsample_strides(4) == (2, 2)
     assert downsample_strides(8) == (2, 2, 2)
     assert downsample_strides(3) == (3,)
     assert downsample_strides(12) == (3, 2, 2)
-    with pytest.raises(ValueError, match="power of two or three times"):
-        downsample_strides(5)
+
+
+@pytest.mark.parametrize(
+    ("downsample", "strides"),
+    [(5, (5,)), (9, (3, 3)), (10, (5, 2)), (15, (5, 3)), (18, (3, 3, 2)), (60, (5, 3, 2, 2))],
+)
+def test_strides_cover_products_of_two_three_and_five(downsample, strides):
+    assert downsample_strides(downsample) == strides
+
+
+@pytest.mark.parametrize("downsample", [0, 7, 14, 49])
+def test_other_factors_are_rejected(downsample):
+    with pytest.raises(ValueError, match="downsample"):
+        downsample_strides(downsample)
+
+
+@pytest.mark.parametrize("downsample", [5, 9, 10, 15])
+@pytest.mark.parametrize("causal", [True, False])
+def test_new_strides_give_one_token_per_downsample_frames(downsample, causal):
+    module = build(downsample, causal)
+    frames = downsample * 4
+    with torch.no_grad():
+        latent = module.encoder(torch.randn(1, frames, 263))
+        restored = module.decoder(latent)
+
+    assert latent.shape[1] == 4
+    assert restored.shape[1] == frames
 
 
 @pytest.mark.parametrize("causal", [True, False])
