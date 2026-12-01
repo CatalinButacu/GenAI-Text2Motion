@@ -16,6 +16,7 @@ from text2motion.app.stages.data import require_protocol_seed, verify_protocol_s
 from text2motion.dataset.training.batching import dataset_size
 from text2motion.dataset.training.module import MotionDataModule
 from text2motion.evaluation.evaluator import HumanMl3dGenerationEvaluator
+from text2motion.evaluation.quality.reconstruction import CachedReferenceFid
 from text2motion.motion.contracts import RunOutputs, Split
 from text2motion.motion.normalization import MotionScaler
 from text2motion.tokenization.contracts import (
@@ -98,6 +99,7 @@ def build_reconstruction_evaluator(
     args: TrainTokenizerRequest,
 ) -> Callable[[Split], dict[str, float]]:
     config = app.config
+    scorer = CachedReferenceFid(evaluator.compute_motion_embeddings)
 
     def evaluate(split: Split) -> dict[str, float]:
         return evaluate_tokenizer_reconstruction(
@@ -109,7 +111,7 @@ def build_reconstruction_evaluator(
                 device=app.device,
                 max_clips=args.max_eval_clips,
                 split=split,
-                reconstruction_fid_scorer=evaluator.calculate_reconstruction_fid,
+                reconstruction_fid_scorer=scorer,
             ),
             downsample=config.tokenizer.downsample,
         )
