@@ -6,8 +6,8 @@ import pathlib
 from dataclasses import asdict
 
 import numpy as np
-from tqdm import tqdm
 
+from text2motion.common.progress import progress
 from text2motion.dataset.contracts import (
     GRAVITY_M_PER_S2,
     MIN_CLIP_SECONDS,
@@ -66,7 +66,7 @@ def source_files(source: str, fps: int) -> list[pathlib.Path]:
 
 def measure(source: str, fps: int) -> list[dict[str, object]]:
     rows = []
-    for path in tqdm(source_files(source, fps), desc=source):
+    for path in progress(source_files(source, fps), desc=source):
         features = np.load(path).astype(np.float32)
         if features.shape[0] < MIN_CLIP_SECONDS * fps:
             continue

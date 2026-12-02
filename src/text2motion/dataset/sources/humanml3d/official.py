@@ -4,8 +4,8 @@ import logging
 from pathlib import Path
 
 import numpy as np
-from tqdm import tqdm
 
+from text2motion.common.progress import progress
 from text2motion.dataset.sources.base import HML3D_FPS
 from text2motion.dataset.sources.humanml3d.source import check_hml3d_fps
 from text2motion.motion.contracts import Split
@@ -78,7 +78,7 @@ def write_parquet_file(
     reader = pq.ParquetFile(parquet_file)
     desc = f"{split}:{parquet_file.name}"
     names = []
-    for batch in tqdm(reader.iter_batches(batch_size=256), desc=desc):
+    for batch in progress(reader.iter_batches(batch_size=256), desc=desc):
         names.extend(write_batch_motions(batch.to_pydict(), split, vec_dir, seen))
     return names
 

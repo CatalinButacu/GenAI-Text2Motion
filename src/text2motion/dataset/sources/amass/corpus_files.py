@@ -7,9 +7,9 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 
 import numpy as np
-from tqdm import tqdm
 
 from text2motion.common.manifest import write_manifest
+from text2motion.common.progress import progress
 from text2motion.dataset.core.operations import DATA_CLIP_ERRORS, NPY_FILES
 from text2motion.motion.storage import atomic_numpy_save
 
@@ -85,7 +85,7 @@ def convert_sources(
 ) -> tuple[dict[str, int], list[str]]:
     counts = {"written": 0, "reused": 0, "skipped_heldout": 0, "skipped_short": 0, "frames": 0}
     failed: list[str] = []
-    for src in tqdm(sources, desc="pose->263 (all AMASS)"):
+    for src in progress(sources, desc="pose->263 (all AMASS)"):
         name = corpus_feature_name(src, pose_root)
         if name in excluded:
             counts["skipped_heldout"] += 1

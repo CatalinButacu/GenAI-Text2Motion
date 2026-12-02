@@ -7,8 +7,8 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from tqdm import tqdm
 
+from text2motion.common.progress import progress
 from text2motion.motion.contracts import MotionClip
 from text2motion.motion.normalization import MotionScaler
 from text2motion.motion.storage import sha256_file
@@ -116,7 +116,7 @@ def encode_kept_clips(
 ) -> tuple[dict[str, np.ndarray], int]:
     pack: dict[str, np.ndarray] = {}
     token_steps = 0
-    for path in tqdm(kept, desc="encode"):
+    for path in progress(kept, desc="encode"):
         token_steps += encode_clip_file(path, tokenizer, scaler, plan, pack)
     return pack, token_steps
 

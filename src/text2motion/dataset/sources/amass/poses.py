@@ -5,9 +5,9 @@ import os
 from pathlib import Path
 
 import numpy as np
-from tqdm import tqdm
 
 from text2motion.common.manifest import check_recipe_reuse, write_manifest
+from text2motion.common.progress import progress
 from text2motion.dataset.contracts import AMASS_LABEL_FPS
 from text2motion.dataset.sources.amass.reader import AmassReader, resolve_pose_path
 from text2motion.dataset.sources.amass.source import AmassSource
@@ -83,7 +83,7 @@ def write_clocked_poses(
 ) -> dict[int, int]:
     reader = AmassReader(smplx_models, fps)
     counts: dict[int, int] = {}
-    for source_path, stored_fps in tqdm(rates, desc="clocked poses"):
+    for source_path, stored_fps in progress(rates, desc="clocked poses"):
         pose_path = resolve_pose_path(source_path, pose_data)
         if pose_path is None:
             raise FileNotFoundError(f"clock table names {source_path} but no pose file")
@@ -130,7 +130,7 @@ def write_missing_poses(
     npz_files: list[Path],
 ) -> dict[str, int]:
     counts = {"written": 0, "reused": 0, "no_motion": 0}
-    for src in tqdm(npz_files, desc="AMASS->pose"):
+    for src in progress(npz_files, desc="AMASS->pose"):
         save_path = pose_path_for(src, amass_root, pose_root)
         if save_path.is_file():
             counts["reused"] += 1

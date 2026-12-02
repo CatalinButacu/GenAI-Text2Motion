@@ -7,9 +7,9 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from tqdm import tqdm
 
 from text2motion.common.manifest import write_manifest
+from text2motion.common.progress import progress
 from text2motion.dataset.core.windows import CropError, cut_mirrored_window
 from text2motion.dataset.sources.amass.reader import resolve_pose_path
 from text2motion.dataset.sources.amass.trim import head_trim_frames
@@ -54,7 +54,7 @@ def write_index_clips(
     written = 0
     missing: list[str] = []
     invalid: list[tuple[str, str, str]] = []
-    for row in tqdm(rows, desc="index->joints"):
+    for row in progress(rows, desc="index->joints"):
         new_name = row["new_name"]
         try:
             data = cut_index_row(row, pose_root, fps, scale)

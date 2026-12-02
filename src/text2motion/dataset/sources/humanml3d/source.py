@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 
 import numpy as np
-from tqdm import tqdm
 
+from text2motion.common.progress import progress
 from text2motion.dataset.core.encoding import feature_joints
 from text2motion.dataset.sources.base import (
     HML3D_FPS,
@@ -45,7 +45,7 @@ class HumanML3DSource(RecordingSource):
             raise FileNotFoundError(f"{len(absent)} clips have no official features: {absent[:3]}")
         frames = {name: np.load(vectors / f"{name}.npy").shape[0] for name in names}
         filled = [name for name in names if frames[name] >= MIN_OFFICIAL_FRAMES]
-        for name in tqdm(filled, desc="fill from official"):
+        for name in progress(filled, desc="fill from official"):
             for prefix in MIRROR_PREFIXES:
                 features = np.load(vectors / f"{prefix}{name}.npy").astype(np.float32)
                 clip = cubic_resample(feature_joints(features), HML3D_FPS, fps)

@@ -6,8 +6,8 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 import numpy as np
-from tqdm import tqdm
 
+from text2motion.common.progress import progress
 from text2motion.dataset.contracts import (
     MIN_CLIP_SECONDS,
     MIN_UPRIGHT_SHARE,
@@ -94,7 +94,7 @@ def parse_arguments() -> argparse.Namespace:
 def amass_clips(fps: int) -> Iterator[RawClip]:
     reader = AmassReader(PATHS.smplx_models, fps)
     files = amass_files_outside_hml3d(PATHS.amass_raw, PATHS.hml3d_official)
-    for path in tqdm(files, desc="amass"):
+    for path in progress(files, desc="amass"):
         joints = reader.load_trimmed_joints(path, PATHS.amass_raw)
         if joints is None:
             continue
@@ -106,7 +106,7 @@ def motionx_clips() -> Iterator[RawClip]:
     for subset in MOTIONX_SUBSETS:
         captions = motionx_captions(PATHS.motionx / "semantic_label" / f"{subset}.zip")
         clips = motionx_body_clips(PATHS.motionx / "joint" / f"{subset}.zip")
-        for stem, joints in tqdm(clips, desc=subset):
+        for stem, joints in progress(clips, desc=subset):
             caption = captions.get(stem, "")
             yield RawClip(clip_name(subset, stem), subset, joints, MOTIONX_FPS, caption)
 

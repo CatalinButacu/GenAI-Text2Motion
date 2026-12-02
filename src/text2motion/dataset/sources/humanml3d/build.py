@@ -7,9 +7,9 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from tqdm import tqdm
 
 from text2motion.common.manifest import write_manifest
+from text2motion.common.progress import progress
 from text2motion.dataset.contracts import AMASS_LABEL_FPS, FEATURES_MANIFEST
 from text2motion.dataset.core.operations import DATA_CLIP_ERRORS, NPY_FILES
 from text2motion.dataset.sources.amass.clock import USABLE_STATUS, estimated_fps_table
@@ -72,7 +72,7 @@ def write_encoded_clips(
 ) -> tuple[int, list[str]]:
     frame_num = 0
     failed: list[str] = []
-    for source_file in tqdm(source_list, desc="joints->263"):
+    for source_file in progress(source_list, desc="joints->263"):
         source_data = np.load(layout.joints / source_file)[:, :joint_count]
         try:
             data, recovered = joints_to_263(source_data, params, joint_count)
