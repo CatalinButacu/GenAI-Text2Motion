@@ -1,0 +1,5 @@
+data:
+  sources: [humanml3d, babel]
+  fps: 20
+  max_motion_len: 196
+  min_motion_len: 40
