@@ -2,6 +2,17 @@
 
 Master record for the final paper: docs/paper/FINAL_PAPER.md. Use it for every result, contribution and open decision. This file is a diary only.
 
+## Update (2026-12-03, A32: twins on the 20 fps tokenizer, token grid screen done)
+
+- Tokenizer tg_fsq_20fps_100ms_e500 (FSQ, 20 fps, 10 tokens per second): patience stop at epoch 250 (best 200); native MPJPE 60.5 mm [55.7, 65.3] against 69.7 mm at 50 epochs.
+- Twins, exploratory, seed 2026, validation only (628 clips), lr 2e-4, batch 32 x 2, val-CE patience 10. Gates pass at lr 1e-3 (the transformer fails at 3e-3).
+  - T5, HumanML3D: transformer FID 2.71 R@1 0.252; Mamba FID 2.78 R@1 0.212. Best val CE 3.943 vs 3.947.
+  - T6, plus BABEL (56,820 train clips): transformer FID 3.19 R@1 0.192; Mamba FID 2.47 R@1 0.232. One seed; not a claim.
+  - The val-CE stop ended runs while FID still fell (T5 transformer, T6 Mamba).
+- Token grid screen (FSQ, 34 cells, 50 epochs, native scores on 651 true 120 fps held-out clips): at every token rate the lowest frame rate wins. At 10 tokens per second: 20 fps 69.7 mm [64.1, 74.9], 30 fps 72.4, 40 fps 77.7, 60 fps 81.8, 120 fps 109.6. Velocity, acceleration and foot-contact errors follow the same order. Error rises with token length at every frame rate.
+- Caveat: 32 of 34 cells had their best epoch at 50, so the screen ranks cells at a fixed budget, not at convergence.
+- Paper CSVs: docs/paper/pics/token_grid_screen.csv and token_grid_long.csv. Log progress bars fixed (477161f).
+
 ## Update (2026-11-30, data: BABEL, HuMMan-MoGen, GRAB, AMASS outside HumanML3D)
 
 - Text sources for train only (official HumanML3D splits 80/5/15 unchanged): BABEL 18,639 clips (segments and action pairs; HumanML3D val/test recordings excluded by recording key) and HuMMan-MoGen 2,313 clips. Parts data/babel, data/humman, data/text_all; with all three, train has 61,446 clips with mirrors.
