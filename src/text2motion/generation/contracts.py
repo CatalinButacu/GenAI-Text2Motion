@@ -31,6 +31,14 @@ class BackboneChoice(StrEnum):
 
 
 ############################################################
+#       PositionEncoding
+############################################################
+class PositionEncoding(StrEnum):
+    LEARNED = "learned"
+    ROTARY = "rotary"
+
+
+############################################################
 #       MixedPrecisionMode
 ############################################################
 class MixedPrecisionMode(StrEnum):
@@ -109,6 +117,7 @@ class GeneratorConfig:
     expand: int = 2
     dt_rank: int = 32
     n_heads: int = 8
+    position: PositionEncoding = PositionEncoding.LEARNED
 
 
 ############################################################

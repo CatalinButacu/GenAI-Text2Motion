@@ -266,6 +266,7 @@
         "n_layers",
         "num_codebooks",
         "per_step_text",
+        "position",
         "text_prefix_len",
         "use_end_token",
         "use_kernel"
@@ -910,6 +911,7 @@
         "n_layers",
         "num_codebooks",
         "per_step_text",
+        "position",
         "text_prefix_len",
         "use_end_token",
         "use_kernel"

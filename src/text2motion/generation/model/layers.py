@@ -10,6 +10,7 @@ from torch.nn import functional as F
 DT_MIN = 1e-3
 DT_MAX = 1e-1
 DT_FLOOR = 1e-4
+ROTARY_BASE = 10000.0
 
 
 ############################################################
@@ -44,6 +45,20 @@ def init_residual_output(layer: nn.Linear, residual_count: int) -> None:
     with torch.no_grad():
         nn.init.kaiming_uniform_(layer.weight, a=math.sqrt(5))
         layer.weight.div_(math.sqrt(residual_count))
+
+
+def rotary_angles(positions: torch.Tensor, d_head: int) -> torch.Tensor:
+    if d_head % 2:
+        raise ValueError(f"rotary positions need an even head size, got {d_head}")
+    steps = torch.arange(0, d_head, 2, device=positions.device, dtype=torch.float32)
+    return positions.float()[:, None] * ROTARY_BASE ** (-steps / d_head)[None, :]
+
+
+def apply_rotary(t: torch.Tensor, angles: torch.Tensor) -> torch.Tensor:
+    half = t.size(-1) // 2
+    first, second = t[..., :half], t[..., half:]
+    cos, sin = angles.cos().to(t.dtype), angles.sin().to(t.dtype)
+    return torch.cat([first * cos - second * sin, first * sin + second * cos], dim=-1)
 
 
 ############################################################
