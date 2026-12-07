@@ -1,0 +1,2 @@
+train:
+  cfg_dropout: 1.0

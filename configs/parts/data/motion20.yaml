@@ -1,0 +1,8 @@
+data:
+  sources: [humanml3d, motion_only]
+  fps: 20
+  max_motion_len: 196
+  min_motion_len: 40
+paths:
+  source_masters:
+    motion_only: data/MotionOnly_120fps

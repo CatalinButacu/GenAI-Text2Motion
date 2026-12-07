@@ -11,13 +11,15 @@ import numpy as np
 from text2motion.dataset.core.windows import CropError, cut_mirrored_window
 from text2motion.dataset.sources.amass.reader import EXCLUDED_AMASS_FOLDERS, amass_capture_key
 from text2motion.dataset.sources.amass.trim import head_trim_frames
-from text2motion.motion.representation import JOINTS
+from text2motion.motion.representation import JOINTS, swap_left_right
 
 RAW_SUFFIX = "_stageii.npz"
 MIN_SECONDS = 2.0
 SOURCE_PREFIXES = (("GRAB", "G"),)
 DEFAULT_PREFIX = "A"
 PROVENANCE_FIELDS = ("name", "pose_file", "stored_fps", "clock_evidence", "frames")
+MIRROR_PREFIX = "M"
+PLACEHOLDER_CAPTION = "a person moves.##0.0#0.0\n"
 
 
 def is_outside(member: str, used: frozenset[str]) -> bool:
@@ -99,3 +101,21 @@ def link_existing_poses(known_root: Path, out_root: Path, members: list[str]) ->
             os.link(source, target)
             linked.append(member)
     return linked
+
+
+def write_mirrors(joints_dir: Path, names: list[str]) -> int:
+    written = 0
+    for name in names:
+        target = joints_dir / f"{MIRROR_PREFIX}{name}.npy"
+        if not target.is_file():
+            np.save(target, swap_left_right(np.load(joints_dir / f"{name}.npy")))
+            written += 1
+    return written
+
+
+def write_placeholder_texts(texts_dir: Path, names: list[str]) -> int:
+    texts_dir.mkdir(parents=True, exist_ok=True)
+    clips = [clip for name in names for clip in (name, f"{MIRROR_PREFIX}{name}")]
+    for clip in clips:
+        (texts_dir / f"{clip}.txt").write_text(PLACEHOLDER_CAPTION, encoding="utf-8")
+    return len(clips)

@@ -1,4 +1,4 @@
-# .\.venv\Scripts\python.exe scripts/dataset/build_motion_only.py amass|grab|joints [--out data/MotionOnly_120fps]
+# .\.venv\Scripts\python.exe scripts/dataset/build_motion_only.py amass|grab|joints|labels [--out data/MotionOnly_120fps]
 import argparse
 import csv
 import json
@@ -26,6 +26,8 @@ from text2motion.dataset.sources.motion_only.master import (
     pose_source_path,
     unpack_outside,
     write_clips,
+    write_mirrors,
+    write_placeholder_texts,
     write_provenance,
 )
 from text2motion.dataset.splits.train_access import ALLOWED_TRAIN_FILE
@@ -40,7 +42,7 @@ REFERENCE_CLIP = "000021.npy"
 
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", choices=("amass", "grab", "joints"))
+    parser.add_argument("stage", choices=("amass", "grab", "joints", "labels"))
     parser.add_argument("--out", type=pathlib.Path, default=REPO / "data" / "MotionOnly_120fps")
     parser.add_argument("--archives", type=pathlib.Path, default=REPO / "data" / "raw")
     parser.add_argument("--grab", type=pathlib.Path, default=REPO / "data" / "raw" / "grab")
@@ -190,9 +192,22 @@ def joints_stage(arguments: argparse.Namespace) -> None:
     record(out, "joints", {"clips": len(rows), "hours": hours_by_evidence(rows)})
 
 
+def labels_stage(arguments: argparse.Namespace) -> None:
+    out = arguments.out
+    names = [line for line in (out / "train.txt").read_text(encoding="utf-8").splitlines() if line]
+    mirrors = write_mirrors(out / "joints", names)
+    texts = write_placeholder_texts(out / "texts", names)
+    record(out, "labels", {"names": len(names), "mirrors": mirrors, "texts": texts})
+
+
 def main() -> None:
     arguments = parse_arguments()
-    stages = {"amass": amass_stage, "grab": grab_stage, "joints": joints_stage}
+    stages = {
+        "amass": amass_stage,
+        "grab": grab_stage,
+        "joints": joints_stage,
+        "labels": labels_stage,
+    }
     stages[arguments.stage](arguments)
 
 

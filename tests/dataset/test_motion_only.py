@@ -13,7 +13,13 @@ from text2motion.dataset.sources.motion_only.master import (
     is_outside,
     link_existing_poses,
     motion_clip,
+    write_mirrors,
+    write_placeholder_texts,
 )
+from text2motion.dataset.sources.motion_only.source import MotionOnlySource
+from text2motion.dataset.sources.registry import source_named
+from text2motion.motion.representation import swap_left_right
+from text2motion.motion.storage import parse_text_file
 
 CLOCK_HEADER = (
     "source_path,dataset,label_fps,clips,corr_60,corr_100,corr_120,stored_fps,margin,status\n"
@@ -84,3 +90,27 @@ def test_existing_poses_are_linked_and_not_copied(tmp_path):
 
     assert linked == ["BMLrub/rub001/a_stageii.npz"]
     assert (out / "BMLrub" / "rub001" / "a_stageii.npy").stat().st_nlink == 2
+
+
+def test_the_motion_only_source_is_registered_and_train_only():
+    source = source_named("motion_only")()
+    assert isinstance(source, MotionOnlySource)
+    assert source.split_of("A000001") == "train"
+    assert source.split_of("MG000004") == "train"
+    assert source.split_of("000021") is None
+    assert source.split_of("B000001") is None
+
+
+def test_mirrors_are_written_once_with_the_left_right_swap(tmp_path):
+    joints = np.random.default_rng(0).normal(size=(30, 22, 3)).astype(np.float32)
+    np.save(tmp_path / "A000001.npy", joints)
+    assert write_mirrors(tmp_path, ["A000001"]) == 1
+    np.testing.assert_array_equal(np.load(tmp_path / "MA000001.npy"), swap_left_right(joints))
+    assert write_mirrors(tmp_path, ["A000001"]) == 0
+
+
+def test_placeholder_texts_cover_the_clip_and_its_mirror(tmp_path):
+    assert write_placeholder_texts(tmp_path, ["A000001"]) == 2
+    for clip in ("A000001", "MA000001"):
+        annotations = parse_text_file(tmp_path / f"{clip}.txt")
+        assert [annotation.caption for annotation in annotations] == ["a person moves."]
