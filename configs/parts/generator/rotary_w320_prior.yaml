@@ -1,0 +1,7 @@
+generator:
+  use_end_token: true
+  use_kernel: true
+  position: rotary
+  d_model: 320
+  dt_rank: 20
+  text_bias_std: 0.02

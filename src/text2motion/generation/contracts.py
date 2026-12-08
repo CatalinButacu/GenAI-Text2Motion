@@ -118,6 +118,7 @@ class GeneratorConfig:
     dt_rank: int = 32
     n_heads: int = 8
     position: PositionEncoding = PositionEncoding.LEARNED
+    text_bias_std: float = 0.0
 
 
 ############################################################

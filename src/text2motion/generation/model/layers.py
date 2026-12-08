@@ -39,6 +39,17 @@ def zero_linear_bias(layer: nn.Linear) -> None:
     nn.init.zeros_(layer.bias)
 
 
+def init_text_bias(layer: nn.Linear, std: float) -> None:
+    if std < 0:
+        raise ValueError(f"text_bias_std must be >= 0, got {std}")
+    if std == 0:
+        zero_linear_bias(layer)
+        return
+    if layer.bias is None:
+        raise ValueError("text_bias_std needs a text projection with a bias")
+    nn.init.normal_(layer.bias, std=std)
+
+
 def init_residual_output(layer: nn.Linear, residual_count: int) -> None:
     if residual_count < 1:
         raise ValueError(f"residual_count must be >= 1, got {residual_count}")

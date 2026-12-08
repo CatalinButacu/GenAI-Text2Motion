@@ -14,7 +14,11 @@ from text2motion.generation.contracts import (
     StreamAnchors,
 )
 from text2motion.generation.model.backbones import instantiate_backbone
-from text2motion.generation.model.layers import init_reference_embedding, zero_linear_bias
+from text2motion.generation.model.layers import (
+    init_reference_embedding,
+    init_text_bias,
+    zero_linear_bias,
+)
 from text2motion.generation.model.streaming.budget import (
     check_anchor_position_limit,
     check_budget_values,
@@ -46,7 +50,7 @@ class MotionTokenGenerator(nn.Module):
             zero_linear_bias(head)
         self.token_emb = nn.ModuleList(token_emb)
         self.text_proj = nn.Linear(cfg.d_text, cfg.d_model)
-        zero_linear_bias(self.text_proj)
+        init_text_bias(self.text_proj, cfg.text_bias_std)
         self.heads = nn.ModuleList(heads)
         self.emb_drop = nn.Dropout(cfg.dropout)
         self.backbone = instantiate_backbone(cfg)

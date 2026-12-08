@@ -267,6 +267,7 @@
         "num_codebooks",
         "per_step_text",
         "position",
+        "text_bias_std",
         "text_prefix_len",
         "use_end_token",
         "use_kernel"
@@ -912,6 +913,7 @@
         "num_codebooks",
         "per_step_text",
         "position",
+        "text_bias_std",
         "text_prefix_len",
         "use_end_token",
         "use_kernel"
