@@ -61,6 +61,7 @@ class GeneratorFreeze(StrEnum):
     NONE = "none"
     BACKBONE = "backbone"
     LOWER_HALF = "lower_half"
+    MOTION = "motion"
 
 
 ############################################################
@@ -92,6 +93,9 @@ class OverfitCriteria:
 
 DEFAULT_OVERFIT_CRITERIA = OverfitCriteria()
 PRETRAINED_OVERFIT_CRITERIA = OverfitCriteria(max_total_ratio=math.inf)
+WIRING_OVERFIT_CRITERIA = OverfitCriteria(
+    min_token_accuracy=0.0, max_ce=math.inf, max_total_ratio=0.7
+)
 
 
 ############################################################
@@ -119,6 +123,8 @@ class GeneratorConfig:
     n_heads: int = 8
     position: PositionEncoding = PositionEncoding.LEARNED
     text_bias_std: float = 0.0
+    text_mapper_hidden: int = 0
+    text_mapper_tokens: int = 1
 
 
 ############################################################

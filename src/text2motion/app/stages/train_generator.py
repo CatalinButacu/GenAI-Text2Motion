@@ -28,9 +28,11 @@ from text2motion.dataset.training.module import MotionDataModule
 from text2motion.generation.contracts import (
     DEFAULT_OVERFIT_CRITERIA,
     PRETRAINED_OVERFIT_CRITERIA,
+    WIRING_OVERFIT_CRITERIA,
+    GeneratorFreeze,
     OverfitCriteria,
 )
-from text2motion.generation.model.generator import MotionTokenGenerator
+from text2motion.generation.model.generator import MotionTokenGenerator, load_motion_prior
 from text2motion.generation.model.spec import GeneratorModelSpec
 from text2motion.generation.model.text_encoder import CLIPTextEncoder, FrozenTextStates
 from text2motion.generation.training.epochs import CheckpointSink, train_generator
@@ -48,7 +50,7 @@ def initial_generator(
     if init_ckpt is None:
         return module
     generator_state, _, _ = load_generator_checkpoint(init_ckpt, map_location=device)
-    module.load_state_dict(generator_state)
+    load_motion_prior(module, generator_state)
     logger.info(f"initialised generator from pretrained {init_ckpt}")
     return module
 
@@ -71,7 +73,7 @@ def prepare_generator(app: ApplicationContext, args: TrainGeneratorRequest) -> G
     tokenizer_ckpt = args.tokenizer_ckpt or app.config.paths.tokenizer_checkpoint
     tokenizer = app.models.load_tokenizer(tokenizer_ckpt)
     architecture = app.models.resolve_training_spec(args.backbone, tokenizer.codebook_size)
-    verify_overfit_gate(args, tokenizer_ckpt, architecture)
+    verify_overfit_gate(args, tokenizer_ckpt, architecture, app.config.train.freeze)
     module = build_generator_module(app, args, architecture)
     text_encoder = app.models.load_text_encoder()
     repository = app.create_motion_repository()
@@ -102,14 +104,17 @@ def check_protocol_inputs(app: ApplicationContext, args: TrainGeneratorRequest) 
 
 
 def verify_overfit_gate(
-    args: TrainGeneratorRequest, tokenizer_ckpt: str | Path, architecture: GeneratorModelSpec
+    args: TrainGeneratorRequest,
+    tokenizer_ckpt: str | Path,
+    architecture: GeneratorModelSpec,
+    freeze: GeneratorFreeze,
 ) -> None:
     OverfitGate.load(args.overfit_gate).verify_setup(
         config_path=args.config,
         tokenizer_ckpt=tokenizer_ckpt,
         backbone=args.backbone,
         resolved_config=architecture.as_dict(),
-        criteria=overfit_criteria(args.init_ckpt),
+        criteria=overfit_criteria(args.init_ckpt, freeze),
     )
     logger.info(f"verified mandatory real-batch overfit gate: {args.overfit_gate}")
 
@@ -219,5 +224,7 @@ def make_save_best(
     return save_best
 
 
-def overfit_criteria(init_ckpt: Path | None) -> OverfitCriteria:
+def overfit_criteria(init_ckpt: Path | None, freeze: GeneratorFreeze) -> OverfitCriteria:
+    if freeze == GeneratorFreeze.MOTION:
+        return WIRING_OVERFIT_CRITERIA
     return DEFAULT_OVERFIT_CRITERIA if init_ckpt is None else PRETRAINED_OVERFIT_CRITERIA

@@ -15,8 +15,9 @@ from text2motion.generation.contracts import (
 )
 from text2motion.generation.model.backbones import instantiate_backbone
 from text2motion.generation.model.layers import (
+    TextMapper,
+    build_text_path,
     init_reference_embedding,
-    init_text_bias,
     zero_linear_bias,
 )
 from text2motion.generation.model.streaming.budget import (
@@ -34,11 +35,7 @@ from text2motion.generation.model.streaming.loop import stream_indices
 class MotionTokenGenerator(nn.Module):
     def __init__(self, cfg: GeneratorConfig) -> None:
         super().__init__()
-        if cfg.per_step_text and cfg.text_prefix_len != 1:
-            raise ValueError(
-                f"per_step_text adds the one-vector text prefix to every token; "
-                f"text_prefix_len must be 1, got {cfg.text_prefix_len}"
-            )
+        check_text_options(cfg)
         self.cfg = cfg
         self.end_id = cfg.codebook_size if cfg.use_end_token else None
         vocab = cfg.codebook_size + (1 if cfg.use_end_token else 0)
@@ -49,8 +46,13 @@ class MotionTokenGenerator(nn.Module):
         for head in heads:
             zero_linear_bias(head)
         self.token_emb = nn.ModuleList(token_emb)
-        self.text_proj = nn.Linear(cfg.d_text, cfg.d_model)
-        init_text_bias(self.text_proj, cfg.text_bias_std)
+        self.text_proj = build_text_path(
+            cfg.d_text,
+            cfg.d_model,
+            cfg.text_mapper_hidden,
+            cfg.text_mapper_tokens,
+            cfg.text_bias_std,
+        )
         self.heads = nn.ModuleList(heads)
         self.emb_drop = nn.Dropout(cfg.dropout)
         self.backbone = instantiate_backbone(cfg)
@@ -136,3 +138,36 @@ class MotionTokenGenerator(nn.Module):
         recent.clear()
         recent.extend(context)
         return context
+
+
+def check_text_options(cfg: GeneratorConfig) -> None:
+    if cfg.per_step_text and cfg.text_prefix_len != 1:
+        raise ValueError(
+            f"per_step_text adds the one-vector text prefix to every token; "
+            f"text_prefix_len must be 1, got {cfg.text_prefix_len}"
+        )
+    if cfg.per_step_text and cfg.text_mapper_tokens != 1:
+        raise ValueError(
+            "per_step_text adds one text vector per token; it cannot use a multi-token text mapper"
+        )
+
+
+PRIOR_TEXT_KEYS = ("text_proj.weight", "text_proj.bias")
+
+
+def load_motion_prior(module: MotionTokenGenerator, state: dict[str, torch.Tensor]) -> None:
+    if not isinstance(module.text_proj, TextMapper):
+        module.load_state_dict(state)
+        return
+    if set(PRIOR_TEXT_KEYS) - set(state):
+        raise ValueError(f"the prior state has no one-token text layer {PRIOR_TEXT_KEYS}")
+    motion = {key: value for key, value in state.items() if key not in PRIOR_TEXT_KEYS}
+    result = module.load_state_dict(motion, strict=False)
+    missing = [key for key in result.missing_keys if not key.startswith("text_proj.")]
+    if missing or result.unexpected_keys:
+        raise ValueError(
+            f"prior does not fit the motion model: missing {missing}, unexpected {result.unexpected_keys}"
+        )
+    module.text_proj.start_from_prefix(
+        state["text_proj.bias"].to(module.text_proj.output_layer().bias.device)
+    )

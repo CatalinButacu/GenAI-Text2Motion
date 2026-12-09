@@ -82,12 +82,27 @@ def partition_parameters(
 def freeze_generator_blocks(generator: MotionTokenGenerator, policy: GeneratorFreeze) -> None:
     if policy == GeneratorFreeze.NONE:
         return
+    if policy == GeneratorFreeze.MOTION:
+        freeze_motion_model(generator)
+        return
     blocks = list(cast("nn.ModuleList", generator.backbone.blocks))
     if policy == GeneratorFreeze.BACKBONE:
         generator.backbone.requires_grad_(False)
         return
     for block in blocks[: len(blocks) // 2]:
         block.requires_grad_(False)
+
+
+def freeze_motion_model(generator: MotionTokenGenerator) -> None:
+    generator.requires_grad_(False)
+    generator.text_proj.requires_grad_(True)
+    stray = [
+        name
+        for name, parameter in generator.named_parameters()
+        if parameter.requires_grad and not name.startswith("text_proj.")
+    ]
+    if stray:
+        raise RuntimeError(f"the motion freeze left trainable motion parameters: {stray}")
 
 
 def warmup_cosine_factor(step: int, warmup: int, total_steps: int, floor: float) -> float:

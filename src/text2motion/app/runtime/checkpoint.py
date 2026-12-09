@@ -20,7 +20,9 @@ _BUNDLE_VERSION = 1
 GENERATOR_EXECUTION_FIELDS = frozenset({"use_kernel"})
 
 
-GENERATOR_FIELDS_ADDED_LATER = MappingProxyType({"per_step_text": False})
+GENERATOR_FIELDS_ADDED_LATER = MappingProxyType(
+    {"per_step_text": False, "text_bias_std": 0.0, "text_mapper_hidden": 0, "text_mapper_tokens": 1}
+)
 
 
 ############################################################

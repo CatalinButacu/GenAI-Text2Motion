@@ -268,6 +268,8 @@
         "per_step_text",
         "position",
         "text_bias_std",
+        "text_mapper_hidden",
+        "text_mapper_tokens",
         "text_prefix_len",
         "use_end_token",
         "use_kernel"
@@ -914,6 +916,8 @@
         "per_step_text",
         "position",
         "text_bias_std",
+        "text_mapper_hidden",
+        "text_mapper_tokens",
         "text_prefix_len",
         "use_end_token",
         "use_kernel"

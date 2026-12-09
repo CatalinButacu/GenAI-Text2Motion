@@ -50,6 +50,58 @@ def init_text_bias(layer: nn.Linear, std: float) -> None:
     nn.init.normal_(layer.bias, std=std)
 
 
+MAPPER_START_STD = 1e-3
+
+
+############################################################
+#       TextMapper
+############################################################
+class TextMapper(nn.Module):
+    def __init__(self, d_text: int, hidden: int, tokens: int, d_model: int) -> None:
+        super().__init__()
+        if hidden < 1 or tokens < 1:
+            raise ValueError(
+                f"text mapper needs hidden >= 1 and tokens >= 1, got {hidden}, {tokens}"
+            )
+        self.tokens = tokens
+        self.d_model = d_model
+        self.net = nn.Sequential(
+            nn.Linear(d_text, hidden), nn.GELU(), nn.Linear(hidden, tokens * d_model)
+        )
+
+    def output_layer(self) -> nn.Linear:
+        layer = self.net[2]
+        if not isinstance(layer, nn.Linear):
+            raise TypeError(f"the text mapper output must be a Linear layer, got {type(layer)}")
+        return layer
+
+    def forward(self, text: torch.Tensor) -> torch.Tensor:
+        batch, length, _ = text.shape
+        return self.net(text).reshape(batch, length * self.tokens, self.d_model)
+
+    def start_from_prefix(self, prefix_bias: torch.Tensor) -> None:
+        if prefix_bias.shape != (self.d_model,):
+            raise ValueError(
+                f"prior prefix bias must have shape ({self.d_model},), got {tuple(prefix_bias.shape)}"
+            )
+        last = self.output_layer()
+        with torch.no_grad():
+            nn.init.normal_(last.weight, std=MAPPER_START_STD)
+            last.bias.copy_(prefix_bias.repeat(self.tokens))
+
+
+def build_text_path(
+    d_text: int, d_model: int, hidden: int, tokens: int, bias_std: float
+) -> nn.Module:
+    if hidden == 0 and tokens == 1:
+        layer = nn.Linear(d_text, d_model)
+        init_text_bias(layer, bias_std)
+        return layer
+    mapper = TextMapper(d_text, hidden, tokens, d_model)
+    init_text_bias(mapper.output_layer(), bias_std)
+    return mapper
+
+
 def init_residual_output(layer: nn.Linear, residual_count: int) -> None:
     if residual_count < 1:
         raise ValueError(f"residual_count must be >= 1, got {residual_count}")

@@ -99,9 +99,9 @@ def run_sanity_overfit(app: ApplicationContext, args: SanityOverfitRequest) -> N
         batch.lengths.to(app.device),
         list(batch.captions),
         args.steps,
-        overfit_criteria(args.init_ckpt),
+        overfit_criteria(args.init_ckpt, app.config.train.freeze),
     )
     gate = make_overfit_gate(args, architecture, metrics)
-    gate.validate_metrics(overfit_criteria(args.init_ckpt))
+    gate.validate_metrics(overfit_criteria(args.init_ckpt, app.config.train.freeze))
     gate.save(args.overfit_gate)
     logger.info(f"PASS: wrote real-batch overfit gate -> {args.overfit_gate}")
