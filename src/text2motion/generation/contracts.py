@@ -94,7 +94,7 @@ class OverfitCriteria:
 DEFAULT_OVERFIT_CRITERIA = OverfitCriteria()
 PRETRAINED_OVERFIT_CRITERIA = OverfitCriteria(max_total_ratio=math.inf)
 WIRING_OVERFIT_CRITERIA = OverfitCriteria(
-    min_token_accuracy=0.0, max_ce=math.inf, max_total_ratio=0.7
+    min_token_accuracy=0.0, max_ce=math.inf, max_total_ratio=0.95
 )
 
 

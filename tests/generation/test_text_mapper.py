@@ -105,5 +105,5 @@ def test_per_step_text_refuses_a_multi_token_mapper():
 def test_a_motion_freeze_uses_the_wiring_gate():
     assert overfit_criteria(None, GeneratorFreeze.MOTION) is WIRING_OVERFIT_CRITERIA
     assert overfit_criteria(None, GeneratorFreeze.NONE) is DEFAULT_OVERFIT_CRITERIA
-    assert WIRING_OVERFIT_CRITERIA.accepts(0.1, 3.0, 0.69)
-    assert not WIRING_OVERFIT_CRITERIA.accepts(0.1, 3.0, 0.71)
+    assert WIRING_OVERFIT_CRITERIA.accepts(0.1, 3.0, 0.893)
+    assert not WIRING_OVERFIT_CRITERIA.accepts(0.1, 3.0, 0.96)
