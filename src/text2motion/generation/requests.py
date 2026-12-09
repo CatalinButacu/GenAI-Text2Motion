@@ -34,7 +34,7 @@ class GeneratorTrainingRequest:
     checkpoint_name: str | None = None
     resume: bool = False
     fresh_selection: bool = False
-    patience: int = 0
+    patience: int = 10
     accept_legacy_resume: bool = False
     extend_schedule: bool = False
     clean_ce: bool = True

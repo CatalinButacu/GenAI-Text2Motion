@@ -41,7 +41,7 @@
 
 - Decide with a two-sided test: measure both options in one process before a choice.
 - Run a long GPU job as a detached process (`Start-Process`, a pid file, a log file), never as a child of the chat session. Run one GPU job at a time. RAM is tight (16 GB).
-- Each new training run: overfit gate first, seed 2026 only, both twins changed together, selection on validation only, clean validation CE every 5 epochs, stop after 10 epochs without a lower validation CE (`--val_ce_patience 10`, evaluation every 5 epochs); five retries are allowed, ties count, and an improvement resets patience. Preserve the counter on resume; `--fresh_selection` explicitly resets selection. Keep completed experiments' original recipes unchanged. Runs before 2026-11-23 are historical and do not enter the paper.
+- Each new training run: overfit gate first, seed 2026 only, both twins changed together, selection on validation only, a validation check every 5 epochs, stop after 10 checks without a better validation FID (`--patience 10`, owner rule 2026-12-09); an improvement resets patience. Validation CE is logged, not used to stop (`--val_ce_patience 0`). Preserve the counter on resume; `--fresh_selection` explicitly resets selection. Keep completed experiments' original recipes unchanged. Runs before 2026-11-23 are historical and do not enter the paper.
 - Benchmarks must use the training precision (TF32 by default).
 
 ## Big decisions

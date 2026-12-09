@@ -134,7 +134,7 @@ class TrainGeneratorRequest(CommandRequest):
     )
     patience: int = Field(
         default=GeneratorTrainingRequest().patience,
-        description="stop after this many validations without a better FID; 0 never stops early",
+        description="stop after this many validations without a better FID (default 10, owner rule 2026-12-09); 0 never stops early",
     )
     clean_ce: bool = Field(
         default=GeneratorTrainingRequest().clean_ce,
