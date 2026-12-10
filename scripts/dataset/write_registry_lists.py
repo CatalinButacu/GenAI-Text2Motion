@@ -1,4 +1,4 @@
-# $env:PYTHONPATH="src"; .\.venv\Scripts\python.exe scripts/dataset/write_registry_lists.py --registry data/splits/registry_v2
+# $env:PYTHONPATH="src"; .\.venv\Scripts\python.exe scripts/dataset/write_registry_lists.py --registry data/splits/registry_v3
 from __future__ import annotations
 
 import argparse

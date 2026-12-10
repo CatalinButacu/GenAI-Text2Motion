@@ -149,14 +149,16 @@ def test_view_faults_are_caught(tmp_path: Path):
 
 
 def test_a_changed_input_makes_the_registry_stale(tmp_path: Path):
-    files = {name: tmp_path / name for name in ("i.csv", "m.csv", "h.csv", "b.csv")}
+    files = {name: tmp_path / name for name in ("i.csv", "m.csv", "h.csv", "b.csv", "w.csv")}
     for path in files.values():
         path.write_text("a\n", encoding="utf-8")
     splits = tmp_path / "splits"
     splits.mkdir()
     for split in ("train", "val", "test"):
         (splits / f"{split}.txt").write_text("", encoding="utf-8")
-    inputs = SourceInputs(files["i.csv"], splits, files["m.csv"], files["h.csv"], files["b.csv"])
+    inputs = SourceInputs(
+        files["i.csv"], splits, files["m.csv"], files["h.csv"], files["b.csv"], files["w.csv"]
+    )
     (tmp_path / "summary.json").write_text(
         json.dumps({"inputs": fingerprints(inputs)}), encoding="utf-8"
     )
@@ -198,5 +200,5 @@ def test_the_real_registry_passes_every_check():
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    report = module.all_problems(Path("data/splits/registry_v2"), Path("data/views"))
+    report = module.all_problems(Path("data/splits/registry_v3"), Path("data/views"))
     assert {check: problems for check, problems in report.items() if problems} == {}

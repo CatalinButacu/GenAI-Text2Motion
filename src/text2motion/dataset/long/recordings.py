@@ -156,3 +156,41 @@ class BabelLongSource:
                 features = run_features(run, self.view / FEATURES_FOLDER)
                 chosen.append(LabeledRecording(features, labels))
         return tuple(chosen)
+
+
+def timed_frames(labels: list[list], fps: int, frames: int) -> tuple[tuple[int, int, str], ...]:
+    found = set()
+    for start, end, text in labels:
+        first, last = max(round(start * fps), 0), min(round(end * fps), frames)
+        if last > first:
+            found.add((first, last, str(text)))
+    return tuple(sorted(found))
+
+
+############################################################
+#       WholeLongSource
+############################################################
+@dataclass(frozen=True)
+class WholeLongSource:
+    view: Path
+    labels: Path
+    fps: int
+    min_frames: int = 1
+
+    def __post_init__(self) -> None:
+        if self.fps <= 0 or self.min_frames <= 0:
+            raise ValueError(
+                f"fps and min_frames must be positive, got {self.fps}, {self.min_frames}"
+            )
+
+    def recordings(self) -> tuple[LabeledRecording, ...]:
+        timed = json.loads(self.labels.read_text(encoding="utf-8"))
+        chosen = []
+        for name in sorted(legal_names(self.view)):
+            if name not in timed:
+                raise KeyError(f"{name} is legal in {self.view} but has no labels in {self.labels}")
+            features = np.load(self.view / FEATURES_FOLDER / f"{name}.npy")
+            labels = timed_frames(timed[name], self.fps, len(features))
+            if len(features) >= self.min_frames and labels:
+                chosen.append(LabeledRecording(features, labels))
+        return tuple(chosen)

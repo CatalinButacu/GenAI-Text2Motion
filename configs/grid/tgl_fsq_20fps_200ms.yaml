@@ -1,0 +1,56 @@
+# legal token grid cell tgl_fsq_20fps_200ms: 20 fps, 200 ms, 4 frames per token
+seed: 2026
+device: cuda
+data:
+  track: hml3d263
+  sources:
+  - humanml3d
+  - motion_only
+  - humman
+  mirror_augment: true
+  fps: 20
+  max_motion_len: 196
+  min_motion_len: 40
+  train_list: train_legal.txt
+generator:
+  max_seq_len: 160
+paths:
+  eval_matcher: data/models/evaluator/extracted/text_mot_match/model/finest.tar
+  eval_stats_dir: data/models/evaluator/extracted/Comp_v6_KLD005/meta
+  glove_dir: data/models/glove
+  smplx_models: data/models/smplx_models
+  cache_dir: data/.cache
+  checkpoints_dir: runs/checkpoints
+  outputs_dir: runs/outputs
+  hml3d_master: data/HumanML3D_120fps
+  hml3d_index_csv: data/HumanML3D_official/index.csv
+  texts_dir: data/HumanML3D_120fps/texts
+  source_masters:
+    babel: data/BABEL_120fps
+    humman: data/HuMMan_120fps
+    motion_only: data/MotionOnly_120fps
+avatar:
+  model_type: smplx
+  gender: neutral
+  use_pca: false
+  up_axis: z
+  models_path: data/models/smplx_models
+tokenizer:
+  width: 1024
+  num_quantizers: 8
+  fsq_levels:
+  - 8
+  - 8
+  - 4
+  - 4
+  causal: true
+  heading_correction: true
+  heading_weight: 0.01
+  downsample: 4
+  kind: fsq
+rvq_baseline:
+  width: 1024
+  downsample: 4
+  n_resblocks: 3
+  num_quantizers: 8
+  codebook_size: 1024

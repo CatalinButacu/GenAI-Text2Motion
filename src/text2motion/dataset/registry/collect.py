@@ -28,10 +28,18 @@ class SourceInputs:
     motion_only: Path = Path("data/MotionOnly_120fps/provenance.csv")
     humman: Path = Path("data/HuMMan_120fps/provenance.csv")
     babel_index: Path = Path("data/BABEL_120fps/index.csv")
+    babel_whole: Path = Path("data/BABELWhole_120fps/whole_recordings.csv")
 
     def files(self) -> tuple[Path, ...]:
         splits = tuple(self.hml3d_splits / f"{name}.txt" for name in ("train", "val", "test"))
-        return (self.hml3d_index, *splits, self.motion_only, self.humman, self.babel_index)
+        return (
+            self.hml3d_index,
+            *splits,
+            self.motion_only,
+            self.humman,
+            self.babel_index,
+            self.babel_whole,
+        )
 
 
 def rows_of(path: Path) -> list[dict[str, str]]:
@@ -81,6 +89,10 @@ def babel_records(inputs: SourceInputs) -> Iterator[ClipRecord]:
     for row in rows_of(inputs.babel_index):
         clip = row["new_name"].removesuffix(".npy")
         yield record("babel", clip, row["source_path"], source_keys(row["source_path"]))
+    for row in rows_of(inputs.babel_whole):
+        yield record(
+            "babel_whole", row["new_name"], row["source_path"], source_keys(row["source_path"])
+        )
 
 
 COLLECTORS: Mapping[str, Callable[[SourceInputs], Iterator[ClipRecord]]] = MappingProxyType(
@@ -96,6 +108,7 @@ VIEW_PREFIXES: Mapping[str, str] = MappingProxyType(
         "HumanML3D_": "humanml3d",
         "MotionOnly_": "motion_only",
         "BABEL_": "babel",
+        "BABELWhole_": "babel_whole",
         "HuMMan_": "humman",
     }
 )

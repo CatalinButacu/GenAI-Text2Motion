@@ -1,4 +1,4 @@
-# $env:PYTHONPATH="src"; .\.venv\Scripts\python.exe scripts/dataset/validate_split_registry.py --registry data/splits/registry_v2
+# $env:PYTHONPATH="src"; .\.venv\Scripts\python.exe scripts/dataset/validate_split_registry.py --registry data/splits/registry_v3
 from __future__ import annotations
 
 import argparse

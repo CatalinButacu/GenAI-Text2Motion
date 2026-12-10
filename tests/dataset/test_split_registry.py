@@ -16,7 +16,7 @@ from text2motion.dataset.registry.assign import (
 from text2motion.dataset.registry.keys import base_clip, humman_keys, source_keys
 from text2motion.dataset.registry.lookup import SplitRegistry, write_registry
 
-REGISTRY = Path("data/splits/registry_v2")
+REGISTRY = Path("data/splits/registry_v3")
 
 
 def test_amass_humanact_and_humman_sources_get_recording_and_person_keys():

@@ -10,8 +10,10 @@ from text2motion.dataset.long.contracts import SegmentKind
 from text2motion.dataset.long.recordings import (
     BabelLongSource,
     ClipSpan,
+    WholeLongSource,
     planned_runs,
     run_features,
+    timed_frames,
 )
 from text2motion.dataset.registry.lookup import SplitRegistry
 from text2motion.dataset.sources.babel.labels import BABEL_TRAINING_SETS
@@ -116,9 +118,40 @@ def test_real_babel_runs_are_train_legal_and_load():
         view, Path("data/BABEL_120fps/babel_clips.csv"), Path("data/raw/babel/babel_v1.0_release")
     )
     runs = source.runs()
-    registry = SplitRegistry(Path("data/splits/registry_v2"))
+    registry = SplitRegistry(Path("data/splits/registry_v3"))
     assert len(runs) > 1000
     assert all(registry.train_legal("babel", name) for run in runs for name, _, _ in run.pieces)
     longest = max(runs, key=lambda run: run.frames)
     features = run_features(longest, view / "new_joint_vecs")
     assert features.shape == (longest.frames, DIM) and np.isfinite(features).all()
+
+
+def write_whole_view(view, names, legal):
+    (view / "new_joint_vecs").mkdir(parents=True)
+    for name in names:
+        np.save(view / "new_joint_vecs" / f"{name}.npy", np.zeros((40, 263), np.float32))
+    (view / "train_legal.txt").write_text("".join(f"{n}\n" for n in legal), encoding="utf-8")
+    return view
+
+
+def test_whole_labels_become_frames_inside_the_recording():
+    labels = [[0.0, 1.0, "walk"], [1.5, 9.0, "sit"], [3.0, 3.0, "empty"]]
+    assert timed_frames(labels, 20, 40) == ((0, 20, "walk"), (30, 40, "sit"))
+
+
+def test_whole_source_reads_only_legal_recordings(tmp_path):
+    view = write_whole_view(tmp_path / "view", ["W1", "W2"], ["W1", "MW1"])
+    labels = tmp_path / "labels.json"
+    labels.write_text(json.dumps({"W1": [[0.0, 1.0, "walk"]], "W2": [[0.0, 1.0, "run"]]}))
+    found = WholeLongSource(view, labels, fps=20).recordings()
+    assert [r.labels for r in found] == [((0, 20, "walk"),)]
+
+
+def test_whole_source_fails_loud_on_missing_labels_and_bad_settings(tmp_path):
+    view = write_whole_view(tmp_path / "view", ["W1"], ["W1"])
+    labels = tmp_path / "labels.json"
+    labels.write_text("{}")
+    with pytest.raises(KeyError, match="has no labels"):
+        WholeLongSource(view, labels, fps=20).recordings()
+    with pytest.raises(ValueError, match="positive"):
+        WholeLongSource(view, labels, fps=0)
