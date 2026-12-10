@@ -6,6 +6,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from text2motion.app.runtime.checkpoint import GENERATOR_FIELDS_ADDED_LATER
 from text2motion.generation.contracts import DEFAULT_OVERFIT_CRITERIA, Backbone, OverfitCriteria
 from text2motion.motion.storage import sha256_file
 
@@ -13,6 +14,10 @@ _GATE_FORMAT = "text2motion.real_batch_overfit_gate"
 
 
 _GATE_VERSION = 1
+
+
+def comparable_config(config: dict[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in config.items() if key != "dropout"}
 
 
 ############################################################
@@ -77,17 +82,15 @@ class OverfitGate:
             "config_sha256": sha256_file(config_path),
             "tokenizer_sha256": sha256_file(tokenizer_ckpt),
             "backbone": Backbone(backbone),
-            "resolved_generator_config": {
-                k: v for k, v in resolved_config.items() if k != "dropout"
-            },
+            "resolved_generator_config": comparable_config(resolved_config),
         }
         actual = {
             "config_sha256": self.config_sha256,
             "tokenizer_sha256": self.tokenizer_sha256,
             "backbone": self.backbone,
-            "resolved_generator_config": {
-                k: v for k, v in self.resolved_generator_config.items() if k != "dropout"
-            },
+            "resolved_generator_config": comparable_config(
+                {**GENERATOR_FIELDS_ADDED_LATER, **self.resolved_generator_config}
+            ),
         }
         for key, value in expected.items():
             if actual[key] != value:

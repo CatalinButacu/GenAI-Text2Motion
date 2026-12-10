@@ -671,6 +671,12 @@
         "title": "Save R1 Floor",
         "type": "number"
       },
+      "keep_checks": {
+        "default": false,
+        "description": "also save the EMA bundle at every validation check as <ckpt_name>_check<epoch>.pt, for selection after training",
+        "title": "Keep Checks",
+        "type": "boolean"
+      },
       "accept_legacy_resume": {
         "default": false,
         "description": "with --resume: load an old resume file; its RNG and schedule state start fresh",

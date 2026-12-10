@@ -146,6 +146,9 @@ def evaluate_validation(
     not_finite = sorted(name for name, value in metrics.items() if not math.isfinite(value))
     if not_finite:
         raise RuntimeError(f"epoch {epoch + 1}: evaluation metrics not finite: {not_finite}")
+    if outputs.on_check is not None:
+        with trainer.ema_weights():
+            outputs.on_check(epoch + 1, metrics["fid"])
     if is_eligible_improvement(metrics, selection.best_fid, request):
         selection.best_fid = metrics["fid"]
         selection.stale_evaluations = 0

@@ -22,6 +22,7 @@ from text2motion.app.stages.train_generator_setup import (
     make_evaluate,
     make_run_outputs,
     open_generator_run,
+    with_check_sink,
 )
 from text2motion.dataset.training.captioned import CaptionedMotionDataset
 from text2motion.dataset.training.module import MotionDataModule
@@ -199,7 +200,7 @@ def fit_generator(
         evaluate=evaluate,
         save_best=make_save_best(args, setup, checkpoint_path),
         resume_path=resume_path,
-        outputs=make_run_outputs(app, run_dir),
+        outputs=with_check_sink(make_run_outputs(app, run_dir), args, setup, checkpoint_path),
         ce_loaders=ce_loaders,
     )
     if setup.cache is not None:

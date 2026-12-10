@@ -1,0 +1,8 @@
+[
+ {
+  "from": "text2motion.app.stages.train_generator",
+  "to": "text2motion.app.stages.train_generator_setup",
+  "names": ["check_checkpoint_path", "with_check_sink"],
+  "copy": ["logger"]
+ }
+]

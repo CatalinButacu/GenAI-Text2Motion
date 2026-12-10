@@ -28,11 +28,14 @@ from text2motion.evaluation.embeddings import compute_guo_text_embeddings
 from text2motion.evaluation.metrics import fid
 from text2motion.generation.contracts import Backbone, StudioSamplingConfig
 from text2motion.motion.contracts import Split
+from text2motion.motion.recovery import recover_skeleton
+from text2motion.motion.representation import FPS
 
 logger = logging.getLogger(__name__)
 SHARED_CONTEXT = 16
 SEGMENT_FRAME_RANGE = (40, 196)
 SEED = 2026
+STILL_SPEED = 0.05
 
 
 @dataclass(frozen=True)
@@ -54,6 +57,17 @@ def memory_policies(window: int) -> tuple[MemoryPolicy, ...]:
         MemoryPolicy(f"window_{window}", 1, window),
         MemoryPolicy(f"reset_{every}_keep_{SHARED_CONTEXT}", every, SHARED_CONTEXT),
     )
+
+
+def chosen_policies(window: int, names: list[str] | None) -> tuple[MemoryPolicy, ...]:
+    policies = memory_policies(window)
+    if names is None:
+        return policies
+    known = {policy.name for policy in policies}
+    unknown = sorted(set(names) - known)
+    if unknown:
+        raise ValueError(f"unknown policies {unknown}; known: {sorted(known)}")
+    return tuple(policy for policy in policies if policy.name in names)
 
 
 def segment_frame_count(tokens: int, downsample: int) -> int:
@@ -87,6 +101,23 @@ def real_embeddings(evaluator, frames: int) -> np.ndarray:
     return evaluator.compute_motion_embeddings(crops)
 
 
+def segment_health(features: list[np.ndarray], segments: int, frames: int) -> list[dict]:
+    joints = [recover_skeleton(clip) for clip in features]
+    rows = []
+    for segment in range(segments):
+        cut = [j[segment * frames : (segment + 1) * frames] for j in joints]
+        speed = [np.linalg.norm(np.diff(c, axis=0), axis=-1).mean(axis=1) * FPS for c in cut]
+        root = [np.linalg.norm(np.diff(c[:, 0, [0, 2]], axis=0), axis=-1) * FPS for c in cut]
+        rows.append(
+            {
+                "joint_speed_m_per_s": float(np.mean([s.mean() for s in speed])),
+                "still_share": float(np.mean([(s < STILL_SPEED).mean() for s in speed])),
+                "root_speed_m_per_s": float(np.mean([r.mean() for r in root])),
+            }
+        )
+    return rows
+
+
 def run_policy(policy: MemoryPolicy, args, pipeline, evaluator, setup: StreamSetup) -> dict:
     tokens = args.segments * args.segment_tokens
     resources = evaluator.resources
@@ -108,6 +139,10 @@ def run_policy(policy: MemoryPolicy, args, pipeline, evaluator, setup: StreamSet
     fids = segment_fids(features, evaluator, setup.real_embeddings, args.segments, setup.frames)
     for row, value in zip(rows, fids, strict=True):
         row["fid"] = value
+    for row, health in zip(
+        rows, segment_health(features, args.segments, setup.frames), strict=True
+    ):
+        row.update(health)
     changes = {
         "text_distance": paired_change(np.asarray(measured["text_distance"])),
         "r_top1_fixed_pool": paired_change(np.asarray(measured["r_top1"])),
@@ -159,6 +194,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--batch_size", type=int, default=8)
     parser.add_argument("--cfg_scale", type=float, default=StudioSamplingConfig().cfg_scale)
     parser.add_argument("--device")
+    parser.add_argument("--policies", nargs="+", help="memory policy names to run; default all")
     args = parser.parse_args(with_parts_config(argv))
     check_args(args)
     return args
@@ -195,7 +231,7 @@ def main() -> None:
         setup = build_setup(args, app, pipeline, evaluator)
         results = {
             policy.name: run_policy(policy, args, pipeline, evaluator, setup)
-            for policy in memory_policies(args.window)
+            for policy in chosen_policies(args.window, args.policies)
         }
     args.out_path.parent.mkdir(parents=True, exist_ok=True)
     report = summary(args, setup, results, app.config.precision.value)

@@ -164,6 +164,10 @@ class TrainGeneratorRequest(CommandRequest):
         le=1,
         description="save the best-FID bundle only at an evaluation whose val R@1 is at least this value; an evaluation below it counts as no improvement; default 0 keeps every run unchanged",
     )
+    keep_checks: bool = Field(
+        default=False,
+        description="also save the EMA bundle at every validation check as <ckpt_name>_check<epoch>.pt, for selection after training",
+    )
     accept_legacy_resume: bool = Field(
         default=False,
         description="with --resume: load an old resume file; its RNG and schedule state start fresh",

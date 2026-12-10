@@ -1,17 +1,22 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from torch.utils.data import DataLoader
 
-from text2motion.app.requests.generator import TrainGeneratorRequest
+from text2motion.app.requests.generator import (
+    TrainGeneratorRequest,
+)
+from text2motion.app.runtime.checkpoint import GeneratorBundle
 from text2motion.app.runtime.context import ApplicationContext
 from text2motion.app.runtime.run_log import log_metrics, run_dir_to_continue, start_run
 from text2motion.dataset.training.batching import dataset_size
 from text2motion.dataset.training.module import MotionDataModule
-from text2motion.generation.contracts import SamplingConfig
+from text2motion.generation.contracts import (
+    SamplingConfig,
+)
 from text2motion.generation.model.generator import MotionTokenGenerator
 from text2motion.generation.model.spec import GeneratorModelSpec
 from text2motion.generation.model.text_encoder import CLIPTextEncoder, FrozenTextStates
@@ -127,3 +132,29 @@ def make_run_outputs(app: ApplicationContext, run_dir: Path) -> RunOutputs:
         on_metrics=lambda record: log_metrics(run_dir, record),
         failure_dump_path=app.failure_dump_path(run_dir),
     )
+
+
+def check_checkpoint_path(checkpoint_path: Path, epoch: int) -> Path:
+    return checkpoint_path.with_name(f"{checkpoint_path.stem}_check{epoch:03d}.pt")
+
+
+def with_check_sink(
+    outputs: RunOutputs, args: TrainGeneratorRequest, setup: GeneratorSetup, checkpoint_path: Path
+) -> RunOutputs:
+    if not args.keep_checks:
+        return outputs
+
+    def save_check(epoch: int, validation_fid: float) -> None:
+        path = check_checkpoint_path(checkpoint_path, epoch)
+        GeneratorBundle.capture(
+            setup.module,
+            setup.text_encoder,
+            backbone=args.backbone,
+            tokenizer_ckpt=setup.tokenizer_ckpt,
+            resolved_generator_config=setup.architecture.as_dict(),
+            epoch=epoch,
+            validation_fid=validation_fid,
+        ).save(path)
+        logger.info(f"  saved check bundle -> {path}")
+
+    return replace(outputs, on_check=save_check)

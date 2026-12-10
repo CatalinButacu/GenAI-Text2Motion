@@ -22,6 +22,7 @@ class Split(StrEnum):
 
 type MetricSink = Callable[[dict[str, object]], None]
 type Evaluator = Callable[[Split], dict[str, float]]
+type CheckSink = Callable[[int, float], None]
 
 
 def ignore_metrics(metrics: dict[str, object]) -> None:
@@ -36,6 +37,7 @@ class RunOutputs:
     run_dir: Path | None = None
     on_metrics: MetricSink = ignore_metrics
     failure_dump_path: Path | None = None
+    on_check: CheckSink | None = None
 
 
 NO_RUN_OUTPUTS = RunOutputs()

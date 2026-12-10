@@ -63,3 +63,23 @@ def test_segment_fids_score_each_segment_against_the_same_reference():
     )
     first, second = long_stream.segment_fids(features, evaluator, real, 2, 10)
     assert first < second
+
+
+def test_chosen_policies_keeps_order_and_rejects_unknown_names():
+    names = [policy.name for policy in long_stream.chosen_policies(35, ["full_context"])]
+    assert names == ["full_context"]
+    assert len(long_stream.chosen_policies(35, None)) == 3
+    with pytest.raises(ValueError, match="unknown policies"):
+        long_stream.chosen_policies(35, ["window_99"])
+
+
+def test_segment_health_separates_a_still_body_from_a_walking_one(monkeypatch):
+    monkeypatch.setattr(long_stream, "recover_skeleton", lambda clip: clip)
+    frames = 20
+    still = np.zeros((2 * frames, 22, 3))
+    walk = np.zeros((2 * frames, 22, 3))
+    walk[:, :, 0] = np.arange(2 * frames)[:, None] / long_stream.FPS
+    rows = long_stream.segment_health([still, walk], 2, frames)
+    assert rows[0]["still_share"] == pytest.approx(0.5)
+    assert rows[0]["root_speed_m_per_s"] == pytest.approx(0.5)
+    assert rows[1]["joint_speed_m_per_s"] == pytest.approx(0.5)

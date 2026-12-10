@@ -203,3 +203,32 @@ def test_overfit_gate_rejects_weak_accuracy(tmp_path):
             backbone=Backbone.MAMBA,
             resolved_config=resolved,
         )
+
+
+def test_a_gate_from_before_later_fields_still_verifies(tmp_path):
+    from text2motion.app.runtime.checkpoint import GENERATOR_FIELDS_ADDED_LATER
+
+    config_path = tmp_path / "config.yaml"
+    tokenizer_path = tmp_path / "tokenizer.pt"
+    config_path.write_text("seed: 2026\n", encoding="utf-8")
+    torch.save({"weight": torch.ones(1)}, tokenizer_path)
+    resolved = resolve_generator_config(ApplicationConfig(), "mamba", codebook_size=1024)
+    old = {k: v for k, v in resolved.items() if k not in GENERATOR_FIELDS_ADDED_LATER}
+    gate = OverfitGate(
+        config_sha256=sha256_file(config_path),
+        tokenizer_sha256=sha256_file(tokenizer_path),
+        backbone=Backbone.MAMBA,
+        resolved_generator_config=old,
+        batch_size=4,
+        steps=100,
+        first_total=10.0,
+        final_total=0.4,
+        token_accuracy=1.0,
+        ce=0.05,
+    )
+    gate.verify_setup(
+        config_path=config_path,
+        tokenizer_ckpt=tokenizer_path,
+        backbone=Backbone.MAMBA,
+        resolved_config=resolved,
+    )
