@@ -15,6 +15,7 @@ from text2motion.evaluation.metrics import replication_summary
 from text2motion.evaluation.nn_matcher import GuoEvaluationResources
 from text2motion.evaluation.samples import chosen_caption_index, deterministic_generation_seed
 from text2motion.generation.pipeline import TextToMotionGenerator
+from text2motion.motion.contracts import EvalProtocol
 from text2motion.motion.storage import FEATURES_DIR
 
 CLIPS = 40
@@ -128,13 +129,38 @@ def test_a_run_with_a_different_sample_set_stops_the_evaluation(monkeypatch):
 def test_the_test_split_keeps_the_mirrored_clips_like_the_official_loader(tmp_path):
     (tmp_path / "test.txt").write_text("000001\nM000001\n000002\n", encoding="utf-8")
     (tmp_path / "val.txt").write_text("000003\nM000003\n", encoding="utf-8")
-    resources = SimpleNamespace(motion_dataset_dir=tmp_path)
+    resources = SimpleNamespace(motion_dataset_dir=tmp_path, eval_protocol=EvalProtocol.OFFICIAL)
 
     test_ids = GuoEvaluationResources.clip_ids(cast(GuoEvaluationResources, resources), "test")
     val_ids = GuoEvaluationResources.clip_ids(cast(GuoEvaluationResources, resources), "val")
 
     assert test_ids == ["000001", "M000001", "000002"]
     assert val_ids == ["000003"]
+
+
+def test_the_strict_protocol_scores_the_strict_lists_with_the_same_population_rule(tmp_path):
+    (tmp_path / "test.txt").write_text("000001\n", encoding="utf-8")
+    (tmp_path / "val.txt").write_text("000003\n", encoding="utf-8")
+    (tmp_path / "test_strict.txt").write_text("000007\nM000007\n", encoding="utf-8")
+    (tmp_path / "val_strict.txt").write_text("000008\nM000008\n", encoding="utf-8")
+    resources = cast(
+        GuoEvaluationResources,
+        SimpleNamespace(motion_dataset_dir=tmp_path, eval_protocol=EvalProtocol.STRICT),
+    )
+
+    assert GuoEvaluationResources.clip_ids(resources, "test") == ["000007", "M000007"]
+    assert GuoEvaluationResources.clip_ids(resources, "val") == ["000008"]
+
+
+def test_strict_scoring_without_the_strict_list_fails_loud(tmp_path):
+    (tmp_path / "val.txt").write_text("000003\n", encoding="utf-8")
+    resources = cast(
+        GuoEvaluationResources,
+        SimpleNamespace(motion_dataset_dir=tmp_path, eval_protocol=EvalProtocol.STRICT),
+    )
+
+    with pytest.raises(FileNotFoundError, match="val_strict.txt"):
+        GuoEvaluationResources.clip_ids(resources, "val")
 
 
 def test_at_60_fps_the_sample_window_and_caption_times_scale_with_the_frame_rate(tmp_path):

@@ -20,6 +20,14 @@ class Split(StrEnum):
     TEST = "test"
 
 
+############################################################
+#       EvalProtocol
+############################################################
+class EvalProtocol(StrEnum):
+    OFFICIAL = "official"
+    STRICT = "strict"
+
+
 type MetricSink = Callable[[dict[str, object]], None]
 type Evaluator = Callable[[Split], dict[str, float]]
 type CheckSink = Callable[[int, float], None]

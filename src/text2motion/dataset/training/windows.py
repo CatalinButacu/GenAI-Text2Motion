@@ -9,6 +9,7 @@ import torch
 from torch.utils.data import Dataset
 
 from text2motion.dataset.contracts import MotionDataConfig
+from text2motion.dataset.splits.train_access import data_clip_ids
 from text2motion.dataset.training.batching import log_dropped_clips, pad_to_window
 from text2motion.dataset.training.clip_index import check_no_missing_files
 from text2motion.motion.contracts import (
@@ -19,7 +20,6 @@ from text2motion.motion.normalization import MotionScaler
 from text2motion.motion.representation import DIM
 from text2motion.motion.storage import (
     FEATURES_DIR,
-    base_clip_ids,
 )
 
 logger = logging.getLogger(__name__)
@@ -86,7 +86,7 @@ class MotionWindowDataset(Dataset):
         self._vec_dir = root / FEATURES_DIR
         self.scaler = MotionScaler.load(root, dim=DIM) if scaler is None else scaler
         self._min_len = data.min_motion_len
-        clip_names = base_clip_ids(root, split) if names is None else names
+        clip_names = data_clip_ids(root, split, data) if names is None else names
         self._ids, self._cache, self._frames, self.dropped_clip_ids = self.load_windowable_clips(
             clip_names
         )

@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 
 from text2motion.dataset.contracts import MotionDataConfig
+from text2motion.dataset.splits.train_access import ALLOWED_TRAIN_FILE
 from text2motion.dataset.training.windows import MixedWindowDataset, MotionWindowDataset
 from text2motion.motion.contracts import Split
 from text2motion.motion.normalization import MEAN_FILE, STD_FILE
@@ -19,9 +20,9 @@ def write_root(root, names_and_frames, with_split):
         features = np.random.default_rng(frames).standard_normal((frames, DIM)).astype(np.float32)
         np.save(root / FEATURES_DIR / f"{name}.npy", features)
     if with_split:
-        (root / SPLIT_FILES[Split.TRAIN]).write_text(
-            "\n".join(name for name, _ in names_and_frames) + "\n", encoding="utf-8"
-        )
+        listed = "".join(f"{name}\n" for name, _ in names_and_frames)
+        (root / SPLIT_FILES[Split.TRAIN]).write_text(listed, encoding="utf-8")
+        (root / ALLOWED_TRAIN_FILE).write_text(listed, encoding="utf-8")
     return root
 
 

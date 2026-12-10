@@ -15,10 +15,10 @@ from text2motion.evaluation.guo.vocabulary import (
     GuoWordPosVectorizer,
     create_guo_text_input_builder,
 )
-from text2motion.motion.contracts import Split
+from text2motion.motion.contracts import EvalProtocol, Split
 from text2motion.motion.normalization import MotionScaler
 from text2motion.motion.representation import DIM, FPS
-from text2motion.motion.storage import SPLIT_FILES, base_clip_ids, listed_clip_ids
+from text2motion.motion.storage import base_clip_ids, listed_clip_ids, split_file_name
 
 OFFICIAL_POPULATION_SPLITS = frozenset({Split.TEST})
 
@@ -47,6 +47,7 @@ class GuoEvaluationResources:
     build_guo_text_inputs: Callable
     tokenizer_downsample_factor: int
     data_fps: int = FPS
+    eval_protocol: EvalProtocol = EvalProtocol.OFFICIAL
 
     @classmethod
     def from_frozen_guo_assets(
@@ -82,8 +83,10 @@ class GuoEvaluationResources:
 
     def clip_ids(self, split: Split | str) -> list[str]:
         if Split(split) in OFFICIAL_POPULATION_SPLITS:
-            return listed_clip_ids(self.motion_dataset_dir / SPLIT_FILES[Split(split)])
-        return base_clip_ids(self.motion_dataset_dir, split)
+            return listed_clip_ids(
+                self.motion_dataset_dir / split_file_name(split, self.eval_protocol)
+            )
+        return base_clip_ids(self.motion_dataset_dir, split, self.eval_protocol)
 
     def normalize(self, feats):
         return self.dataset_motion_scaler.normalize(feats)

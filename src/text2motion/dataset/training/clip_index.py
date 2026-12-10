@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from text2motion.dataset.contracts import MotionDataConfig
-from text2motion.dataset.splits.train_access import split_clip_ids
+from text2motion.dataset.splits.train_access import data_clip_ids
 from text2motion.dataset.training.batching import log_dropped_clips
 from text2motion.dataset.training.captions import usable_annotations
 from text2motion.motion.contracts import Split
@@ -84,7 +84,9 @@ class ClipIndex:
         self._vec_dir = root / FEATURES_DIR
         self._text_dir = Path(texts_dir) if texts_dir is not None else root / TEXTS_DIR
 
-        self.ids, self.dropped_clip_ids = self.select_usable_clip_ids(split_clip_ids(root, split))
+        self.ids, self.dropped_clip_ids = self.select_usable_clip_ids(
+            data_clip_ids(root, split, data)
+        )
         log_dropped_clips(self.dropped_clip_ids, f"shorter than {self._min_len} frames")
         if not self.ids:
             raise RuntimeError(f"no usable clips for split {split!r} under {self._vec_dir}")

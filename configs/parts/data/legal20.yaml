@@ -1,0 +1,5 @@
+data:
+  fps: 20
+  max_motion_len: 196
+  min_motion_len: 40
+  train_list: train_legal.txt

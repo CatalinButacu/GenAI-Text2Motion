@@ -8,7 +8,7 @@ import numpy as np
 import torch
 
 from text2motion.dataset.training.captioned import check_no_missing_files
-from text2motion.motion.contracts import Split
+from text2motion.motion.contracts import EvalProtocol, Split
 from text2motion.motion.normalization import MotionScaler
 from text2motion.motion.recovery import recover_from_ric
 from text2motion.motion.representation import JOINTS
@@ -25,8 +25,9 @@ def select_reconstruction_evaluation_clip_ids(
     split: Split | str,
     max_clips: int | None = None,
     shuffle_seed: int | None = None,
+    protocol: EvalProtocol = EvalProtocol.OFFICIAL,
 ) -> list[str]:
-    ids = base_clip_ids(root, split)
+    ids = base_clip_ids(root, split, protocol)
     if shuffle_seed is not None:
         np.random.default_rng(shuffle_seed).shuffle(ids)
     return ids[:max_clips]
@@ -46,6 +47,7 @@ class ReconstructionSetup:
     max_clips: int | None = None
     shuffle_seed: int | None = None
     reconstruction_fid_scorer: ReconstructionFidScorer | None = None
+    eval_protocol: EvalProtocol = EvalProtocol.OFFICIAL
 
 
 @torch.no_grad()
@@ -68,7 +70,11 @@ def evaluate_tokenizer_reconstruction(
 
 def reconstruction_feature_paths(setup: ReconstructionSetup) -> list[Path]:
     ids = select_reconstruction_evaluation_clip_ids(
-        setup.root, setup.split, max_clips=setup.max_clips, shuffle_seed=setup.shuffle_seed
+        setup.root,
+        setup.split,
+        max_clips=setup.max_clips,
+        shuffle_seed=setup.shuffle_seed,
+        protocol=setup.eval_protocol,
     )
     feature_paths = [setup.root / FEATURES_DIR / f"{clip_id}.npy" for clip_id in ids]
     check_no_missing_files("feature", [str(path) for path in feature_paths if not path.is_file()])

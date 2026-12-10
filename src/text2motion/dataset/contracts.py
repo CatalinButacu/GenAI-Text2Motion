@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
+from text2motion.motion.contracts import EvalProtocol
 from text2motion.motion.representation import (
     FPS,
     RepresentationTrack,
@@ -163,6 +164,13 @@ class ClipWeighting(StrEnum):
     VERB = "verb"
 
 
+def require_list_file(name: str) -> None:
+    if not name.endswith(".txt") or "/" in name or "\\" in name:
+        raise ValueError(
+            f"data.train_list must be a .txt file name in the view folder, got {name!r}"
+        )
+
+
 ############################################################
 #       MotionDataConfig
 ############################################################
@@ -178,8 +186,11 @@ class MotionDataConfig:
     min_motion_len: int = 40
     fps: int = FPS
     view_method: str = "stride"
+    train_list: str = "train_allowed.txt"
+    eval_protocol: EvalProtocol = EvalProtocol.OFFICIAL
 
     def __post_init__(self) -> None:
+        require_list_file(self.train_list)
         if self.view_method not in VIEW_METHODS:
             raise ValueError(f"data.view_method {self.view_method!r} is not one of {VIEW_METHODS}")
         if self.fps <= 0:

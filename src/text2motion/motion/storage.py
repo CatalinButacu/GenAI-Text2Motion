@@ -13,7 +13,7 @@ from typing import Any
 import numpy as np
 import torch
 
-from text2motion.motion.contracts import Split, TextAnnotation
+from text2motion.motion.contracts import EvalProtocol, Split, TextAnnotation
 
 FEATURES_DIR = "new_joint_vecs"
 TEXTS_DIR = "texts"
@@ -27,10 +27,28 @@ logger = logging.getLogger(__name__)
 
 
 SPLIT_FILES = MappingProxyType({split: f"{split.value}.txt" for split in Split})
+STRICT_SPLIT_FILES = MappingProxyType(
+    {
+        Split.TRAIN: SPLIT_FILES[Split.TRAIN],
+        Split.VALIDATION: "val_strict.txt",
+        Split.TEST: "test_strict.txt",
+    }
+)
+PROTOCOL_SPLIT_FILES = MappingProxyType(
+    {EvalProtocol.OFFICIAL: SPLIT_FILES, EvalProtocol.STRICT: STRICT_SPLIT_FILES}
+)
 
 
-def base_clip_ids(root: Path, split: Split | str) -> list[str]:
-    split_path = Path(root) / SPLIT_FILES[Split(split)]
+def split_file_name(
+    split: Split | str, protocol: EvalProtocol | str = EvalProtocol.OFFICIAL
+) -> str:
+    return PROTOCOL_SPLIT_FILES[EvalProtocol(protocol)][Split(split)]
+
+
+def base_clip_ids(
+    root: Path, split: Split | str, protocol: EvalProtocol | str = EvalProtocol.OFFICIAL
+) -> list[str]:
+    split_path = Path(root) / split_file_name(split, protocol)
     if not split_path.is_file():
         raise FileNotFoundError(
             f"split file not found: {split_path} (copy the official {split} list there)"

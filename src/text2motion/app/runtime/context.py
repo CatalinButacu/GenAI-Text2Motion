@@ -107,7 +107,7 @@ class ApplicationContext:
                 "paths.eval_matcher and paths.eval_stats_dir must be set to score anything: FID "
                 "and R-precision are defined by the frozen Guo et al. evaluator (ADR 0001)."
             )
-        return GuoEvaluationResources.from_frozen_guo_assets(
+        resources = GuoEvaluationResources.from_frozen_guo_assets(
             motion_dataset_dir=required_path(path_config.hml3d_out_dir, "hml3d_out_dir"),
             eval_stats_dir=path_config.eval_stats_dir,
             eval_matcher=path_config.eval_matcher,
@@ -117,6 +117,7 @@ class ApplicationContext:
             device=self.device,
             data_fps=self.config.data.fps,
         )
+        return replace(resources, eval_protocol=self.config.data.eval_protocol)
 
     def create_humanml3d_generation_evaluator(
         self, vocab_dir: str | Path | None = None

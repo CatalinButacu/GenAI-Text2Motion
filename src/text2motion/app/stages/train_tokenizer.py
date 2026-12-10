@@ -112,6 +112,7 @@ def build_reconstruction_evaluator(
                 max_clips=args.max_eval_clips,
                 split=split,
                 reconstruction_fid_scorer=scorer,
+                eval_protocol=config.data.eval_protocol,
             ),
             downsample=config.tokenizer.downsample,
         )

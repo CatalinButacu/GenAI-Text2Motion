@@ -11,6 +11,7 @@ from text2motion.tokenization.network.base import TokenizerNetwork
 from text2motion.tokenization.reconstruction_metrics import (
     ReconstructionSetup,
     evaluate_tokenizer_reconstruction,
+    select_reconstruction_evaluation_clip_ids,
 )
 
 
@@ -107,3 +108,16 @@ def test_a_clip_with_nan_features_raises_with_its_name(tmp_path):
                 root=tmp_path, scaler=scaler, max_frames=30, split=Split.VALIDATION
             ),
         )
+
+
+def test_the_strict_protocol_picks_the_strict_reconstruction_clips(tmp_path):
+    from text2motion.motion.contracts import EvalProtocol
+
+    (tmp_path / "val.txt").write_text("000001\n", encoding="utf-8")
+    (tmp_path / "val_strict.txt").write_text("000002\n000003\n", encoding="utf-8")
+
+    official = select_reconstruction_evaluation_clip_ids(tmp_path, Split.VALIDATION)
+    strict = select_reconstruction_evaluation_clip_ids(
+        tmp_path, Split.VALIDATION, protocol=EvalProtocol.STRICT
+    )
+    assert (official, strict) == (["000001"], ["000002", "000003"])

@@ -74,3 +74,20 @@ def test_training_without_the_allowed_list_fails_loud(tmp_path: Path) -> None:
     (tmp_path / "train.txt").write_text("000001\n", encoding="utf-8")
     with _pytest.raises(FileNotFoundError, match="train_allowed"):
         split_clip_ids(tmp_path, Split.TRAIN)
+
+
+def test_the_strict_protocol_changes_val_and_test_but_not_train(tmp_path: Path) -> None:
+    from text2motion.dataset.contracts import MotionDataConfig
+    from text2motion.dataset.splits.train_access import data_clip_ids, split_clip_ids
+    from text2motion.motion.contracts import EvalProtocol, Split
+
+    (tmp_path / "train.txt").write_text("000001\n000004\n", encoding="utf-8")
+    (tmp_path / "train_allowed.txt").write_text("000001\n", encoding="utf-8")
+    (tmp_path / "val.txt").write_text("000002\n", encoding="utf-8")
+    (tmp_path / "val_strict.txt").write_text("000006\n", encoding="utf-8")
+    (tmp_path / "test_strict.txt").write_text("000007\n", encoding="utf-8")
+    strict = EvalProtocol.STRICT
+    assert split_clip_ids(tmp_path, Split.TRAIN, protocol=strict) == ["000001"]
+    assert split_clip_ids(tmp_path, Split.VALIDATION, protocol=strict) == ["000006"]
+    assert split_clip_ids(tmp_path, Split.TEST, protocol=strict) == ["000007"]
+    assert data_clip_ids(tmp_path, Split.TEST, MotionDataConfig(eval_protocol=strict)) == ["000007"]
