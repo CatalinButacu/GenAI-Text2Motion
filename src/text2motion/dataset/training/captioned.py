@@ -8,7 +8,14 @@ import torch
 from torch.utils.data import ConcatDataset, Dataset
 
 from text2motion.dataset.contracts import MotionDataConfig
-from text2motion.dataset.training.batching import item_rng
+from text2motion.dataset.long.builders import (
+    LabeledRecording,
+    real_sequence,
+    window_recording,
+    window_starts,
+)
+from text2motion.dataset.long.contracts import FrameWeighting
+from text2motion.dataset.training.batching import TimedMotionClip, item_rng
 from text2motion.dataset.training.captions import CaptionPicker
 from text2motion.dataset.training.clip_index import ClipIndex, check_no_missing_files
 from text2motion.dataset.training.sampling import (
@@ -24,7 +31,8 @@ from text2motion.motion.contracts import (
 from text2motion.motion.normalization import MotionScaler
 from text2motion.motion.representation import DIM
 
-__all__ = ("CaptionedMotionDataset", "check_no_missing_files")
+__all__ = ("CaptionedMotionDataset", "LongWindowDataset", "check_no_missing_files")
+TIMELINE_JOINER = ", then "
 
 
 ############################################################
@@ -135,3 +143,71 @@ class CombinedCaptionedDataset(ConcatDataset):
     def set_epoch(self, epoch: int) -> None:
         for part in self.parts:
             part.set_epoch(epoch)
+
+
+def timeline_caption(timeline: tuple[tuple[int, int, str], ...]) -> str:
+    texts: list[str] = []
+    for _, _, text in sorted(timeline):
+        if not texts or texts[-1] != text:
+            texts.append(text)
+    return TIMELINE_JOINER.join(texts)
+
+
+############################################################
+#       LongWindowDataset
+############################################################
+class LongWindowDataset(Dataset):
+    def __init__(
+        self,
+        recordings: tuple[LabeledRecording, ...],
+        window: int,
+        stride: int,
+        scaler: MotionScaler,
+        weighting: FrameWeighting,
+        transition_frames: int = 10,
+    ) -> None:
+        if transition_frames < 0:
+            raise ValueError(f"transition_frames must not be negative, got {transition_frames}")
+        self.transition_frames = transition_frames
+        self.recordings = recordings
+        self.window = window
+        self.scaler = scaler
+        self.weighting = weighting
+        self.starts = window_starts(recordings, window, stride)
+        if not self.starts:
+            raise ValueError(
+                f"no labeled window of {window} frames fits in {len(recordings)} recordings"
+            )
+
+    @property
+    def clip_weights(self) -> None:
+        return None
+
+    def captions(self) -> list[str]:
+        return sorted({timeline_caption(self.cut(index).labels) for index in range(len(self))})
+
+    def set_epoch(self, epoch: int) -> None:
+        if epoch < 0:
+            raise ValueError(f"epoch must not be negative, got {epoch}")
+
+    def cut(self, idx: int) -> LabeledRecording:
+        if not 0 <= idx < len(self.starts):
+            raise IndexError(f"index {idx} is out of range for {len(self.starts)} windows")
+        recording, start = self.starts[idx]
+        return window_recording(self.recordings[recording], start, self.window)
+
+    def __len__(self) -> int:
+        return len(self.starts)
+
+    def __getitem__(self, idx: int) -> TimedMotionClip:
+        piece = self.cut(idx)
+        weights = self.weighting.weights(real_sequence(piece, self.transition_frames, "window"))
+        features = self.scaler.normalize(piece.features)
+        recording, start = self.starts[idx]
+        clip = MotionClip(
+            features=torch.from_numpy(features),
+            frame_count=features.shape[0],
+            caption=timeline_caption(piece.labels),
+            clip_id=f"long{recording}@{start}",
+        )
+        return TimedMotionClip(clip, piece.labels, torch.from_numpy(weights))

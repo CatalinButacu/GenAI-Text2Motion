@@ -9,10 +9,13 @@ import torch
 from torch.utils.data import DataLoader, WeightedRandomSampler
 
 from text2motion.dataset.contracts import FEATURES_MANIFEST, MotionDataConfig
-from text2motion.dataset.training.batching import collate_motion_clips
+from text2motion.dataset.long.recordings import WholeLongSource
+from text2motion.dataset.long.registry import WEIGHTINGS, make
+from text2motion.dataset.training.batching import collate_motion_clips, collate_timed_clips
 from text2motion.dataset.training.captioned import (
     CaptionedMotionDataset,
     CombinedCaptionedDataset,
+    LongWindowDataset,
 )
 from text2motion.dataset.training.windows import (
     MixedWindowDataset,
@@ -44,6 +47,18 @@ def check_data_frame_rate(root: Path, fps: int) -> None:
     built = int(json.loads(manifest.read_text(encoding="utf-8"))["recipe"]["fps"])
     if built != fps:
         raise ValueError(f"{root} was built at {built} fps, but data.fps is {fps}")
+
+
+def long_window_dataset(data: MotionDataConfig, scaler: MotionScaler) -> LongWindowDataset:
+    check_data_frame_rate(Path(data.long_view), data.fps)
+    source = WholeLongSource(Path(data.long_view), Path(data.long_labels), data.fps)
+    return LongWindowDataset(
+        source.recordings(),
+        data.long_window_frames,
+        data.long_stride_frames,
+        scaler,
+        make(WEIGHTINGS, data.long_weighting),
+    )
 
 
 ############################################################
@@ -148,6 +163,23 @@ class MotionDataModule:
             prefetch_factor=2 if num_workers > 0 else None,
         )
 
+    def long_window_batch_loader(
+        self, batch_size: int, shuffle: bool, num_workers: int
+    ) -> DataLoader:
+        if self.extra_train:
+            raise ValueError("long windows and extra data.sources cannot be combined")
+        return DataLoader(
+            long_window_dataset(self.data, self.load_scaler()),
+            batch_size=batch_size,
+            shuffle=shuffle,
+            num_workers=num_workers,
+            collate_fn=collate_timed_clips,
+            drop_last=True,
+            pin_memory=True,
+            persistent_workers=num_workers > 0,
+            prefetch_factor=2 if num_workers > 0 else None,
+        )
+
     def captioned_batch_loader(
         self,
         split: Split | str,
@@ -156,6 +188,8 @@ class MotionDataModule:
         num_workers: int = 0,
     ) -> DataLoader:
         split = Split(split)
+        if split is Split.TRAIN and self.data.long_window_seconds > 0:
+            return self.long_window_batch_loader(batch_size, shuffle is not False, num_workers)
         dataset = self.captioned_dataset(split)
         shuffled = (split == Split.TRAIN) if shuffle is None else shuffle
         weights = dataset.clip_weights if shuffled else None

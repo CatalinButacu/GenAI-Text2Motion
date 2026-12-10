@@ -171,6 +171,18 @@ def require_list_file(name: str) -> None:
         )
 
 
+LONG_WEIGHTINGS = ("real_transitions", "soft_seams", "uniform")
+
+
+def check_long_windows(window: float, stride: float, fps: int, weighting: str) -> None:
+    if window < 0 or (window > 0 and stride <= 0):
+        raise ValueError(f"long windows need window >= 0 and stride > 0, got {window}, {stride}")
+    if window > 0 and min(round(window * fps), round(stride * fps)) < 1:
+        raise ValueError(f"long windows of {window} s every {stride} s are under one frame")
+    if window > 0 and weighting not in LONG_WEIGHTINGS:
+        raise ValueError(f"data.long_weighting {weighting!r} is not one of {LONG_WEIGHTINGS}")
+
+
 ############################################################
 #       MotionDataConfig
 ############################################################
@@ -188,9 +200,25 @@ class MotionDataConfig:
     view_method: str = "stride"
     train_list: str = "train_allowed.txt"
     eval_protocol: EvalProtocol = EvalProtocol.OFFICIAL
+    long_window_seconds: float = 0.0
+    long_stride_seconds: float = 10.0
+    long_view: Path = Path("data/views/BABELWhole_120fps_to_20fps_stride")
+    long_labels: Path = Path("data/BABELWhole_120fps/labels.json")
+    long_weighting: str = "uniform"
+
+    @property
+    def long_window_frames(self) -> int:
+        return round(self.long_window_seconds * self.fps)
+
+    @property
+    def long_stride_frames(self) -> int:
+        return round(self.long_stride_seconds * self.fps)
 
     def __post_init__(self) -> None:
         require_list_file(self.train_list)
+        check_long_windows(
+            self.long_window_seconds, self.long_stride_seconds, self.fps, self.long_weighting
+        )
         if self.view_method not in VIEW_METHODS:
             raise ValueError(f"data.view_method {self.view_method!r} is not one of {VIEW_METHODS}")
         if self.fps <= 0:

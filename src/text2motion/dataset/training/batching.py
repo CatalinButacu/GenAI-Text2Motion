@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Sized
+from dataclasses import dataclass
 
 import numpy as np
 import torch
@@ -11,10 +12,6 @@ from text2motion.motion.contracts import (
     MotionBatch,
     MotionClip,
 )
-
-logger = logging.getLogger(__name__)
-
-logger = logging.getLogger(__name__)
 
 logger = logging.getLogger(__name__)
 
@@ -59,6 +56,55 @@ def collate_motion_clips(clips: list[MotionClip]) -> MotionBatch:
         lengths=torch.tensor([clip.frame_count for clip in clips], dtype=torch.long),
         captions=[clip.caption or "" for clip in clips],
     )
+
+
+############################################################
+#       TimedMotionClip
+############################################################
+@dataclass(frozen=True)
+class TimedMotionClip:
+    clip: MotionClip
+    timeline: tuple[tuple[int, int, str], ...]
+    frame_weights: torch.Tensor
+
+
+############################################################
+#       TimedMotionBatch
+############################################################
+@dataclass(frozen=True)
+class TimedMotionBatch:
+    features: torch.Tensor
+    lengths: torch.Tensor
+    captions: list[str]
+    timelines: list[tuple[tuple[int, int, str], ...]]
+    frame_weights: torch.Tensor
+
+    def __len__(self) -> int:
+        return int(self.features.shape[0])
+
+    def to(self, device: str | torch.device) -> TimedMotionBatch:
+        return TimedMotionBatch(
+            self.features.to(device),
+            self.lengths.to(device),
+            self.captions,
+            self.timelines,
+            self.frame_weights.to(device),
+        )
+
+
+def collate_timed_clips(items: list[TimedMotionClip]) -> TimedMotionBatch:
+    for item in items:
+        if item.frame_weights.shape != (item.clip.frame_count,):
+            raise ValueError(
+                f"clip {item.clip.clip_id!r}: {tuple(item.frame_weights.shape)} frame weights "
+                f"for {item.clip.frame_count} frames"
+            )
+    batch = collate_motion_clips([item.clip for item in items])
+    weights = batch.features.new_zeros(batch.features.shape[:2])
+    for row, item in enumerate(items):
+        weights[row, : item.clip.frame_count] = item.frame_weights
+    timelines = [item.timeline for item in items]
+    return TimedMotionBatch(batch.features, batch.lengths, batch.captions, timelines, weights)
 
 
 def pad_to_window(clip: np.ndarray, window: int) -> np.ndarray:
