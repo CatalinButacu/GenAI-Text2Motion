@@ -123,6 +123,18 @@ class TokenPackPlan:
     stride: int
 
 
+STOP_METRICS = ("recon_fid", "feature_mse_norm", "feature_l2", "mpjpe_mm")
+
+
+def require_stop_rule(metric: str | None, target: float | None) -> None:
+    if (metric is None) != (target is None):
+        raise ValueError(f"stop_metric and stop_target go together, got {metric!r} and {target!r}")
+    if metric is not None and metric not in STOP_METRICS:
+        raise ValueError(f"stop_metric {metric!r} is not one of {STOP_METRICS}")
+    if target is not None and not target > 0:
+        raise ValueError(f"stop_target must be positive, got {target}")
+
+
 ############################################################
 #       TokenizerSchedule
 ############################################################
@@ -135,8 +147,11 @@ class TokenizerSchedule:
     max_steps: int | None = None
     lr_schedule: LearningRateSchedule = LearningRateSchedule.CONSTANT
     patience_epochs: int | None = None
+    stop_metric: str | None = None
+    stop_target: float | None = None
 
     def __post_init__(self) -> None:
+        require_stop_rule(self.stop_metric, self.stop_target)
         if self.patience_epochs is not None and self.patience_epochs < self.eval_every:
             raise ValueError(
                 f"patience_epochs ({self.patience_epochs}) must be at least eval_every "

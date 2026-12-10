@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from torch.utils.data import Dataset
+from torch.utils.data import ConcatDataset, Dataset
 
 from text2motion.dataset.contracts import MotionDataConfig
 from text2motion.dataset.splits.train_access import data_clip_ids
@@ -196,3 +196,25 @@ class MixedWindowDataset(Dataset):
     def __getitem__(self, index: int) -> MotionClip:
         source, position = self._plan[index]
         return (self._primary if source == 0 else self._extension)[position]
+
+
+############################################################
+#       PooledWindowDataset
+############################################################
+class PooledWindowDataset(ConcatDataset):
+    def __init__(self, parts: list[MotionWindowDataset]) -> None:
+        if len(parts) < 2:
+            raise ValueError(f"a pool needs at least two window datasets, got {len(parts)}")
+        scalers = {id(part.scaler) for part in parts}
+        if len(scalers) != 1:
+            raise ValueError("every pooled window dataset must share the primary scaler")
+        super().__init__(parts)
+        self.parts = parts
+
+    @property
+    def scaler(self) -> MotionScaler:
+        return self.parts[0].scaler
+
+    def set_epoch(self, epoch: int) -> None:
+        for part in self.parts:
+            part.set_epoch(epoch)

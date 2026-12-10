@@ -159,6 +159,8 @@ def tokenizer_schedule(args: TrainTokenizerRequest) -> TokenizerSchedule:
         args.max_steps,
         args.lr_schedule,
         args.patience_epochs,
+        args.stop_metric,
+        args.stop_target,
     )
 
 

@@ -147,6 +147,13 @@ def feature_distance_per_clip(reference: np.ndarray, reconstruction: np.ndarray)
     return feature_error.tolist()
 
 
+def normalized_error_per_clip(
+    reference: np.ndarray, reconstruction: np.ndarray, scaler: MotionScaler
+) -> list[float]:
+    offsets = scaler.normalize(reference) - scaler.normalize(reconstruction)
+    return (offsets**2).mean(axis=(-2, -1)).tolist()
+
+
 def joint_error_per_clip(
     reference: np.ndarray,
     reconstruction: np.ndarray,
@@ -184,17 +191,20 @@ def reconstruction_metrics(
     reconstructed_features: list[np.ndarray] = []
     joint_errors: list[float] = []
     feature_distances: list[float] = []
+    normalized_errors: list[float] = []
     for batch in split_into_batches(clips_by_length):
         reference, reconstruction = reconstruct_batch(module, setup, batch)
         reference_features.extend(reference)
         reconstructed_features.extend(reconstruction)
         feature_distances.extend(feature_distance_per_clip(reference, reconstruction))
+        normalized_errors.extend(normalized_error_per_clip(reference, reconstruction, setup.scaler))
         joint_errors.extend(joint_error_per_clip(reference, reconstruction, setup.joint_count))
 
     metrics = {
         "clips": len(reference_features),
         "mpjpe_mm": float(np.mean(joint_errors) * 1000.0),
         "feature_l2": float(np.mean(feature_distances)),
+        "feature_mse_norm": float(np.mean(normalized_errors)),
     }
     add_reconstruction_fid(metrics, setup, reference_features, reconstructed_features)
     return metrics

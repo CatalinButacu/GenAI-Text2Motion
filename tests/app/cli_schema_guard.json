@@ -300,6 +300,33 @@
         "description": "stop after this many epochs without a lower validation recon-FID; at least --eval_every; unset trains all epochs",
         "title": "Patience Epochs"
       },
+      "stop_metric": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "validation metric that ends the run at or below --stop_target: recon_fid, feature_mse_norm, feature_l2 or mpjpe_mm",
+        "title": "Stop Metric"
+      },
+      "stop_target": {
+        "anyOf": [
+          {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "value of --stop_metric that ends the run; set both or neither",
+        "title": "Stop Target"
+      },
       "num_workers": {
         "default": 0,
         "description": "data loader processes; 0 loads in the training process and needs the least RAM",

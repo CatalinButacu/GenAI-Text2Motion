@@ -145,10 +145,28 @@ def patience_message(schedule: TokenizerSchedule, trainer: TokenizerTrainer, epo
     )
 
 
-def budget_message(schedule: TokenizerSchedule, trainer: TokenizerTrainer, epoch: int) -> str:
+def target_message(schedule: TokenizerSchedule, metrics: dict[str, float]) -> str:
+    if schedule.stop_metric is None or schedule.stop_target is None:
+        return ""
+    if schedule.stop_metric not in metrics:
+        raise KeyError(
+            f"stop metric {schedule.stop_metric!r} is not measured; got {sorted(metrics)}"
+        )
+    value = metrics[schedule.stop_metric]
+    if value > schedule.stop_target:
+        return ""
+    return (
+        f"  validation {schedule.stop_metric} {value:.6f} reached the target "
+        f"{schedule.stop_target}; the run stops"
+    )
+
+
+def budget_message(
+    schedule: TokenizerSchedule, trainer: TokenizerTrainer, epoch: int, metrics: dict[str, float]
+) -> str:
     if budget_reached(schedule, trainer):
         return f"  step budget of {schedule.max_steps} steps reached; the run stops"
-    return patience_message(schedule, trainer, epoch)
+    return target_message(schedule, metrics) or patience_message(schedule, trainer, epoch)
 
 
 def train_tokenizer(
@@ -171,7 +189,7 @@ def train_tokenizer(
         metrics = validate_epoch(trainer, evaluate, outputs, epoch)
         best_fid = keep_best(trainer, checkpoint_path, best_fid, metrics, epoch)
         atomic_torch_save(trainer.resume_state(epoch, best_fid, outputs.run_dir), resume_path)
-        return budget_message(schedule, trainer, epoch)
+        return budget_message(schedule, trainer, epoch, metrics)
 
     run_epochs(
         start_epoch,

@@ -14,7 +14,11 @@ from text2motion.dataset.training.captioned import (
     CaptionedMotionDataset,
     CombinedCaptionedDataset,
 )
-from text2motion.dataset.training.windows import MixedWindowDataset, MotionWindowDataset
+from text2motion.dataset.training.windows import (
+    MixedWindowDataset,
+    MotionWindowDataset,
+    PooledWindowDataset,
+)
 from text2motion.motion.contracts import (
     Split,
 )
@@ -22,7 +26,6 @@ from text2motion.motion.normalization import MotionScaler
 from text2motion.motion.representation import DIM, FPS
 from text2motion.motion.storage import (
     FEATURES_DIR,
-    SPLIT_FILES,
     listed_clip_ids,
 )
 
@@ -86,14 +89,25 @@ class MotionDataModule:
         ]
         return CombinedCaptionedDataset(primary, *extras)
 
-    def window_dataset(self, split: Split | str, window: int) -> MotionWindowDataset:
-        return MotionWindowDataset(self.root, self.data, split, window, seed=self.seed)
+    def window_dataset(
+        self, split: Split | str, window: int
+    ) -> MotionWindowDataset | PooledWindowDataset:
+        primary = MotionWindowDataset(self.root, self.data, split, window, seed=self.seed)
+        if Split(split) is not Split.TRAIN or not self.extra_train:
+            return primary
+        extras = [
+            MotionWindowDataset(
+                root, self.data, Split.TRAIN, window, seed=self.seed, scaler=primary.scaler
+            )
+            for root, _ in self.extra_train
+        ]
+        return PooledWindowDataset([primary, *extras])
 
     def extension_window_dataset(
         self, extension_root: Path, window: int, scaler: MotionScaler
     ) -> MotionWindowDataset:
         vec_dir = Path(extension_root) / FEATURES_DIR
-        names = listed_clip_ids(Path(extension_root) / SPLIT_FILES[Split.TRAIN])
+        names = listed_clip_ids(Path(extension_root) / self.data.train_list)
         missing = [name for name in names if not (vec_dir / f"{name}.npy").is_file()]
         if not names or missing:
             raise FileNotFoundError(
@@ -118,7 +132,9 @@ class MotionDataModule:
         share: float,
         num_workers: int = 0,
     ) -> DataLoader:
-        primary = self.window_dataset(Split.TRAIN, window)
+        if self.extra_train:
+            raise ValueError("amass_share mixing and extra data.sources cannot be combined")
+        primary = MotionWindowDataset(self.root, self.data, Split.TRAIN, window, seed=self.seed)
         extension = self.extension_window_dataset(extension_root, window, primary.scaler)
         return DataLoader(
             MixedWindowDataset(primary, extension, share, seed=self.seed),

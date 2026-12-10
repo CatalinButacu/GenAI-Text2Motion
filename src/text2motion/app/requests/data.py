@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from text2motion.app.requests.base import (
     CommandRequest,
@@ -10,7 +10,11 @@ from text2motion.app.requests.base import (
 )
 from text2motion.dataset.contracts import MotionDataConfig
 from text2motion.motion.contracts import CorpusLayout, PreparationStage, Split
-from text2motion.tokenization.contracts import LearningRateSchedule, TokenizerKind
+from text2motion.tokenization.contracts import (
+    LearningRateSchedule,
+    TokenizerKind,
+    require_stop_rule,
+)
 
 
 ############################################################
@@ -147,6 +151,16 @@ class TrainTokenizerRequest(CommandRequest):
         description="stop after this many epochs without a lower validation recon-FID; "
         "at least --eval_every; unset trains all epochs",
     )
+    stop_metric: str | None = Field(
+        default=None,
+        description="validation metric that ends the run at or below --stop_target: "
+        "recon_fid, feature_mse_norm, feature_l2 or mpjpe_mm",
+    )
+    stop_target: float | None = Field(
+        default=None,
+        gt=0,
+        description="value of --stop_metric that ends the run; set both or neither",
+    )
     num_workers: int = Field(
         default=0,
         ge=0,
@@ -173,3 +187,8 @@ class TrainTokenizerRequest(CommandRequest):
         default=False,
         description="with --resume: load an old resume file; its RNG state starts fresh",
     )
+
+    @model_validator(mode="after")
+    def check_stop_rule(self) -> TrainTokenizerRequest:
+        require_stop_rule(self.stop_metric, self.stop_target)
+        return self
