@@ -6,11 +6,19 @@ import json
 import logging
 import sys
 import time
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
+from functools import cache, partial
 from pathlib import Path
 
 import numpy as np
 import torch
+from scripts.evaluation.long_stream_timeline import (
+    body_health,
+    check_timeline,
+    load_timeline,
+    run_timeline,
+    segment_frame_count,
+)
 from scripts.qa.long_stream_probe import (
     MemoryPolicy,
     generate,
@@ -29,13 +37,10 @@ from text2motion.evaluation.metrics import fid
 from text2motion.generation.contracts import Backbone, StudioSamplingConfig
 from text2motion.motion.contracts import Split
 from text2motion.motion.recovery import recover_skeleton
-from text2motion.motion.representation import FPS
 
 logger = logging.getLogger(__name__)
 SHARED_CONTEXT = 16
-SEGMENT_FRAME_RANGE = (40, 196)
 SEED = 2026
-STILL_SPEED = 0.05
 
 
 @dataclass(frozen=True)
@@ -59,8 +64,10 @@ def memory_policies(window: int) -> tuple[MemoryPolicy, ...]:
     )
 
 
-def chosen_policies(window: int, names: list[str] | None) -> tuple[MemoryPolicy, ...]:
-    policies = memory_policies(window)
+def chosen_policies(
+    window: int, names: list[str] | None, timeline: bool = False
+) -> tuple[MemoryPolicy, ...]:
+    policies = tuple(p for p in memory_policies(window) if p.anchor_every or not timeline)
     if names is None:
         return policies
     known = {policy.name for policy in policies}
@@ -68,14 +75,6 @@ def chosen_policies(window: int, names: list[str] | None) -> tuple[MemoryPolicy,
     if unknown:
         raise ValueError(f"unknown policies {unknown}; known: {sorted(known)}")
     return tuple(policy for policy in policies if policy.name in names)
-
-
-def segment_frame_count(tokens: int, downsample: int) -> int:
-    frames = tokens * downsample
-    low, high = SEGMENT_FRAME_RANGE
-    if not low <= frames <= high:
-        raise ValueError(f"a segment of {tokens} tokens is {frames} frames; need {low}..{high}")
-    return frames
 
 
 def segment_fids(
@@ -103,19 +102,9 @@ def real_embeddings(evaluator, frames: int) -> np.ndarray:
 
 def segment_health(features: list[np.ndarray], segments: int, frames: int) -> list[dict]:
     joints = [recover_skeleton(clip) for clip in features]
-    rows = []
-    for segment in range(segments):
-        cut = [j[segment * frames : (segment + 1) * frames] for j in joints]
-        speed = [np.linalg.norm(np.diff(c, axis=0), axis=-1).mean(axis=1) * FPS for c in cut]
-        root = [np.linalg.norm(np.diff(c[:, 0, [0, 2]], axis=0), axis=-1) * FPS for c in cut]
-        rows.append(
-            {
-                "joint_speed_m_per_s": float(np.mean([s.mean() for s in speed])),
-                "still_share": float(np.mean([(s < STILL_SPEED).mean() for s in speed])),
-                "root_speed_m_per_s": float(np.mean([r.mean() for r in root])),
-            }
-        )
-    return rows
+    return [
+        body_health([j[s * frames : (s + 1) * frames] for j in joints]) for s in range(segments)
+    ]
 
 
 def run_policy(policy: MemoryPolicy, args, pipeline, evaluator, setup: StreamSetup) -> dict:
@@ -137,17 +126,21 @@ def run_policy(policy: MemoryPolicy, args, pipeline, evaluator, setup: StreamSet
         seconds * 1000 / tokens,
     )
     fids = segment_fids(features, evaluator, setup.real_embeddings, args.segments, setup.frames)
-    for row, value in zip(rows, fids, strict=True):
-        row["fid"] = value
-    for row, health in zip(
-        rows, segment_health(features, args.segments, setup.frames), strict=True
-    ):
-        row.update(health)
+    health = segment_health(features, args.segments, setup.frames)
+    for row, value, extra in zip(rows, fids, health, strict=True):
+        row.update(fid=value, **extra)
     changes = {
         "text_distance": paired_change(np.asarray(measured["text_distance"])),
         "r_top1_fixed_pool": paired_change(np.asarray(measured["r_top1"])),
     }
     return {"segments": rows, "paired_changes": changes, "decode_seconds": seconds}
+
+
+def run_mode(policy: MemoryPolicy, args, pipeline, evaluator, setup: StreamSetup) -> dict:
+    if args.timeline is None:
+        return run_policy(policy, args, pipeline, evaluator, setup)
+    reference = cache(partial(real_embeddings, evaluator))
+    return run_timeline(policy, args, pipeline, evaluator, setup.sampling, reference)
 
 
 def build_setup(args, app, pipeline, evaluator) -> StreamSetup:
@@ -195,7 +188,9 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--cfg_scale", type=float, default=StudioSamplingConfig().cfg_scale)
     parser.add_argument("--device")
     parser.add_argument("--policies", nargs="+", help="memory policy names to run; default all")
+    parser.add_argument("--timeline", type=Path, help='JSON list of {"text", "seconds"} entries')
     args = parser.parse_args(with_parts_config(argv))
+    args.timeline = None if args.timeline is None else load_timeline(args.timeline)
     check_args(args)
     return args
 
@@ -215,6 +210,7 @@ def summary(args, setup: StreamSetup, results: dict, precision: str) -> dict:
         "window_tokens": args.window,
         "sampling": vars(setup.sampling),
         "fid_note": "FID per segment at a fixed sample count; compare only within equal counts",
+        "timeline": None if args.timeline is None else [asdict(e) for e in args.timeline],
         "policies": results,
     }
 
@@ -226,12 +222,14 @@ def main() -> None:
     pipeline = app.models.load_text_to_motion_generator(
         args.backbone, args.ckpt, tokenizer, tokenizer_checkpoint=args.tokenizer_ckpt
     ).eval()
+    policies = chosen_policies(args.window, args.policies, args.timeline is not None)
+    if args.timeline is not None:
+        check_timeline(args.timeline, pipeline.downsample, policies)
     evaluator = app.create_humanml3d_generation_evaluator()
     with torch.no_grad():
         setup = build_setup(args, app, pipeline, evaluator)
         results = {
-            policy.name: run_policy(policy, args, pipeline, evaluator, setup)
-            for policy in chosen_policies(args.window, args.policies)
+            policy.name: run_mode(policy, args, pipeline, evaluator, setup) for policy in policies
         }
     args.out_path.parent.mkdir(parents=True, exist_ok=True)
     report = summary(args, setup, results, app.config.precision.value)

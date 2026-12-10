@@ -6,6 +6,8 @@ import numpy as np
 import pytest
 from scripts.evaluation import long_stream
 
+from text2motion.motion.representation import FPS
+
 
 def test_memory_policies_hold_full_context_window_and_reset_within_the_window():
     full, window, reset = long_stream.memory_policies(35)
@@ -78,7 +80,7 @@ def test_segment_health_separates_a_still_body_from_a_walking_one(monkeypatch):
     frames = 20
     still = np.zeros((2 * frames, 22, 3))
     walk = np.zeros((2 * frames, 22, 3))
-    walk[:, :, 0] = np.arange(2 * frames)[:, None] / long_stream.FPS
+    walk[:, :, 0] = np.arange(2 * frames)[:, None] / FPS
     rows = long_stream.segment_health([still, walk], 2, frames)
     assert rows[0]["still_share"] == pytest.approx(0.5)
     assert rows[0]["root_speed_m_per_s"] == pytest.approx(0.5)
