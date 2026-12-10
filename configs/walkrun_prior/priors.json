@@ -1,0 +1,122 @@
+[
+  {
+    "name": "wrp_fsq_20fps_100ms",
+    "config": "configs/walkrun_prior/wrp_fsq_20fps_100ms.yaml",
+    "tokenizer": "runs/checkpoints/tokenizer/tgl_fsq_20fps_100ms.pt",
+    "cell": "tgl_fsq_20fps_100ms"
+  },
+  {
+    "name": "wrp_fsq_20fps_200ms",
+    "config": "configs/walkrun_prior/wrp_fsq_20fps_200ms.yaml",
+    "tokenizer": "runs/checkpoints/tokenizer/tgl_fsq_20fps_200ms.pt",
+    "cell": "tgl_fsq_20fps_200ms"
+  },
+  {
+    "name": "wrp_fsq_20fps_300ms",
+    "config": "configs/walkrun_prior/wrp_fsq_20fps_300ms.yaml",
+    "tokenizer": "runs/checkpoints/tokenizer/tgl_fsq_20fps_300ms.pt",
+    "cell": "tgl_fsq_20fps_300ms"
+  },
+  {
+    "name": "wrp_fsq_20fps_400ms",
+    "config": "configs/walkrun_prior/wrp_fsq_20fps_400ms.yaml",
+    "tokenizer": "runs/checkpoints/tokenizer/tgl_fsq_20fps_400ms.pt",
+    "cell": "tgl_fsq_20fps_400ms"
+  },
+  {
+    "name": "wrp_fsq_20fps_500ms",
+    "config": "configs/walkrun_prior/wrp_fsq_20fps_500ms.yaml",
+    "tokenizer": "runs/checkpoints/tokenizer/tgl_fsq_20fps_500ms.pt",
+    "cell": "tgl_fsq_20fps_500ms"
+  },
+  {
+    "name": "wrp_fsq_30fps_100ms",
+    "config": "configs/walkrun_prior/wrp_fsq_30fps_100ms.yaml",
+    "tokenizer": "runs/checkpoints/tokenizer/tgl_fsq_30fps_100ms.pt",
+    "cell": "tgl_fsq_30fps_100ms"
+  },
+  {
+    "name": "wrp_fsq_30fps_200ms",
+    "config": "configs/walkrun_prior/wrp_fsq_30fps_200ms.yaml",
+    "tokenizer": "runs/checkpoints/tokenizer/tgl_fsq_30fps_200ms.pt",
+    "cell": "tgl_fsq_30fps_200ms"
+  },
+  {
+    "name": "wrp_fsq_30fps_300ms",
+    "config": "configs/walkrun_prior/wrp_fsq_30fps_300ms.yaml",
+    "tokenizer": "runs/checkpoints/tokenizer/tgl_fsq_30fps_300ms.pt",
+    "cell": "tgl_fsq_30fps_300ms"
+  },
+  {
+    "name": "wrp_fsq_30fps_400ms",
+    "config": "configs/walkrun_prior/wrp_fsq_30fps_400ms.yaml",
+    "tokenizer": "runs/checkpoints/tokenizer/tgl_fsq_30fps_400ms.pt",
+    "cell": "tgl_fsq_30fps_400ms"
+  },
+  {
+    "name": "wrp_fsq_30fps_500ms",
+    "config": "configs/walkrun_prior/wrp_fsq_30fps_500ms.yaml",
+    "tokenizer": "runs/checkpoints/tokenizer/tgl_fsq_30fps_500ms.pt",
+    "cell": "tgl_fsq_30fps_500ms"
+  },
+  {
+    "name": "wrp_fsq_60fps_100ms",
+    "config": "configs/walkrun_prior/wrp_fsq_60fps_100ms.yaml",
+    "tokenizer": "runs/checkpoints/tokenizer/tgl_fsq_60fps_100ms.pt",
+    "cell": "tgl_fsq_60fps_100ms"
+  },
+  {
+    "name": "wrp_fsq_60fps_200ms",
+    "config": "configs/walkrun_prior/wrp_fsq_60fps_200ms.yaml",
+    "tokenizer": "runs/checkpoints/tokenizer/tgl_fsq_60fps_200ms.pt",
+    "cell": "tgl_fsq_60fps_200ms"
+  },
+  {
+    "name": "wrp_fsq_60fps_300ms",
+    "config": "configs/walkrun_prior/wrp_fsq_60fps_300ms.yaml",
+    "tokenizer": "runs/checkpoints/tokenizer/tgl_fsq_60fps_300ms.pt",
+    "cell": "tgl_fsq_60fps_300ms"
+  },
+  {
+    "name": "wrp_fsq_60fps_400ms",
+    "config": "configs/walkrun_prior/wrp_fsq_60fps_400ms.yaml",
+    "tokenizer": "runs/checkpoints/tokenizer/tgl_fsq_60fps_400ms.pt",
+    "cell": "tgl_fsq_60fps_400ms"
+  },
+  {
+    "name": "wrp_fsq_60fps_500ms",
+    "config": "configs/walkrun_prior/wrp_fsq_60fps_500ms.yaml",
+    "tokenizer": "runs/checkpoints/tokenizer/tgl_fsq_60fps_500ms.pt",
+    "cell": "tgl_fsq_60fps_500ms"
+  },
+  {
+    "name": "wrp_fsq_120fps_100ms",
+    "config": "configs/walkrun_prior/wrp_fsq_120fps_100ms.yaml",
+    "tokenizer": "runs/checkpoints/tokenizer/tgl_fsq_120fps_100ms.pt",
+    "cell": "tgl_fsq_120fps_100ms"
+  },
+  {
+    "name": "wrp_fsq_120fps_200ms",
+    "config": "configs/walkrun_prior/wrp_fsq_120fps_200ms.yaml",
+    "tokenizer": "runs/checkpoints/tokenizer/tgl_fsq_120fps_200ms.pt",
+    "cell": "tgl_fsq_120fps_200ms"
+  },
+  {
+    "name": "wrp_fsq_120fps_300ms",
+    "config": "configs/walkrun_prior/wrp_fsq_120fps_300ms.yaml",
+    "tokenizer": "runs/checkpoints/tokenizer/tgl_fsq_120fps_300ms.pt",
+    "cell": "tgl_fsq_120fps_300ms"
+  },
+  {
+    "name": "wrp_fsq_120fps_400ms",
+    "config": "configs/walkrun_prior/wrp_fsq_120fps_400ms.yaml",
+    "tokenizer": "runs/checkpoints/tokenizer/tgl_fsq_120fps_400ms.pt",
+    "cell": "tgl_fsq_120fps_400ms"
+  },
+  {
+    "name": "wrp_fsq_120fps_500ms",
+    "config": "configs/walkrun_prior/wrp_fsq_120fps_500ms.yaml",
+    "tokenizer": "runs/checkpoints/tokenizer/tgl_fsq_120fps_500ms.pt",
+    "cell": "tgl_fsq_120fps_500ms"
+  }
+]
