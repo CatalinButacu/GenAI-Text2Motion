@@ -1,0 +1,50 @@
+[
+ {
+  "name": "p0_300ms_lr2e-4",
+  "config": "configs/pilot_lr_capacity/p0_300ms_lr2e-4.yaml",
+  "window": 96,
+  "batch": 128,
+  "micro_batches": 1,
+  "gate": false
+ },
+ {
+  "name": "p1_300ms_lr5e-4",
+  "config": "configs/pilot_lr_capacity/p1_300ms_lr5e-4.yaml",
+  "window": 96,
+  "batch": 128,
+  "micro_batches": 1,
+  "gate": false
+ },
+ {
+  "name": "p2_300ms_lr1e-3",
+  "config": "configs/pilot_lr_capacity/p2_300ms_lr1e-3.yaml",
+  "window": 96,
+  "batch": 128,
+  "micro_batches": 1,
+  "gate": false
+ },
+ {
+  "name": "p3_100ms_g8",
+  "config": "configs/pilot_lr_capacity/p3_100ms_g8.yaml",
+  "window": 96,
+  "batch": 128,
+  "micro_batches": 1,
+  "gate": false
+ },
+ {
+  "name": "p4_200ms_g16",
+  "config": "configs/pilot_lr_capacity/p4_200ms_g16.yaml",
+  "window": 96,
+  "batch": 128,
+  "micro_batches": 1,
+  "gate": true
+ },
+ {
+  "name": "p5_400ms_g32",
+  "config": "configs/pilot_lr_capacity/p5_400ms_g32.yaml",
+  "window": 96,
+  "batch": 128,
+  "micro_batches": 1,
+  "gate": true
+ }
+]
