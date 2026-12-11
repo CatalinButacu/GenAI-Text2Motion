@@ -59,6 +59,7 @@ def create_tokenizer_trainer(
         ema_decay=args.ema_decay,
         commitment_beta=commitment,
         micro_batches=args.micro_batches,
+        precision=args.precision,
     )
 
 

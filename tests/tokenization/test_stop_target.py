@@ -55,3 +55,15 @@ def test_the_normalized_error_is_the_mean_square_in_standard_units():
     reference = np.zeros((1, 3, 2), np.float32)
     reconstruction = np.tile(np.array([1.0, 2.0], np.float32), (1, 3, 1))
     assert normalized_error_per_clip(reference, reconstruction, scaler) == pytest.approx([1.0])
+
+
+def test_an_unknown_precision_is_refused_by_the_trainer_and_the_command_line():
+    import torch
+
+    from text2motion.tokenization.training.trainer import TokenizerTrainer
+
+    with pytest.raises(ValueError, match="precision"):
+        TokenizerTrainer(torch.nn.Linear(2, 2), 1e-3, 0.0, 0.9, precision="fp8")
+    with pytest.raises(ValidationError, match="precision"):
+        TrainTokenizerRequest(**REQUIRED, precision="fp16")
+    assert TrainTokenizerRequest(**REQUIRED).precision == "tf32"

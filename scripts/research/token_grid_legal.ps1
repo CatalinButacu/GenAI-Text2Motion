@@ -42,9 +42,14 @@ function Invoke-GuardedJob([string]$tag, [string[]]$arguments, [double]$hours, [
     $process.Id | Out-File "$dir/$tag.pid" -Encoding ascii
     $heartbeat = if ($heartbeatName) { Find-Heartbeat $heartbeatName $started $process } else { "" }
     $stale = if ($heartbeat) { $StaleMinutes } else { 0 }
-    & powershell -ExecutionPolicy Bypass -File scripts/training/local_guard.ps1 -TargetPid $process.Id `
-        -HeartbeatPath $heartbeat -StaleMinutes $stale -MaxHours $hours -PollSeconds 60 | Out-File -Append "$log.guard" -Encoding utf8
-    if ($LASTEXITCODE -ne 0) { return 124 }
+    $guard = @("-ExecutionPolicy", "Bypass", "-File", "scripts/training/local_guard.ps1", "-TargetPid", $process.Id,
+        "-StaleMinutes", $stale, "-MaxHours", $hours, "-PollSeconds", 60)
+    if ($heartbeat) { $guard += @("-HeartbeatPath", $heartbeat) }
+    & powershell @guard | Out-File -Append "$log.guard" -Encoding utf8
+    if ($LASTEXITCODE -ne 0) {
+        if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force }
+        return 124
+    }
     $process.WaitForExit()
     return $process.ExitCode
 }
@@ -57,9 +62,9 @@ foreach ($cell in $cells) {
     $request = @("--config", $cell.config, "--tokenizer", "fsq", "--exploratory", "--final_split", "val",
         "--epochs", "$Epochs", "--eval_every", "$EvalEvery", "--patience_epochs", "$PatienceEpochs",
         "--batch_size", "$($cell.batch)", "--micro_batches", "$($cell.micro_batches)", "--window", "$($cell.window)",
-        "--lr_schedule", "cosine", "--stop_metric", $StopMetric, "--stop_target", "$StopTarget")
+        "--lr_schedule", "cosine", "--stop_metric", $StopMetric, "--stop_target", "$StopTarget", "--precision", "bf16")
     if (-not (Test-Path $cell.gate)) {
-        $code = Invoke-GuardedJob "gate_$($cell.name)" (@("scripts/training/tokenizer_preflight.py", "--out", $cell.gate, "--") + $request) 1 ""
+        $code = Invoke-GuardedJob "gate_$($cell.name)" (@("scripts/training/tokenizer_preflight.py", "--out", $cell.gate, "--gate_steps", "1500", "--") + $request) 1 ""
         $codes += $code; Write-Queue "gate $($cell.name) exit $code"
         if ($code -ne 0) { Write-Queue "STOP: gate $($cell.name) failed"; break }
     }

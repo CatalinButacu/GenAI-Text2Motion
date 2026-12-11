@@ -23,6 +23,15 @@ from text2motion.tokenization.parameter_ema import ExponentialMovingAverage
 logger = logging.getLogger(__name__)
 
 
+PRECISIONS = ("tf32", "bf16")
+
+
+def require_precision(precision: str) -> str:
+    if precision not in PRECISIONS:
+        raise ValueError(f"precision {precision!r} is not one of {PRECISIONS}")
+    return precision
+
+
 def pad_to_multiple(motion: torch.Tensor, multiple: int) -> torch.Tensor:
     remainder = motion.shape[1] % multiple
     if remainder == 0:
@@ -61,7 +70,9 @@ class TokenizerTrainer:
         commitment_beta: float = 0.0,
         grad_clip: float = 1.0,
         micro_batches: int = 1,
+        precision: str = "tf32",
     ) -> None:
+        self.precision = require_precision(precision)
         if micro_batches < 1:
             raise ValueError(f"micro_batches must be at least 1, got {micro_batches}")
         self.micro_batches = micro_batches
@@ -131,9 +142,10 @@ class TokenizerTrainer:
         sums: dict[str, torch.Tensor] = {}
         indices = []
         for chunk, chunk_lengths, weight in micro_batches_of(motion, lengths, self.micro_batches):
-            reconstruction, chunk_indices, commitment_loss = self.tokenizer_network(chunk)
+            with torch.autocast(chunk.device.type, torch.bfloat16, self.precision == "bf16"):
+                reconstruction, chunk_indices, commitment_loss = self.tokenizer_network(chunk)
             reconstruction_loss, total = self.objective(
-                reconstruction, chunk, chunk_lengths, commitment_loss
+                reconstruction.float(), chunk, chunk_lengths, commitment_loss.float()
             )
             (weight * total).backward()
             parts = {"recon": reconstruction_loss, "total": total, "commit": commitment_loss}

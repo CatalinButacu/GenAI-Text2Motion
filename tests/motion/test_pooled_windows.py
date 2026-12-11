@@ -72,3 +72,17 @@ def test_a_pool_needs_two_parts_with_one_scaler(tmp_path: Path):
     other = MotionWindowDataset(root, DATA, Split.TRAIN, WINDOW, seed=2026)
     with pytest.raises(ValueError, match="share the primary scaler"):
         PooledWindowDataset([first, other])
+
+
+def test_windows_are_served_from_memory_maps_and_normalized_on_read(tmp_path: Path):
+    root = write_root(tmp_path / "hml", ["A", "B"], [])
+    np.save(root / "Mean.npy", np.full(DIM, 0.5, np.float32))
+    np.save(root / "Std.npy", np.full(DIM, 2.0, np.float32))
+    windows = MotionWindowDataset(root, DATA, Split.TRAIN, WINDOW, seed=2026)
+    assert all(isinstance(clip, np.memmap) for clip in windows._cache)
+    windows.set_epoch(4)
+    for index in range(len(windows)):
+        start = int(windows.window_starts()[index])
+        raw = np.load(root / FEATURES_DIR / f"{windows._ids[index]}.npy")
+        expected = (raw[start : start + WINDOW] - 0.5) / 2.0
+        np.testing.assert_allclose(windows[index].features.numpy(), expected, rtol=1e-6)

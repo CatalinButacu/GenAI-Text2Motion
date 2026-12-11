@@ -15,6 +15,7 @@ from text2motion.tokenization.contracts import (
     TokenizerKind,
     require_stop_rule,
 )
+from text2motion.tokenization.training.trainer import require_precision
 
 
 ############################################################
@@ -156,6 +157,11 @@ class TrainTokenizerRequest(CommandRequest):
         description="validation metric that ends the run at or below --stop_target: "
         "recon_fid, feature_mse_norm, feature_l2 or mpjpe_mm",
     )
+    precision: str = Field(
+        default="tf32",
+        description="training step precision: tf32 (the old recipe) or bf16 (about 1.6x faster on "
+        "the RTX 4050); validation always runs in 32-bit",
+    )
     stop_target: float | None = Field(
         default=None,
         gt=0,
@@ -191,4 +197,5 @@ class TrainTokenizerRequest(CommandRequest):
     @model_validator(mode="after")
     def check_stop_rule(self) -> TrainTokenizerRequest:
         require_stop_rule(self.stop_metric, self.stop_target)
+        require_precision(self.precision)
         return self

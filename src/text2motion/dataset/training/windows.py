@@ -10,7 +10,7 @@ from torch.utils.data import ConcatDataset, Dataset
 
 from text2motion.dataset.contracts import MotionDataConfig
 from text2motion.dataset.splits.train_access import data_clip_ids
-from text2motion.dataset.training.batching import log_dropped_clips, pad_to_window
+from text2motion.dataset.training.batching import log_dropped_clips
 from text2motion.dataset.training.clip_index import check_no_missing_files
 from text2motion.motion.contracts import (
     MotionClip,
@@ -106,17 +106,16 @@ class MotionWindowDataset(Dataset):
         variants = expand_mirror_variants(names, self._mirror)
         require_feature_files(self._vec_dir, variants)
         for clip_id in variants:
-            feat = np.load(self._vec_dir / f"{clip_id}.npy").astype(np.float32)
+            feat = np.load(self._vec_dir / f"{clip_id}.npy", mmap_mode="r")
             if feat.shape[0] < self._min_len:
                 short.append(clip_id)
                 continue
             if not np.isfinite(feat).all():
                 non_finite.append(clip_id)
                 continue
-            normalized = np.asarray(self.scaler.normalize(feat), np.float32)
             ids.append(clip_id)
-            frames.append(min(normalized.shape[0], self._window))
-            clips.append(pad_to_window(normalized, self._window))
+            frames.append(min(feat.shape[0], self._window))
+            clips.append(feat)
         require_finite_clips(non_finite)
         return ids, clips, frames, short
 
@@ -148,7 +147,8 @@ class MotionWindowDataset(Dataset):
 
     def __getitem__(self, idx: int) -> MotionClip:
         start = int(self.window_starts()[idx])
-        window = self._cache[idx][start : start + int(self._frames[idx])]
+        raw = self._cache[idx][start : start + int(self._frames[idx])]
+        window = np.asarray(self.scaler.normalize(np.asarray(raw, np.float32)), np.float32)
         return MotionClip(
             features=torch.from_numpy(window),
             frame_count=window.shape[0],

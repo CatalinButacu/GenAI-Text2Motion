@@ -313,6 +313,12 @@
         "description": "validation metric that ends the run at or below --stop_target: recon_fid, feature_mse_norm, feature_l2 or mpjpe_mm",
         "title": "Stop Metric"
       },
+      "precision": {
+        "default": "tf32",
+        "description": "training step precision: tf32 (the old recipe) or bf16 (about 1.6x faster on the RTX 4050); validation always runs in 32-bit",
+        "title": "Precision",
+        "type": "string"
+      },
       "stop_target": {
         "anyOf": [
           {
