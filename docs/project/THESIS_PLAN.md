@@ -10,6 +10,6 @@ Main question: can the system stream motion from text without a time limit, at a
 | S4 Memory at equal size | With a 35-token window (same memory as the Mamba state), Mamba keeps more of the past. | Long-stream scores per segment for both twins, paired 95% intervals. |
 | S5 Long streams | Training on real long recordings (A1) keeps motion realistic far beyond the training length (today FID 4 -> 14 after 5 s, about 90 after 2.5 min). | Stream FID and R@1 at 1 and 10 min, with and without A1, on held-out whole BABEL recordings. |
 
-Dates (two trainings at once): Dec 12-14 clean twins beside the grid, A1 model support on CPU; Dec 15-16 grid ends, twin evaluations, cost benchmarks; Dec 17-19 A1 long training for both twins, walk and run priors; Dec 20-21 long-stream evaluations, test split once, figures and text.
+Dates (one training at a time; two at once overflowed the 6 GB GPU, see STATUS 2026-12-12): Dec 12-13 clean twins and their 20-run evaluations; Dec 14 S3 cost benchmark and S4 long streams for both twins; Dec 14-15 A1 fine-tune for both twins and S5 long-stream evaluations; Dec 15-19 tokenizer grid (S1); Dec 19-20 walk and run priors; Dec 21-22 test split once, figures and text.
 
 Done means: each statement has a clear yes or no with its measurement and interval.

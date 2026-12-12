@@ -2,6 +2,13 @@
 
 Master record for the final paper: docs/paper/FINAL_PAPER.md. Use it for every result, contribution and open decision. This file is a diary only.
 
+## Update (2026-12-12, two trainings at once fail on 6 GB; A1 design choices)
+
+- Two trainings at once (owner rule 2026-12-12) measured: tokenizer 30 fps from about 49 to about 170 s per epoch, Mamba twin from 2.9 to 8.6-9.0 min per epoch, GPU 9 % at 12 W with 5.6 of 6.1 GB in use; combined throughput about 0.6 of running them one after another. Likely cause: memory overflow into shared system memory (the twin grows to about 3.8 GB after start; a 2 GB launch guard is not enough). Back to one training at a time; order: clean twins, then S3-S5 steps, then the grid (runs/outputs/master/queue.json).
+- A1 (commit 40a443f) choices: a token takes the latest label that has started (the newest command wins); the end token has weight 0 inside windows (a cut window has no real end); clean CE on windows stays on (logged only).
+- A1 selection: fixed epoch budget with --keep_checks, no patience stop; the checkpoint is chosen by a long-stream score on held-out whole BABEL recordings on the validation side (val_strict of BABELWhole_120fps_to_20fps_stride), never test. Baseline 'without A1' = the clean twin, scored with the same protocol. Reason: short-clip FID may rise early on 40 s windows, so patience would stop near the init checkpoint and make the comparison empty.
+- The A1 overfit gate must run the per-token text path; to verify before the A1 runs.
+
 ## Update (2026-12-12, streaming decoder context was reversed)
 
 - measure_decoder_context returned (lookahead, past context) in the wrong order. For the causal tokenizers (since 2026-11-23) it reported 0 past tokens and 8 lookahead tokens; the truth is 8 past tokens and 0 lookahead (decoding a prefix gives the same frames as the full decode).
