@@ -1,3 +1,4 @@
+import hashlib
 import logging
 
 import numpy as np
@@ -232,3 +233,11 @@ def jerk_profile(joints: np.ndarray) -> np.ndarray:
     if not np.isfinite(data).all():
         raise ValueError("jerk input has non-finite joints")
     return np.abs(np.diff(data, n=3, axis=0)).sum(axis=-1).max(axis=-1)
+
+
+def clip_set_digest(clips: list[np.ndarray]) -> str:
+    digest = hashlib.sha1()
+    for clip in clips:
+        digest.update(str(clip.shape).encode())
+        digest.update(np.ascontiguousarray(clip, np.float32).tobytes())
+    return digest.hexdigest()

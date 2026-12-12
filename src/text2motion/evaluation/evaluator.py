@@ -17,7 +17,7 @@ from text2motion.evaluation.embeddings import (
     compute_guo_text_embeddings,
 )
 from text2motion.evaluation.generated_set import collect_scorable_set, generate_sample_motions
-from text2motion.evaluation.metrics import bootstrap_fid, fid
+from text2motion.evaluation.metrics import bootstrap_fid, clip_set_digest, fid
 from text2motion.evaluation.nn_matcher import GuoEvaluationResources
 from text2motion.evaluation.quality.rates import set_quality
 from text2motion.evaluation.reports import (
@@ -41,6 +41,7 @@ logger = logging.getLogger(__name__)
 class HumanMl3dGenerationEvaluator:
     def __init__(self, resources: GuoEvaluationResources) -> None:
         self.resources = resources
+        self.reference_cache: tuple[str, np.ndarray] | None = None
 
     def compute_motion_embeddings(self, feats: list[np.ndarray]) -> np.ndarray:
         return compute_guo_motion_embeddings(
@@ -54,7 +55,10 @@ class HumanMl3dGenerationEvaluator:
     def calculate_reconstruction_fid(
         self, reference: list[np.ndarray], recon: list[np.ndarray]
     ) -> float:
-        return fid(self.compute_motion_embeddings(reference), self.compute_motion_embeddings(recon))
+        key = clip_set_digest(reference)
+        if self.reference_cache is None or self.reference_cache[0] != key:
+            self.reference_cache = (key, self.compute_motion_embeddings(reference))
+        return fid(self.reference_cache[1], self.compute_motion_embeddings(recon))
 
     def evaluation_samples(
         self, split: Split | str, max_clips: int | None, clip_list: tuple[str, ...] | None = None
