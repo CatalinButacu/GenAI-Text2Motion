@@ -95,9 +95,8 @@ def run_sanity_overfit(app: ApplicationContext, args: SanityOverfitRequest) -> N
     trainer = make_overfit_trainer(app, args, repository, tokenizer, architecture)
     metrics = overfit_single_batch(
         trainer,
-        batch.features.to(app.device),
-        batch.lengths.to(app.device),
-        list(batch.captions),
+        batch,
+        app.device,
         args.steps,
         overfit_criteria(args.init_ckpt, app.config.train.freeze),
     )

@@ -234,3 +234,26 @@ def test_without_timeline_text_a_timed_batch_uses_the_joined_caption():
     trainer.batch.encode = lambda texts: torch.stack([torch.ones(1, 32) for _ in texts])
     text, timed = trainer.batch.condition(timed_batch())
     assert timed is None and text.shape == (2, 1, 32)
+
+
+def test_the_overfit_gate_trains_and_measures_through_the_per_token_text():
+    from typing import cast
+
+    from torch import nn
+
+    from text2motion.generation.model.text_encoder import CLIPTextEncoder
+    from text2motion.generation.training.overfit import overfit_single_batch
+
+    training = GeneratorTrainingConfig(cfg_dropout=0.0, pkeep=1.0, timeline_text=True)
+    trainer = timeline_trainer(training)
+    trainer.text_encoder = cast(CLIPTextEncoder, nn.Identity())
+    seen: list[bool] = []
+    original = trainer.token_generator.forward
+
+    def spy(tokens, text_emb, step_text=None):
+        seen.append(step_text is not None)
+        return original(tokens, text_emb, step_text)
+
+    trainer.token_generator.forward = spy
+    metrics = overfit_single_batch(trainer, timed_batch(), "cpu", steps=2)
+    assert metrics["steps"] >= 1 and seen and all(seen)
