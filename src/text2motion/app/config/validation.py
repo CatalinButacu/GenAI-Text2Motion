@@ -125,3 +125,19 @@ def validate_config(config: ApplicationConfig, source: str | Path = "<config>") 
         )
 
     require_matching_residual_shape(config, source)
+    check_long_window_mode(config, source)
+
+
+def check_long_window_mode(config: ApplicationConfig, source: str | Path) -> None:
+    long_tokens = config.data.long_window_frames // (config.tokenizer.downsample or 1)
+    needed = config.generator.text_prefix_len + long_tokens
+    if config.data.long_window_seconds > 0 and config.generator.max_seq_len < needed:
+        raise ValueError(
+            f"{source}: a long window of {config.data.long_window_seconds} s is {long_tokens} "
+            f"tokens; with the text prefix it needs generator.max_seq_len >= {needed}, got "
+            f"{config.generator.max_seq_len}"
+        )
+    if config.train.timeline_text and config.data.long_window_seconds <= 0:
+        raise ValueError(f"{source}: train.timeline_text needs data.long_window_seconds > 0")
+    if config.train.timeline_text and not config.generator.per_step_text:
+        raise ValueError(f"{source}: train.timeline_text needs generator.per_step_text: true")

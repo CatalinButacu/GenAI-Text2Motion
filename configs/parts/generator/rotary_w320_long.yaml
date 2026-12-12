@@ -1,0 +1,8 @@
+generator:
+  use_end_token: true
+  use_kernel: true
+  position: rotary
+  d_model: 320
+  dt_rank: 20
+  per_step_text: true
+  max_seq_len: 601

@@ -92,10 +92,15 @@ class MotionTokenGenerator(nn.Module):
     def predict_token_logits(self, h: torch.Tensor) -> torch.Tensor:
         return torch.stack([head(h) for head in self.heads], dim=-2)
 
-    def forward(self, tokens: torch.Tensor, text_emb: torch.Tensor) -> torch.Tensor:
+    def forward(
+        self, tokens: torch.Tensor, text_emb: torch.Tensor, step_text: torch.Tensor | None = None
+    ) -> torch.Tensor:
         prefix = self.project_text_prefix(text_emb)
-        text_vector = self.per_step_text_vector(text_emb, prefix)
-        emb = self.add_per_step_text(self.embed_motion_tokens(tokens), text_vector)
+        if step_text is None:
+            text_vector = self.per_step_text_vector(text_emb, prefix)
+            emb = self.add_per_step_text(self.embed_motion_tokens(tokens), text_vector)
+        else:
+            emb = self.embed_motion_tokens(tokens) + next_token_text(self, step_text, tokens)
         seq_in = torch.cat([prefix, emb[:, :-1]], dim=1)
         h = self.backbone(self.emb_drop(seq_in))[:, prefix.size(1) - 1 :]
         return self.predict_token_logits(h)
@@ -150,6 +155,27 @@ def check_text_options(cfg: GeneratorConfig) -> None:
         raise ValueError(
             "per_step_text adds one text vector per token; it cannot use a multi-token text mapper"
         )
+
+
+def check_step_text(cfg: GeneratorConfig, step_text: torch.Tensor, tokens: torch.Tensor) -> None:
+    if not cfg.per_step_text:
+        raise ValueError("a per-token text embedding needs generator.per_step_text: true")
+    expected = (*tokens.shape[:2], cfg.d_text)
+    if tuple(step_text.shape) != expected:
+        raise ValueError(
+            f"per-token text must have shape (batch, tokens, d_text) = {expected}, "
+            f"got {tuple(step_text.shape)}"
+        )
+
+
+def next_token_text(
+    model: MotionTokenGenerator, step_text: torch.Tensor, tokens: torch.Tensor
+) -> torch.Tensor:
+    check_step_text(model.cfg, step_text, tokens)
+    present = step_text.ne(0).any(-1, keepdim=True)
+    vector = model.text_proj(step_text)
+    vector = vector * present.to(vector.dtype)
+    return torch.cat([vector[:, 1:], vector[:, -1:]], dim=1)
 
 
 PRIOR_TEXT_KEYS = ("text_proj.weight", "text_proj.bias")

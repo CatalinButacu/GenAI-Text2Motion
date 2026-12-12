@@ -12,6 +12,7 @@ from torch import nn
 from text2motion.generation.contracts import GeneratorTrainingConfig
 from text2motion.generation.model.generator import MotionTokenGenerator
 from text2motion.generation.model.text_encoder import CLIPTextEncoder
+from text2motion.generation.timeline import TimedCondition
 from text2motion.generation.training.generator_batch import GeneratorBatch
 from text2motion.generation.training.optimizer import (
     build_optimizer,
@@ -82,8 +83,9 @@ class GeneratorTrainer:
         gt_motion: torch.Tensor,
         text_emb: torch.Tensor,
         lengths: torch.Tensor | None = None,
+        timed: TimedCondition | None = None,
     ) -> dict[str, torch.Tensor]:
-        total, parts = self.batch_loss_parts(gt_motion, text_emb, lengths, with_training_noise=True)
+        total, parts = self.batch_loss_parts(gt_motion, text_emb, lengths, True, timed)
 
         accum = max(1, self.training_config.grad_accum)
         if self._accum_count == 0:
@@ -109,12 +111,9 @@ class GeneratorTrainer:
                 for index, batch in enumerate(loader):
                     if max_batches and index >= max_batches:
                         break
-                    text_emb = self.batch.encode(list(batch.captions))
+                    text_emb, timed = self.batch.condition(batch)
                     _, parts = self.batch_loss_parts(
-                        batch.features.to(device),
-                        text_emb,
-                        batch.lengths.to(device),
-                        with_training_noise=False,
+                        batch.features.to(device), text_emb, batch.lengths.to(device), False, timed
                     )
                     weighted += float(parts["ce"]) * len(batch.captions)
                     clips += len(batch.captions)
@@ -132,6 +131,7 @@ class GeneratorTrainer:
         text_emb: torch.Tensor,
         lengths: torch.Tensor | None,
         with_training_noise: bool,
+        timed: TimedCondition | None = None,
     ) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
         usable = (gt_motion.size(1) // self.downsample) * self.downsample
         gt_motion = gt_motion[:, :usable]
@@ -148,6 +148,7 @@ class GeneratorTrainer:
             token_lengths,
             input_tokens,
             with_training_noise,
+            timed,
         )
 
     def apply_pending_gradients(self) -> None:
@@ -182,8 +183,10 @@ class GeneratorTrainer:
                 "captions": list(batch.captions),
             }
             self.current_step = steps
-            text_emb = self.batch.encode(list(batch.captions))
-            parts = self.train_step(batch.features.to(device), text_emb, batch.lengths.to(device))
+            text_emb, timed = self.batch.condition(batch)
+            parts = self.train_step(
+                batch.features.to(device), text_emb, batch.lengths.to(device), timed
+            )
             for key, value in parts.items():
                 running = totals.get(key)
                 totals[key] = value.double() if running is None else running + value.double()

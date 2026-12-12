@@ -196,6 +196,14 @@ class GeneratorTrainingConfig:
     decay_groups: bool = True
     loss_weighting: LossWeighting = LossWeighting.FIXED
     loss_weights: LossWeights = field(default_factory=LossWeights)
+    timeline_text: bool = False
+    weight_frames: bool = False
+
+    def __post_init__(self) -> None:
+        if self.weight_frames and not self.timeline_text:
+            raise ValueError(
+                "train.weight_frames weights long-window tokens; it needs timeline_text"
+            )
 
 
 ############################################################

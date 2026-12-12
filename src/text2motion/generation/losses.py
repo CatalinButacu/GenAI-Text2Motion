@@ -36,6 +36,22 @@ def token_ce_loss(
     return (per_token * valid).sum() / valid.sum().clamp(min=1.0) / targets.size(-1)
 
 
+def weighted_token_ce(
+    logits: torch.Tensor, targets: torch.Tensor, weights: torch.Tensor
+) -> torch.Tensor:
+    if weights.shape != targets.shape[:2]:
+        raise ValueError(
+            f"token weights {tuple(weights.shape)} do not match targets {tuple(targets.shape[:2])}"
+        )
+    if not bool((weights > 0).any()):
+        raise ValueError("every token weight is zero; the batch has nothing to learn from")
+    per_token = F.cross_entropy(
+        logits.reshape(-1, logits.size(-1)), targets.reshape(-1), reduction="none"
+    ).view(targets.shape)
+    scale = weights.to(per_token.dtype)[..., None]
+    return (per_token * scale).sum() / scale.sum() / targets.size(-1)
+
+
 def codebook_tables(tokenizer: TokenizerNetwork, device: torch.device) -> list[torch.Tensor]:
     tables = []
     for unit in tokenizer.quantizer_stack().quantizers:
@@ -124,6 +140,7 @@ class LossBatch:
     gt_motion: torch.Tensor
     lengths: torch.Tensor | None = None
     token_lengths: torch.Tensor | None = None
+    token_weights: torch.Tensor | None = None
 
 
 ############################################################
@@ -188,10 +205,16 @@ def weighted_total(
     return ce + sum(weight_map[name] * value for name, value in terms.items())
 
 
+def batch_ce(batch: LossBatch, setup: LossSetup) -> torch.Tensor:
+    if batch.token_weights is not None:
+        return weighted_token_ce(batch.logits, batch.target_tokens, batch.token_weights)
+    return token_ce_loss(batch.logits, batch.target_tokens, token_lengths_for(batch, setup))
+
+
 def generator_loss(
     batch: LossBatch, setup: LossSetup
 ) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
-    ce = token_ce_loss(batch.logits, batch.target_tokens, token_lengths_for(batch, setup))
+    ce = batch_ce(batch, setup)
     motion_logits = batch.logits[:, :-1] if setup.has_end else batch.logits
     recon = soft_decode(motion_logits, setup.tokenizer)
 
