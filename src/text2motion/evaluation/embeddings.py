@@ -1,5 +1,31 @@
+from concurrent.futures import ProcessPoolExecutor
+from itertools import repeat
+
 import numpy as np
 import torch
+
+from text2motion.motion.recovery import resample_features
+from text2motion.motion.representation import FPS
+
+RESAMPLE_WORKERS = 8
+CHUNKS_PER_WORKER = 2
+PARALLEL_MIN_CLIPS = 64
+
+
+def resampled_for_matcher(features: list[np.ndarray], source_fps: int) -> list[np.ndarray]:
+    if source_fps <= 0:
+        raise ValueError(f"source_fps must be positive, got {source_fps}")
+    if source_fps % FPS == 0 or len(features) < PARALLEL_MIN_CLIPS:
+        return [resample_features(item, source_fps, FPS) for item in features]
+    with ProcessPoolExecutor(RESAMPLE_WORKERS) as pool:
+        resampled = pool.map(
+            resample_features,
+            features,
+            repeat(source_fps),
+            repeat(FPS),
+            chunksize=-(-len(features) // (RESAMPLE_WORKERS * CHUNKS_PER_WORKER)),
+        )
+        return list(resampled)
 
 
 @torch.no_grad()

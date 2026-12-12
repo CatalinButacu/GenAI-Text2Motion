@@ -190,7 +190,7 @@ def test_at_60_fps_the_sample_window_and_caption_times_scale_with_the_frame_rate
 def test_60_fps_features_are_resampled_to_20_fps_before_the_motion_encoder(monkeypatch):
     calls = []
     monkeypatch.setattr(
-        "text2motion.evaluation.evaluator.resample_features",
+        "text2motion.evaluation.embeddings.resample_features",
         lambda item, source, target: calls.append((item.shape[0], source, target)) or item,
     )
     monkeypatch.setattr(
