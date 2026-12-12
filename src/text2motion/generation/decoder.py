@@ -66,7 +66,7 @@ def measure_decoder_context(
             "the decoder being pointwise -- check tokenizer.decode is wired and the codebook is real"
         )
 
-    return max(left_tokens, 0), max(right_tokens, 0)
+    return max(right_tokens, 0), max(left_tokens, 0)
 
 
 def put_drop_oldest(out_queue: queue_mod.Queue, item: object) -> None:

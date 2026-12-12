@@ -2,6 +2,14 @@
 
 Master record for the final paper: docs/paper/FINAL_PAPER.md. Use it for every result, contribution and open decision. This file is a diary only.
 
+## Update (2026-12-12, streaming decoder context was reversed)
+
+- measure_decoder_context returned (lookahead, past context) in the wrong order. For the causal tokenizers (since 2026-11-23) it reported 0 past tokens and 8 lookahead tokens; the truth is 8 past tokens and 0 lookahead (decoding a prefix gives the same frames as the full decode).
+- Effect on StreamingMotionDecoder (service, studio, perf_probe, streaming_decode_fidelity, motion_glitch_probe, steering_jump): streamed frames differed from the full decode by up to 7.0 (normalized units) and output waited 8 extra tokens (0.8 s at 0.1 s tokens). With the order fixed: difference 0.00001, no wait.
+- Not affected: FID, R-precision and the long-stream tests, which decode whole sequences.
+- To redo: steering_jump (2026-11-25, provisional) and any streaming latency or fidelity number measured since 2026-11-23.
+- Test: tests/streaming/test_decoder_context_direction.py (fails on the old order).
+
 ## Update (2026-12-12, tokenizer pilot on walk and run: frame rate, token length, capacity)
 
 - 14 FSQ arms, walk and run (1,851 train / 173 val), 200 epochs, bf16; table docs/paper/pics/pilot_walkrun_tokenizers.csv; paper section 5.1.1.
