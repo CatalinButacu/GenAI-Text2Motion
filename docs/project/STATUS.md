@@ -2,6 +2,14 @@
 
 Master record for the final paper: docs/paper/FINAL_PAPER.md. Use it for every result, contribution and open decision. This file is a diary only.
 
+## Update (2026-12-12, tokenizer pilot on walk and run: frame rate, token length, capacity)
+
+- 14 FSQ arms, walk and run (1,851 train / 173 val), 200 epochs, bf16; table docs/paper/pics/pilot_walkrun_tokenizers.csv; paper section 5.1.1.
+- Learning rate: 2e-4 best (140 mm at 0.3 s); 5e-4 worse; 1e-3 collapses. The owner's premise (same error with the right learning rate) does not hold.
+- Same 0.2 s token: 20 and 30 fps 134 mm; 60 fps 159 mm; 120 fps 204 mm. Same 4 frames: gains follow bits; at equal 600 bits/s, 120 fps 183 mm against 30 fps 123 mm.
+- Best: 20 fps, 0.1 s tokens, 800 bits/s, 113 mm.
+- Grid resumed 2026-12-12 03:25 (cell 4 of 20).
+
 ## Update (2026-12-03, A32: twins on the 20 fps tokenizer, token grid screen done)
 
 - Tokenizer tg_fsq_20fps_100ms_e500 (FSQ, 20 fps, 10 tokens per second): patience stop at epoch 250 (best 200); native MPJPE 60.5 mm [55.7, 65.3] against 69.7 mm at 50 epochs.
