@@ -103,6 +103,16 @@ def check_timed_inputs(batch: TimedMotionBatch, cfg: GeneratorConfig) -> None:
         )
 
 
+def text_vectors(encoded: torch.Tensor, count: int) -> torch.Tensor:
+    if encoded.dim() == 3 and encoded.size(1) == 1:
+        encoded = encoded[:, 0]
+    if encoded.dim() != 2 or encoded.size(0) != count:
+        raise ValueError(
+            f"the text encoder must give ({count}, dim) or ({count}, 1, dim), got {tuple(encoded.shape)}"
+        )
+    return encoded
+
+
 def timed_condition(
     batch: TimedMotionBatch,
     encode: Callable[[list[str]], torch.Tensor],
@@ -119,7 +129,7 @@ def timed_condition(
         for timeline in batch.timelines
     ]
     texts = sorted({text for row in rows for text in row})
-    encoded = encode(texts)[:, 0]
+    encoded = text_vectors(encode(texts), len(texts))
     lookup = {text: i for i, text in enumerate(texts)}
     index = torch.tensor([[lookup[t] for t in row] for row in rows], device=encoded.device)
     step_text = encoded[index]

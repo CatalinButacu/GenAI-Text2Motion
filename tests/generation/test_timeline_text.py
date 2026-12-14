@@ -257,3 +257,15 @@ def test_the_overfit_gate_trains_and_measures_through_the_per_token_text():
     trainer.token_generator.forward = spy
     metrics = overfit_single_batch(trainer, timed_batch(), "cpu", steps=2)
     assert metrics["steps"] >= 1 and seen and all(seen)
+
+
+def test_timed_condition_accepts_the_real_encoder_shape_and_refuses_others():
+    from text2motion.generation.timeline import text_vectors
+
+    flat = torch.randn(3, 512)
+    assert torch.equal(text_vectors(flat, 3), flat)
+    assert torch.equal(text_vectors(flat.unsqueeze(1), 3), flat)
+    with pytest.raises(ValueError, match="text encoder must give"):
+        text_vectors(torch.randn(3, 2, 512), 3)
+    with pytest.raises(ValueError, match="text encoder must give"):
+        text_vectors(flat, 4)
