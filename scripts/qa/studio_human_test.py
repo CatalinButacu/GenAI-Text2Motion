@@ -22,7 +22,6 @@ from text2motion.studio.studio_config import StudioConfig
 from text2motion.studio.viewer import StreamingStudioViewer
 
 UNIQUE_NODE_NAMES = ("Motion (streaming)", "Avatar (SMPL-X)", "Avatar (rest)")
-DISPLAY_REFRESH_HZ = 60.0
 
 
 class HeadlessStudio(StreamingStudioViewer):
@@ -80,7 +79,6 @@ class HumanDriver:
         self.check(f"invariant: {name}", False, f"frame {self.frames}: {detail}")
 
     def frame(self) -> None:
-        frame_started = time.perf_counter()
         current_time, delta = self.viewer.timer.next_frame()
         try:
             self.viewer.window.clear()
@@ -91,9 +89,6 @@ class HumanDriver:
             self.invariant("render never raises", False, f"{type(exc).__name__}: {exc}")
         self.frames += 1
         self.check_invariants()
-        remaining = 1.0 / DISPLAY_REFRESH_HZ - (time.perf_counter() - frame_started)
-        if remaining > 0:
-            time.sleep(remaining)
 
     def check_invariants(self) -> None:
         state = self.viewer.state

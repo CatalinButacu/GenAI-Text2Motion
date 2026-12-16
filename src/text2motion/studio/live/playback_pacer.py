@@ -22,3 +22,19 @@ class PlaybackPacer:
             > self.state.stream_lead_frames * self.state.upsample
         ):
             time.sleep(0.01)
+
+
+class FrameRateCap:
+    def __init__(self, clock=time.perf_counter, sleep=time.sleep) -> None:
+        self.clock = clock
+        self.sleep = sleep
+        self.next_frame_at: float | None = None
+
+    def wait(self, max_fps: float) -> None:
+        if max_fps <= 0:
+            raise ValueError(f"display.max_fps must be > 0, got {max_fps}")
+        now = self.clock()
+        if self.next_frame_at is not None and self.next_frame_at > now:
+            self.sleep(self.next_frame_at - now)
+            now = self.next_frame_at
+        self.next_frame_at = now + 1.0 / max_fps

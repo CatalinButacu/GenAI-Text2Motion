@@ -2,6 +2,14 @@
 
 Master record for the final paper: docs/paper/FINAL_PAPER.md. Use it for every result, contribution and open decision. This file is a diary only.
 
+## Update (2026-12-16, studio: skin only on the first frames -- found and fixed)
+
+- Cause: the aitviewer window loop renders back to back with no sleep (aitviewer/viewer.py:580). The window thread holds the GIL, so the CPU body-fit thread almost never runs. In the owner's session the first skin chunk took about 51 s; alone, one chunk fit takes about 0.05 s after a 3 s model load. The playhead waits at the fitted frontier, and Stop discards the queued chunks, so only the first frames got skin.
+- The QA driver (scripts/qa/studio_human_test.py) slept after each frame, so it never showed the bug. Without that sleep it reproduces it: 480 frames, playhead at 0, mesh in 0/6 samples.
+- Fix: FrameRateCap (studio/live/playback_pacer.py) sleeps the rest of each frame at the end of StreamingStudioViewer.on_render; display.max_fps: 60 in configs/studio.yml. The QA driver no longer sleeps, so it checks the studio's own cap.
+- Measured (visible window, long_a1_120_mamba_check120, 35 s forever stream): mesh in 6/6 samples, playhead 120.4 frames/s, 120 frames/s generated.
+- Open: configs/demo_models.yaml lists models that need the deleted tokenizer fsq_g8_v1024.pt (2 QA checks fail on Load model).
+
 ## Update (2026-12-12, two trainings at once fail on 6 GB; A1 design choices)
 
 - Two trainings at once (owner rule 2026-12-12) measured: tokenizer 30 fps from about 49 to about 170 s per epoch, Mamba twin from 2.9 to 8.6-9.0 min per epoch, GPU 9 % at 12 W with 5.6 of 6.1 GB in use; combined throughput about 0.6 of running them one after another. Likely cause: memory overflow into shared system memory (the twin grows to about 3.8 GB after start; a 2 GB launch guard is not enough). Back to one training at a time; order: clean twins, then S3-S5 steps, then the grid (runs/outputs/master/queue.json).
@@ -2448,8 +2456,8 @@ Owner said "go seed 2". Done in this sequence:
    File `artifacts/outputs/gates/mamba_34m_kernel_seed2027_overfit.json`.
 5. A second background script waits for the commits, commits the seed config, then starts:
    `train-generator --config <seed config> --backbone mamba --init_ckpt generator_mamba_pretrained.pt
-   --ckpt_name generator_mamba_bs8_e60_seed2027.pt --epochs 60 --batch_size 8 --num_workers 0
-   --eval_every 6 --cfg_scale 6.0 --temperature 1.0 --resume`. Log: `artifacts/outputs/seed2027_mamba.log`.
+--ckpt_name generator_mamba_bs8_e60_seed2027.pt --epochs 60 --batch_size 8 --num_workers 0
+--eval_every 6 --cfg_scale 6.0 --temperature 1.0 --resume`. Log: `artifacts/outputs/seed2027_mamba.log`.
    Expected: start near 23:30, 60 epochs x 9.3 minutes = about 9.5 hours, end near 09:00.
    Same settings as seed 2026, except: the compiled kernel (same output to 6 decimals),
    `--num_workers 0` (4 before; data order comes from the seed, not from the workers), and the seed.
@@ -4766,7 +4774,7 @@ to the 22 body joints).
 Resolved the open streaming question and built the two data-independent next steps from the
 research dossier (`.claude/docs/references.md` Q1–Q4 now record the provenance):
 
-- **Streaming deadlock FIXED.** `run_producer` pushed STREAM_END with a _blocking_ `put` -> deadlock
+- **Streaming deadlock FIXED.** `run_producer` pushed STREAM*END with a \_blocking* `put` -> deadlock
   when the bounded queue was full and no consumer drained. Now both chunks and the sentinel use
   `_put_drop_oldest` (never stalls). Regression test added. This was the unconfirmed-streaming risk.
 - **Text encoder built + validated** (`src/text2motion/model/text_encoder.py`): CLIP ViT-B/32

@@ -46,6 +46,7 @@ class StreamDisplayConfig:
     fit_lookahead_chunks: int = 8
     stream_lead_frames: int = 120
     upsample: int = 6
+    max_fps: float = 60.0
 
 
 ############################################################

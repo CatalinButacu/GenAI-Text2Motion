@@ -12,6 +12,7 @@ display:
   fit_lookahead_chunks: 8
   stream_lead_frames: 120
   upsample: 6
+  max_fps: 60
 
 live:
   steps: 20
