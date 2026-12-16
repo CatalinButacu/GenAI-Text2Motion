@@ -2456,8 +2456,8 @@ Owner said "go seed 2". Done in this sequence:
    File `artifacts/outputs/gates/mamba_34m_kernel_seed2027_overfit.json`.
 5. A second background script waits for the commits, commits the seed config, then starts:
    `train-generator --config <seed config> --backbone mamba --init_ckpt generator_mamba_pretrained.pt
---ckpt_name generator_mamba_bs8_e60_seed2027.pt --epochs 60 --batch_size 8 --num_workers 0
---eval_every 6 --cfg_scale 6.0 --temperature 1.0 --resume`. Log: `artifacts/outputs/seed2027_mamba.log`.
+   --ckpt_name generator_mamba_bs8_e60_seed2027.pt --epochs 60 --batch_size 8 --num_workers 0
+   --eval_every 6 --cfg_scale 6.0 --temperature 1.0 --resume`. Log: `artifacts/outputs/seed2027_mamba.log`.
    Expected: start near 23:30, 60 epochs x 9.3 minutes = about 9.5 hours, end near 09:00.
    Same settings as seed 2026, except: the compiled kernel (same output to 6 decimals),
    `--num_workers 0` (4 before; data order comes from the seed, not from the workers), and the seed.
@@ -4774,7 +4774,7 @@ to the 22 body joints).
 Resolved the open streaming question and built the two data-independent next steps from the
 research dossier (`.claude/docs/references.md` Q1–Q4 now record the provenance):
 
-- **Streaming deadlock FIXED.** `run_producer` pushed STREAM*END with a \_blocking* `put` -> deadlock
+- **Streaming deadlock FIXED.** `run_producer` pushed STREAM_END with a _blocking_ `put` -> deadlock
   when the bounded queue was full and no consumer drained. Now both chunks and the sentinel use
   `_put_drop_oldest` (never stalls). Regression test added. This was the unconfirmed-streaming risk.
 - **Text encoder built + validated** (`src/text2motion/model/text_encoder.py`): CLIP ViT-B/32
