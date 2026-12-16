@@ -4,6 +4,7 @@ import select
 import socket
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import torch
 
@@ -112,3 +113,17 @@ def send_no_model_error(io) -> None:
 
 def send_failure(io, exc: Exception) -> None:
     MotionStreamProtocol.send_json(io, {"type": "error", "message": f"{type(exc).__name__}: {exc}"})
+
+
+RELEASE_FILE_KEYS = ("config", "ckpt", "tokenizer_ckpt")
+
+
+def reject_missing_release(io, request: dict) -> bool:
+    missing = [
+        str(request[key]) for key in RELEASE_FILE_KEYS if not Path(str(request[key])).is_file()
+    ]
+    if missing:
+        send_failure(
+            io, FileNotFoundError(f"missing files {missing}; the loaded model is unchanged")
+        )
+    return bool(missing)

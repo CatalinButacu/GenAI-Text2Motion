@@ -1,0 +1,866 @@
+{
+  "updated": "2026-12-08",
+  "questions": [
+    {
+      "id": "root",
+      "parent": null,
+      "kind": "main",
+      "status": "running",
+      "critical": true,
+      "q": "Can a model with a fixed-size memory animate a body from text, without end, as well as one that remembers everything?",
+      "why": "A live avatar moves for minutes and follows new prompts. A transformer keeps every past step, so its memory grows without limit. Mamba keeps a fixed-size state. If the fixed state keeps the quality, endless streaming becomes cheap.",
+      "how": "Build the case from the ground up: what motion is, how we write it down, what data exists, how we make it predictable, which models exist, how we compare two memories fairly, how we stream, how we judge. Then give a verdict per setting.",
+      "resolve_by": "A verdict per setting (short clips, long streams, prompt changes, cost), each from 20-repetition validation intervals, then one test-split score.",
+      "challenge": "The verdict only means something if both twins are good models and the long-stream test measures quality, not a side effect. The risk questions guard this.",
+      "next": "Resolve the critical risks before the long-stream run.",
+      "evidence": [
+        "Twins at width 320: transformer 15,269,000 vs Mamba 15,553,480 parameters (1.83 %)",
+        "Best validation FID in training: transformer 1.75, Mamba 1.37 (one seed)"
+      ],
+      "sources": ["commit 44aefb0", "runs/outputs/rot320 logs"]
+    },
+
+    {
+      "id": "ground",
+      "parent": "root",
+      "kind": "foundation",
+      "status": "stated",
+      "q": "What are we really asking?",
+      "why": "Before any model, the words in the main question need a meaning: motion, good, from text, without end, memory.",
+      "position": "Each word in the main question gets its own small question below. The answers are positions we take, not measurements, so each names the alternatives we did not take.",
+      "alternatives": ["Start from a model and look for a question it answers"]
+    },
+    {
+      "id": "g-motion",
+      "parent": "ground",
+      "kind": "foundation",
+      "status": "stated",
+      "q": "What is motion?",
+      "why": "Everything later is a way to store, predict or judge it.",
+      "position": "Motion is a body's pose changing over time: a continuous signal, limited by anatomy and physics. Any representation is a sample of that signal and loses something.",
+      "alternatives": [
+        "A sequence of named actions (labels)",
+        "Forces and muscle activity (physics simulation)"
+      ]
+    },
+    {
+      "id": "g-good",
+      "parent": "ground",
+      "kind": "foundation",
+      "status": "stated",
+      "q": "What makes motion good?",
+      "why": "We can only compare two models if 'good' is split into parts we can measure.",
+      "position": "Four parts: it looks like real motion, it does what the words say, it obeys physics (feet do not slide, no jumps), and it stays smooth and on task over time.",
+      "alternatives": [
+        "Only a human judge decides",
+        "Only physical correctness counts"
+      ]
+    },
+    {
+      "id": "g-text",
+      "parent": "ground",
+      "kind": "foundation",
+      "status": "stated",
+      "q": "What does it mean to make motion from text?",
+      "why": "It decides whether there is one right answer or many.",
+      "position": "A sentence names an intent. Many motions fit one sentence. The model learns a distribution of motions for each sentence and samples from it.",
+      "alternatives": [
+        "One correct motion per sentence (regression to an average)"
+      ]
+    },
+    {
+      "id": "g-stream",
+      "parent": "ground",
+      "kind": "foundation",
+      "status": "stated",
+      "q": "Why make motion as a stream, not as whole clips?",
+      "why": "It decides which models are allowed at all.",
+      "position": "A live avatar does not know when it will stop and must react to new prompts. It must produce motion piece by piece, with low delay, using only the past.",
+      "alternatives": [
+        "Generate whole clips and join them",
+        "Generate clips ahead of time and play them"
+      ]
+    },
+    {
+      "id": "g-memory",
+      "parent": "ground",
+      "kind": "foundation",
+      "status": "stated",
+      "q": "What must a motion generator remember?",
+      "why": "The thesis compares two kinds of memory. We must know what memory is for.",
+      "position": "At least three things: the current pose and speed (to stay smooth), the prompt (to stay on task), and where it is inside the action (its phase). Older detail can be forgotten.",
+      "alternatives": [
+        "Everything that happened (a full record)",
+        "Only the last pose"
+      ]
+    },
+    {
+      "id": "g-answer",
+      "parent": "ground",
+      "kind": "foundation",
+      "status": "stated",
+      "q": "What would count as an answer to the main question?",
+      "why": "Without this, any result could be read as a win.",
+      "position": "The fixed state costs quality only if, at equal memory and equal training, it scores worse on one of the four parts of good motion. A lower cost alone does not answer the question.",
+      "alternatives": [
+        "Compare at equal parameters only, not equal memory",
+        "Compare speed only"
+      ]
+    },
+
+    {
+      "id": "rep",
+      "parent": "root",
+      "kind": "pipeline",
+      "status": "answered",
+      "q": "How do we write a body down as numbers?",
+      "why": "Detail lost here cannot come back later.",
+      "how": "The standard HumanML3D vector per frame, so results compare with published work. A body model (SMPL-X) only for the avatar.",
+      "evidence": ["HumanML3D-263 per frame", "SMPL-X body for the avatar"],
+      "sources": ["src/text2motion/motion", "CLAUDE.md"]
+    },
+    {
+      "id": "rep-body",
+      "parent": "rep",
+      "kind": "pipeline",
+      "status": "answered",
+      "q": "What is a body, for us?",
+      "why": "A skeleton is easy to learn; a mesh is what people see.",
+      "how": "Learn on a skeleton of 22 joints. Show a SMPL-X mesh fitted to that skeleton.",
+      "evidence": ["22 body joints for learning", "SMPL-X fit in the studio"],
+      "sources": ["src/text2motion/motion", "src/text2motion/studio"]
+    },
+    {
+      "id": "rep-options",
+      "parent": "rep",
+      "kind": "foundation",
+      "status": "stated",
+      "q": "Which ways to write a pose exist, and which do we take?",
+      "why": "The choice decides what the model can express and what can be scored.",
+      "position": "We take HumanML3D-263: root motion, joint positions, 6D joint rotations, joint velocities and 4 foot contacts, all relative to where the body faces. It is the format of the standard benchmark and of its evaluator.",
+      "alternatives": [
+        "Joint positions only",
+        "Joint rotations only",
+        "Body-model parameters (SMPL pose and shape)"
+      ],
+      "sources": [
+        "HumanML3D (Guo et al., CVPR 2022), docs/project/references.md"
+      ]
+    },
+    {
+      "id": "rep-redundant",
+      "parent": "rep",
+      "kind": "pipeline",
+      "status": "answered",
+      "q": "Why store the same pose in several ways?",
+      "why": "263 numbers repeat information: positions, rotations and velocities describe the same pose.",
+      "how": "Keep the redundancy for learning, and recover one skeleton from the features when we score.",
+      "evidence": [
+        "Scores use joints recovered from the features (recover_skeleton)"
+      ],
+      "sources": ["src/text2motion/motion/recovery.py"]
+    },
+    {
+      "id": "rep-heading",
+      "parent": "rep",
+      "kind": "pipeline",
+      "status": "answered",
+      "q": "Why describe motion relative to where the body faces?",
+      "why": "The same walk should look the same in any direction. The price: small heading errors add up and the body turns away over time.",
+      "how": "Body-relative features, plus a heading-correction term in the tokenizer loss.",
+      "evidence": ["heading_correction on, weight 0.01"],
+      "sources": ["configs/parts/tokenizer/causal_heading_d2.yaml"]
+    },
+    {
+      "id": "rep-fps",
+      "parent": "rep",
+      "kind": "pipeline",
+      "status": "answered",
+      "q": "How many poses per second do we need?",
+      "why": "More frames cost more tokens. Too few frames lose fast movement.",
+      "how": "Compare frame rates against motion captured at a true 60 and 120 fps.",
+      "evidence": [
+        "At 20 fps, 98.2 % of clips stay within 1 cm of the 60 fps motion after interpolation; the lost part is mostly capture jitter",
+        "Owner kept 20 fps on 2026-12-07"
+      ],
+      "sources": [
+        "STATUS 2026-11-28 (A30)",
+        "docs/research/frame_rate_study.md"
+      ]
+    },
+    {
+      "id": "rep-lost",
+      "parent": "rep",
+      "kind": "limit",
+      "status": "limit",
+      "q": "What does our body description leave out?",
+      "why": "A claim about motion quality covers only what we describe.",
+      "how": "State it next to every result.",
+      "evidence": [
+        "Hands and face",
+        "Contact with objects and the scene",
+        "Body shape (one skeleton size per clip)"
+      ]
+    },
+
+    {
+      "id": "data",
+      "parent": "root",
+      "kind": "pipeline",
+      "status": "answered",
+      "q": "What examples of motion and words exist?",
+      "why": "A model only learns what it has seen.",
+      "how": "Survey the datasets, take the standard one for scoring, and add others to training only.",
+      "evidence": [
+        "HumanML3D for training and scoring",
+        "BABEL and HuMMan-MoGen text in training only",
+        "Motion-only clips for the tokenizer and the prior"
+      ],
+      "sources": ["STATUS 2026-11-30"]
+    },
+    {
+      "id": "data-landscape",
+      "parent": "data",
+      "kind": "pipeline",
+      "status": "answered",
+      "q": "Which motion datasets exist, and what do they hold?",
+      "why": "The choice of data limits which actions and which words the model knows.",
+      "how": "List the sources with their content and licence.",
+      "evidence": [
+        "AMASS: 15 motion-capture sets on one body model, motion only",
+        "HumanML3D: captions for AMASS and HumanAct12 motion; 29,228 clips in our master",
+        "BABEL: action labels on AMASS",
+        "HuMMan: multi-modal human capture",
+        "Motion-X: whole-body motion with text",
+        "KIT-ML: on hold (no licence, no AMASS link)"
+      ],
+      "sources": [
+        "docs/project/references.md",
+        "STATUS 2026-11-29",
+        "STATUS 2026-11-30"
+      ],
+      "papers": ["1904.03278", "2106.09696", "2204.13686", "2510.19789"]
+    },
+    {
+      "id": "data-captions",
+      "parent": "data",
+      "kind": "pipeline",
+      "status": "answered",
+      "q": "What does one caption describe?",
+      "why": "It sets what the model learns to do with one prompt, and how long.",
+      "how": "Read the clip lengths and the captions.",
+      "evidence": [
+        "One action, usually a few seconds",
+        "Clips of 40 to 196 frames at 20 fps (2 to 9.8 s)",
+        "Several captions per clip"
+      ],
+      "sources": ["configs/parts/data/view20.yaml"]
+    },
+    {
+      "id": "data-splits",
+      "parent": "data",
+      "kind": "pipeline",
+      "status": "answered",
+      "q": "How do we keep evaluation data unseen?",
+      "why": "A leak inflates every score.",
+      "how": "Official splits; extra clips filtered by source recording, not only by clip name.",
+      "evidence": [
+        "Official splits 80 / 5 / 15",
+        "BABEL clips from val and test recordings removed by recording key",
+        "Caption overlap: 10.4 % of val and 11.2 % of test captions appear verbatim in train"
+      ],
+      "sources": ["STATUS 2026-11-28", "STATUS 2026-11-30"],
+      "papers": ["2603.18623"]
+    },
+    {
+      "id": "data-motion",
+      "parent": "data",
+      "kind": "pipeline",
+      "status": "answered",
+      "q": "Can motion without words still teach something?",
+      "why": "Motion capture without captions is plentiful; captions are scarce.",
+      "how": "Use text-free motion for the tokenizer and for a motion prior.",
+      "evidence": [
+        "6,144 clips, 23.6 h; 12,288 clips with mirrors, 3,392,262 frames at 20 fps"
+      ],
+      "sources": ["STATUS 2026-11-30", "scripts/dataset/build_motion_only.py"]
+    },
+
+    {
+      "id": "tokens",
+      "parent": "root",
+      "kind": "pipeline",
+      "status": "answered",
+      "q": "How do we make motion predictable, one step at a time?",
+      "why": "A streaming model predicts the next piece of motion again and again. The pieces must be easy to predict and keep enough detail.",
+      "how": "A learned tokenizer turns each 100 ms of motion into 8 discrete codes.",
+      "evidence": [
+        "Causal grouped FSQ: 8 groups x 1,024 codes, 10 tokens per second",
+        "Joint error 60.5 mm [55.7, 65.3] on held-out clips"
+      ],
+      "sources": [
+        "configs/parts/tokenizer/causal_heading_d2.yaml",
+        "STATUS 2026-12-03"
+      ]
+    },
+    {
+      "id": "tok-why",
+      "parent": "tokens",
+      "kind": "foundation",
+      "status": "stated",
+      "q": "Why discrete tokens at all?",
+      "why": "It is a design choice that shapes the whole generator.",
+      "position": "Tokens let one prediction step equal one piece of motion, like words in a language model. That fits streaming and lets both twins share the same output head.",
+      "alternatives": [
+        "Continuous latents with a diffusion head (MotionStreamer)",
+        "Diffusion over whole clips (FlowMDM, DoubleTake)"
+      ],
+      "papers": ["2503.15451", "2402.15509", "2303.01418", "2301.06052"]
+    },
+    {
+      "id": "tok-kinds",
+      "parent": "tokens",
+      "kind": "pipeline",
+      "status": "answered",
+      "q": "Which ways to quantise motion exist?",
+      "why": "The quantiser sets how many codes are used and how stable training is.",
+      "how": "Compare the families in the literature; take FSQ.",
+      "evidence": [
+        "VQ with codebook tricks (T2M-GPT)",
+        "Residual VQ (MoMask)",
+        "Finite scalar quantisation, FSQ: no learned codebook, near full code use; FSQ beats VQ on HumanML3D (ScaMo)",
+        "Ours: grouped FSQ, levels 8 x 8 x 4 x 4 per group"
+      ],
+      "sources": ["docs/project/references.md"],
+      "papers": ["2301.06052", "2312.00063", "2309.15505", "2412.14559"]
+    },
+    {
+      "id": "tok-rate",
+      "parent": "tokens",
+      "kind": "pipeline",
+      "status": "answered",
+      "q": "How many tokens per second?",
+      "why": "Fewer tokens make streams cheaper; more tokens keep detail.",
+      "how": "A screen of 34 tokenizer settings crossing frame rate and token rate, scored on true 120 fps held-out clips.",
+      "evidence": [
+        "At every token rate the lowest frame rate wins",
+        "At 10 tokens per second: 20 fps 69.7 mm, 30 fps 72.4, 40 fps 77.7, 60 fps 81.8, 120 fps 109.6 (fixed budget of 50 epochs)"
+      ],
+      "sources": ["STATUS 2026-12-03", "docs/paper/pics/token_grid_screen.csv"]
+    },
+    {
+      "id": "tok-causal",
+      "parent": "tokens",
+      "kind": "pipeline",
+      "status": "answered",
+      "q": "Must the tokenizer only look at the past?",
+      "why": "A stream cannot wait for future frames before it shows motion.",
+      "how": "A causal tokenizer. Generator checkpoints from before the retrain are historical.",
+      "evidence": [
+        "Causal retrain ordered by the owner on 2026-11-23",
+        "causal: true in the tokenizer part"
+      ],
+      "sources": ["CLAUDE.md", "configs/parts/tokenizer/causal_heading_d2.yaml"]
+    },
+    {
+      "id": "tok-ceiling",
+      "parent": "tokens",
+      "kind": "risk",
+      "status": "next",
+      "critical": true,
+      "q": "What is the best FID the causal tokenizer allows?",
+      "why": "The generator can never beat the tokenizer's own round trip. Without this number we cannot tell a weak generator from a weak tokenizer.",
+      "how": "Encode and decode the validation clips with the tokenizer only, and score them with the same evaluator.",
+      "resolve_by": "Reconstruction FID of tg_fsq_20fps_100ms_e500 on the same validation clips as the generator checks.",
+      "challenge": "A low reconstruction FID does not prove the tokens are easy to predict.",
+      "next": "Run the reconstruction FID for the causal tokenizer on validation.",
+      "evidence": [
+        "A31 arm D (20 fps, 10 tokens per second): reconstruction FID 0.0495 on official val (exploratory)",
+        "The causal tokenizer's reconstruction FID is not in STATUS"
+      ],
+      "sources": ["STATUS 2026-11-29", "STATUS 2026-12-03"]
+    },
+
+    {
+      "id": "models",
+      "parent": "root",
+      "kind": "pipeline",
+      "status": "answered",
+      "q": "Which motion generators exist, and where is the gap?",
+      "why": "The thesis must add something that does not exist yet.",
+      "how": "Sort published models by how they generate and whether they can stream.",
+      "evidence": [
+        "Families: diffusion, masked token models, autoregressive token models, continuous autoregressive models"
+      ],
+      "sources": ["docs/project/references.md"]
+    },
+    {
+      "id": "mod-families",
+      "parent": "models",
+      "kind": "pipeline",
+      "status": "answered",
+      "q": "Which families of text-to-motion models exist?",
+      "why": "Each family makes different promises about quality and speed.",
+      "how": "Group the references by generation method.",
+      "evidence": [
+        "Diffusion: FlowMDM, DoubleTake",
+        "Masked token models: MoMask",
+        "Autoregressive token models: T2M-GPT, Mogo, MotionGPT",
+        "Continuous autoregressive: MotionStreamer"
+      ],
+      "sources": ["docs/project/references.md"],
+      "papers": [
+        "2402.15509",
+        "2303.01418",
+        "2312.00063",
+        "2301.06052",
+        "2412.07797",
+        "2306.14795",
+        "2503.15451"
+      ]
+    },
+    {
+      "id": "mod-stream",
+      "parent": "models",
+      "kind": "pipeline",
+      "status": "answered",
+      "q": "Which of them can stream?",
+      "why": "Only models that produce motion in time order fit a live avatar.",
+      "how": "Check whether each model needs future context.",
+      "evidence": [
+        "Autoregressive models produce motion in order and can stream",
+        "Masked models and bidirectional diffusion need the whole clip",
+        "Mogo and MotionStreamer are explicitly streaming"
+      ],
+      "sources": ["docs/project/references.md"],
+      "papers": ["2412.07797", "2503.15451"]
+    },
+    {
+      "id": "mod-memory",
+      "parent": "models",
+      "kind": "foundation",
+      "status": "stated",
+      "q": "How does attention memory differ from state memory?",
+      "why": "This is the difference the thesis measures.",
+      "position": "Attention keeps every past token and can look any of them up exactly; its memory grows with the stream. A state-space model such as Mamba folds the past into a fixed-size state; its cost stays flat, but the folding loses detail.",
+      "alternatives": [
+        "Attention with a sliding window (bounded, but forgets old tokens fully)",
+        "Hybrids that use a state as a cache for attention"
+      ],
+      "evidence": [
+        "Ours: Mamba state 182,400 numbers; KV cache 5,120 numbers per token"
+      ],
+      "papers": ["2312.00752", "2609.11998", "2605.06997", "2608.02032"]
+    },
+    {
+      "id": "mod-mamba",
+      "parent": "models",
+      "kind": "pipeline",
+      "status": "answered",
+      "q": "Has Mamba been used for motion?",
+      "why": "If it has, in the same way, our contribution shrinks.",
+      "how": "List motion papers that use Mamba and how they generate.",
+      "evidence": [
+        "Motion Mamba, KMM, T2M Mamba: Mamba inside diffusion or masked pipelines, bidirectional",
+        "InfiniMotion: Mamba memory with a transformer for very long motion",
+        "FlashMotion: non-autoregressive bidirectional Mamba"
+      ],
+      "sources": ["docs/project/references.md"],
+      "papers": [
+        "2403.07487",
+        "2411.06481",
+        "2602.01352",
+        "2407.10061",
+        "2611.13626"
+      ]
+    },
+    {
+      "id": "mod-gap",
+      "parent": "models",
+      "kind": "risk",
+      "status": "open",
+      "critical": true,
+      "q": "Is it true that no one has built a streaming, token-by-token Mamba for text-to-motion?",
+      "why": "This is the novelty claim of the thesis.",
+      "how": "Read the method sections of the closest papers, not only their abstracts.",
+      "resolve_by": "For each close paper (InfiniMotion, DART, FlashMotion, the 2026 Mamba motion papers), a written note: does it predict discrete motion tokens one at a time with a Mamba state, from text?",
+      "challenge": "InfiniMotion uses Mamba memory for long motion. If it is token-autoregressive, the gap is narrower than stated, and the claim must move to the controlled memory comparison.",
+      "next": "Read InfiniMotion's method section first.",
+      "evidence": [
+        "references.md says none is a token-autoregressive Mamba",
+        "Most 2026 entries are marked 'numbers to verify'"
+      ],
+      "papers": ["2407.10061", "2608.02032", "2611.13626"]
+    },
+
+    {
+      "id": "twins",
+      "parent": "root",
+      "kind": "pipeline",
+      "status": "running",
+      "q": "How do we compare the two memories fairly?",
+      "why": "A gap between two models only speaks about memory if nothing else differs.",
+      "how": "Two twin generators share everything except the sequence mixer: attention with a growing cache, or Mamba with a fixed state.",
+      "evidence": [
+        "Transformer: 8 layers, rotary positions",
+        "Mamba: 15 layers, state 16, conv 4, expand 2"
+      ]
+    },
+    {
+      "id": "tw-size",
+      "parent": "twins",
+      "kind": "pipeline",
+      "status": "answered",
+      "q": "Are the twins the same size?",
+      "why": "A bigger model can win by size alone.",
+      "how": "A parameter guard within 2 % at every training start; width chosen from a sweep.",
+      "evidence": [
+        "Width 320: 15,269,000 vs 15,553,480 (1.83 %)",
+        "Width sweep 256 to 512; owner chose 320"
+      ],
+      "sources": ["commit 44aefb0", "docs/paper/pics/width_costs.csv"],
+      "papers": ["2312.00752"]
+    },
+    {
+      "id": "tw-recipe",
+      "parent": "twins",
+      "kind": "pipeline",
+      "status": "answered",
+      "q": "Do they learn the same way?",
+      "why": "A different recipe can explain a gap.",
+      "how": "Same parts, data, tokenizer, seed, batch, losses and selection rule.",
+      "evidence": [
+        "Token cross-entropy plus decoded-motion losses (positions, rotations, velocities, foot contacts)",
+        "EMA weights; text dropout 0.1",
+        "Seed 2026, batch 32 x 2, best checkpoint by validation FID"
+      ],
+      "sources": ["runs/outputs/rot320/run.ps1", "configs/parts"]
+    },
+    {
+      "id": "tw-text",
+      "parent": "twins",
+      "kind": "pipeline",
+      "status": "answered",
+      "q": "How does the prompt enter each twin?",
+      "why": "If the text enters differently, memory of the prompt differs too.",
+      "how": "A CLIP text vector enters once, as a prefix token, for both twins. Guidance mixes text and no-text predictions at sampling.",
+      "evidence": [
+        "CLIP ViT-B/32 text encoder",
+        "per_step_text off: the text enters only at the start",
+        "Guidance scale 6 at sampling"
+      ],
+      "sources": ["runs/outputs/rot320/gate_base_mamba.json"],
+      "papers": ["2103.00020"]
+    },
+    {
+      "id": "tw-pos",
+      "parent": "twins",
+      "kind": "pipeline",
+      "status": "answered",
+      "q": "Can both twins run past their training length?",
+      "why": "Learned positions stopped the transformer at 160 tokens (16 s), a limit Mamba does not have.",
+      "how": "Rotary positions: no position table and no hard limit.",
+      "evidence": [
+        "Streaming matches the parallel pass past max_seq_len (test_rotary.py)"
+      ],
+      "sources": ["commit f2497dc", "commit 44aefb0"],
+      "papers": ["2104.09864"]
+    },
+    {
+      "id": "tw-null",
+      "parent": "twins",
+      "kind": "pipeline",
+      "status": "answered",
+      "q": "Is training without text safe for both twins?",
+      "why": "Text dropout and the motion prior train on empty text.",
+      "how": "Replay the failing step and list the gradients.",
+      "evidence": [
+        "An all-zero prefix made the first gradients explode: 3e19 (transformer), 3e4 (Mamba)",
+        "With a small random text bias: 2.8 and 0.9"
+      ],
+      "sources": ["commit d963122"]
+    },
+    {
+      "id": "gap",
+      "parent": "twins",
+      "kind": "risk",
+      "status": "next",
+      "critical": true,
+      "q": "Are our twins good enough for the comparison to mean something?",
+      "why": "A verdict between two weak models may not hold for good ones. Published token models reach FID near 0.1 on HumanML3D.",
+      "how": "Find where quality is lost: the tokenizer ceiling first, then one recipe factor at a time.",
+      "resolve_by": "A measured cause of the gap to the historical twins: the tokenizer ceiling, or one factor that moves the generator FID back towards the old level.",
+      "challenge": "Old and new numbers may not be comparable: the old runs used a 60 fps tokenizer at 15 tokens per second and are historical, and the evaluation clip sets differ.",
+      "next": "Measure the tokenizer ceiling, then list every difference between the old and new runs.",
+      "evidence": [
+        "Historical width 320 (before 2026-11-23): best FID 0.149 to 0.160, R@1 about 0.50",
+        "Now: transformer FID 1.75, R@1 0.287; Mamba FID 1.37, R@1 about 0.26",
+        "T2M-GPT reports FID 0.116 on the HumanML3D test split"
+      ],
+      "sources": [
+        "docs/project/STATUS.md (A7 entries)",
+        "runs/outputs/rot320 logs",
+        "docs/project/references.md"
+      ],
+      "papers": ["2301.06052"],
+      "depends_on": ["tok-ceiling"]
+    },
+
+    {
+      "id": "stream",
+      "parent": "root",
+      "kind": "pipeline",
+      "status": "next",
+      "q": "How do we keep making motion without end?",
+      "why": "A live avatar never reaches the end of a clip.",
+      "how": "An incremental decode loop: one token at a time, decoded to motion as it arrives. Memory can be capped by a sliding window or by resets that keep some context.",
+      "evidence": [
+        "Stream loop with re-anchoring and prompt switching at any token (text_at)",
+        "Long-stream tool: scripts/evaluation/long_stream.py (commit 0c8f30d)"
+      ]
+    },
+    {
+      "id": "memory-match",
+      "parent": "stream",
+      "kind": "pipeline",
+      "status": "answered",
+      "q": "How much transformer memory equals the Mamba state?",
+      "why": "A fair long-stream test gives both twins the same memory.",
+      "how": "Count the numbers in the Mamba state and in the KV cache per token after one real decode step.",
+      "evidence": [
+        "Mamba state: 182,400 numbers",
+        "KV cache: 5,120 numbers per token",
+        "Equal memory: 35 tokens (3.5 s)",
+        "Guidance doubles both, so the ratio holds"
+      ],
+      "sources": [
+        "measured 2026-12-08 with streaming_state_size_bytes (evaluation/benchmark.py)"
+      ]
+    },
+    {
+      "id": "target",
+      "parent": "stream",
+      "kind": "risk",
+      "status": "next",
+      "critical": true,
+      "q": "What does a good 60-second stream look like, when a caption describes a 5-second action?",
+      "why": "Captions describe one action of 2 to 10 s. With the end token masked, the model must keep moving, but nothing says what is right after the action ends.",
+      "how": "Give every stretch of the stream its own prompt: a timeline of validation captions. Score each segment against its own caption, and score the transitions.",
+      "resolve_by": "A stream protocol where every scored segment has a caption that describes it, checked against a published composition benchmark.",
+      "challenge": "The current long-stream tool uses one caption for the whole stream. Its per-segment R@1 may reward repeating the action, and its FID compares mid-stream motion with clip starts. That would fit the problem to our tool.",
+      "next": "Read FlowMDM's composition protocol. Then add a timeline mode to long_stream.py; text_at already switches prompts.",
+      "evidence": [
+        "long_stream.py scores one fixed caption per stream",
+        "The stream loop can change the prompt at any token"
+      ],
+      "papers": ["2402.15509", "2503.15451"],
+      "depends_on": ["data-captions", "g-good"]
+    },
+    {
+      "id": "confound",
+      "parent": "stream",
+      "kind": "risk",
+      "status": "next",
+      "critical": true,
+      "q": "Do long streams test the fixed state, or only how far each twin can go past its training length?",
+      "why": "Both twins trained on clips of at most 98 tokens. At token 600 both run outside their training. Drift can come from either cause.",
+      "how": "Run every memory policy for both twins. With a window, each twin stays inside its training length.",
+      "resolve_by": "Compare full context with the 35-token window inside each twin. Only a gap between twins at the same policy speaks about the memory type.",
+      "challenge": "If both twins drift the same way, the test says nothing about memory type, and long training on joined sequences becomes necessary.",
+      "next": "Keep all three policies for both twins in the long-stream run; report the comparison inside each twin first.",
+      "evidence": [
+        "long_stream.py runs full context, window 35 and reset 19 keep 16",
+        "Training clips: at most 196 frames"
+      ],
+      "sources": [
+        "scripts/evaluation/long_stream.py",
+        "configs/parts/data/view20.yaml"
+      ],
+      "papers": ["2104.09864", "2407.10061"],
+      "depends_on": ["target", "memory-match"]
+    },
+    {
+      "id": "recall",
+      "parent": "stream",
+      "kind": "risk",
+      "status": "open",
+      "critical": true,
+      "q": "Does Mamba forget the prompt, because the text enters only once?",
+      "why": "The transformer can look back at the text token at every step; Mamba must carry it in its state for the whole stream. This is the fixed-state cost in its purest form.",
+      "how": "Watch text match per segment for both twins with full context. If Mamba falls and the transformer does not, test per-step text for both twins.",
+      "resolve_by": "Per-segment text match for both twins on the same streams, with intervals; and, if Mamba falls, the same run with per_step_text on for both twins.",
+      "challenge": "Per-step text changes both twins. It shows whether the cost can be removed, not whether it exists, so both runs are needed.",
+      "next": "Read R@1 per segment in the first long-stream results before any change.",
+      "evidence": [
+        "per_step_text exists as an option and is off in the current twins"
+      ],
+      "sources": ["runs/outputs/rot320/gate_base_mamba.json"],
+      "papers": ["2605.06997", "2608.02032"],
+      "depends_on": ["target", "g-memory", "tw-text"]
+    },
+    {
+      "id": "switch",
+      "parent": "stream",
+      "kind": "pipeline",
+      "status": "open",
+      "q": "How fast does a new prompt take over?",
+      "why": "Users change their mind mid-stream; an old state may hold on.",
+      "how": "Switch the text at a set token and score the transition.",
+      "evidence": [
+        "A transition probe exists in scripts/qa/long_stream_probe.py; not run with the new twins"
+      ],
+      "depends_on": ["target"]
+    },
+
+    {
+      "id": "judge",
+      "parent": "root",
+      "kind": "pipeline",
+      "status": "running",
+      "q": "How do we measure the four parts of good motion?",
+      "why": "Each part of 'good' needs its own number.",
+      "how": "The frozen Guo evaluator for realism and text match; physical checks for feet and smoothness; per-segment scores for time.",
+      "evidence": [
+        "Realism: FID, diversity",
+        "Text match: R-precision top 1 to 3, multimodal distance",
+        "Physics: foot skate, jerk",
+        "Time: per-segment change, first to last"
+      ],
+      "sources": ["src/text2motion/evaluation"],
+      "depends_on": ["g-good"]
+    },
+    {
+      "id": "judge-noise",
+      "parent": "judge",
+      "kind": "pipeline",
+      "status": "next",
+      "critical": true,
+      "q": "Is a difference real or noise?",
+      "why": "One sampling run is noisy, and there is one seed.",
+      "how": "20 repetitions on validation. Intervals that do not overlap count as a difference.",
+      "resolve_by": "20-repetition intervals for both twins for every compared setting.",
+      "challenge": "One seed hides training noise: two runs of the same twin could differ as much as the twins do.",
+      "next": "The 20-repetition evaluations at the end of the running chain.",
+      "evidence": [
+        "Evaluations are the last stage of runs/outputs/rot320/run.ps1"
+      ]
+    },
+    {
+      "id": "judge-test",
+      "parent": "judge",
+      "kind": "pipeline",
+      "status": "open",
+      "q": "When do we look at the test split?",
+      "why": "A score is only honest on data that never chose anything.",
+      "how": "Once per selected checkpoint, after all choices.",
+      "evidence": ["Not run, by design"]
+    },
+
+    {
+      "id": "avatar",
+      "parent": "root",
+      "kind": "pipeline",
+      "status": "open",
+      "q": "Does the motion reach an avatar on screen in real time?",
+      "why": "The thesis claims a live system, not only offline scores.",
+      "how": "The generator runs as a service in a second process; the studio fits a SMPL-X body and shows it. Measure ms per token end to end.",
+      "evidence": [
+        "Studio: aitviewer now; Unity is the target engine (owner, 2026-11-23)",
+        "Real-time speed of the width 320 twins is not measured"
+      ]
+    },
+
+    {
+      "id": "verdict",
+      "parent": "root",
+      "kind": "verdict",
+      "status": "open",
+      "q": "So, does the fixed state cost quality?",
+      "why": "The answer the thesis gives, one setting at a time.",
+      "how": "Each verdict comes from its own measurement, and only after its risks are resolved.",
+      "evidence": [
+        "Short clips: Mamba ahead in training checks (1.37 vs 1.75)",
+        "Long streams, prompt changes, cost: not measured"
+      ],
+      "depends_on": ["g-answer"]
+    },
+    {
+      "id": "v-short",
+      "parent": "verdict",
+      "kind": "verdict",
+      "status": "running",
+      "q": "On short clips?",
+      "why": "The standard benchmark.",
+      "how": "20-repetition validation, then test once.",
+      "evidence": [
+        "Training checks: transformer 1.75 / 0.287, Mamba 1.37 / about 0.26"
+      ],
+      "depends_on": ["judge-noise", "gap"]
+    },
+    {
+      "id": "v-long",
+      "parent": "verdict",
+      "kind": "verdict",
+      "status": "open",
+      "q": "On long streams, at equal memory?",
+      "why": "Where a fixed state could fail, or win.",
+      "how": "The long-stream test, after its target and confound are settled.",
+      "evidence": ["Waiting for the risk questions and the GPU"],
+      "depends_on": ["target", "confound", "recall"]
+    },
+    {
+      "id": "v-switch",
+      "parent": "verdict",
+      "kind": "verdict",
+      "status": "open",
+      "q": "On prompt changes?",
+      "why": "Where an old state could linger.",
+      "how": "The transition test.",
+      "evidence": ["Not run"],
+      "depends_on": ["switch"]
+    },
+    {
+      "id": "v-cost",
+      "parent": "verdict",
+      "kind": "verdict",
+      "status": "open",
+      "q": "On memory and speed?",
+      "why": "The reason to want a fixed state at all.",
+      "how": "ms per token and memory from 10 s to 120 s, both twins in one process, TF32.",
+      "evidence": [
+        "Mamba memory is constant; the KV cache grows by 5,120 numbers per token"
+      ],
+      "papers": ["2609.11998"]
+    },
+
+    {
+      "id": "prior",
+      "parent": "root",
+      "kind": "side",
+      "status": "running",
+      "q": "Side question: does learning motion first, without words, help?",
+      "why": "A motion prior could give better motion before the model learns text. It speaks to the main question only if it helps one twin more than the other.",
+      "how": "Train a text-free prior, fine-tune it on text, compare with training from scratch. A rule fixed before the data decides helps, hurts or equal.",
+      "evidence": ["Prior training is running", "Rule approved 2026-12-07"],
+      "sources": ["runs/outputs/prompt_map/RULE.md"],
+      "depends_on": ["data-motion", "tw-null"]
+    },
+
+    {
+      "id": "limits",
+      "parent": "root",
+      "kind": "limit",
+      "status": "limit",
+      "q": "What can this thesis not claim?",
+      "why": "Clear limits keep the verdict honest.",
+      "how": "State them next to every result.",
+      "evidence": [
+        "One seed (2026)",
+        "One laptop GPU (RTX 4050, 6 GB)",
+        "Body only, 20 fps, HumanML3D-style English text",
+        "Models of about 15M parameters",
+        "Training clips at most 9.8 s"
+      ]
+    }
+  ]
+}

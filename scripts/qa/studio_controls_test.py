@@ -567,10 +567,8 @@ def model_controls(driver: HumanDriver, pointer: Pointer) -> None:
     driver.scenario = "model_panel"
     state = driver.viewer.state
     labels = [entry.key for entry in state.models]
-    transformer = next(
-        i for i, key in enumerate(labels) if key.startswith("transformer:") and "thesis" in key
-    )
-    mamba = next(i for i, key in enumerate(labels) if key.startswith("mamba:") and "thesis" in key)
+    transformer = next(i for i, key in enumerate(labels) if key.startswith("transformer:"))
+    mamba = next(i for i, key in enumerate(labels) if key.startswith("mamba:"))
     pointer.pick_combo_item("model", transformer)
     driver.check(
         "model combo selects an entry",

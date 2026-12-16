@@ -85,6 +85,7 @@ def load_model_registry(
             )
     else:
         logger.info(f"[warn] model registry not found: {registry} -> launch args only")
+    entries = loadable_entries(entries)
     if launch is None:
         return entries, 0
     launch_ckpt = Path(launch.ckpt).resolve()
@@ -93,3 +94,16 @@ def load_model_registry(
             return entries, i
     entries.insert(0, launch)
     return entries, 0
+
+
+def loadable_entries(entries: list[StudioModelEntry]) -> list[StudioModelEntry]:
+    kept = []
+    for entry in entries:
+        missing = [
+            p for p in (entry.config, entry.ckpt, entry.tokenizer_ckpt) if not Path(p).is_file()
+        ]
+        if missing:
+            logger.warning(f"[registry] {entry.key} left out, missing files: {missing}")
+            continue
+        kept.append(entry)
+    return kept

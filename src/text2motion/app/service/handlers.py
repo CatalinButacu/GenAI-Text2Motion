@@ -18,6 +18,7 @@ from text2motion.app.service.stream import (
     StreamRun,
     inference_record,
     pending_request,
+    reject_missing_release,
     send_failure,
     send_no_model_error,
     start_stream,
@@ -160,9 +161,9 @@ class MotionInferenceServer:
                 io, {"type": "error", "message": "this service cannot reload models"}
             )
             return
-        previous = self.pipeline
+        if reject_missing_release(io, request):
+            return
         self.pipeline = None
-        del previous
         gc.collect()
         if torch.cuda.is_available():
             torch.cuda.empty_cache()

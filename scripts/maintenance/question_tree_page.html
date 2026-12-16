@@ -1,0 +1,753 @@
+<title>Thesis Question Tree</title>
+<meta name="claude:viewport-fit-sides" content="cover" />
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap"
+/>
+<style>
+  /* layout: must-resolve strip on top; the question tree on the left; the chosen question's card on the right; stacked on phones */
+  :root {
+    --bg: #f5f6f4;
+    --panel: #ffffff;
+    --fg: #1d2421;
+    --muted: #5e6a64;
+    --line: #d6dcd8;
+    --accent: #2f6f62;
+    --accent-soft: #e3efeb;
+    --answered: #2f7d4f;
+    --stated: #6b5aa6;
+    --running: #2b62b8;
+    --next: #b5651d;
+    --open: #7a7f86;
+    --limit: #9a3b52;
+    --risk: #b23a2e;
+    --display: "IBM Plex Sans Condensed", "Arial Narrow", sans-serif;
+    --body: "IBM Plex Sans", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121614;
+      --panel: #1a201d;
+      --fg: #e3e9e5;
+      --muted: #9aa7a0;
+      --line: #2d3632;
+      --accent: #6fc0ad;
+      --accent-soft: #1f3630;
+      --answered: #6cc28e;
+      --stated: #b3a4ea;
+      --running: #7aa7ec;
+      --next: #e3a160;
+      --open: #a3a8ae;
+      --limit: #e28aa0;
+      --risk: #f08a7e;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121614;
+    --panel: #1a201d;
+    --fg: #e3e9e5;
+    --muted: #9aa7a0;
+    --line: #2d3632;
+    --accent: #6fc0ad;
+    --accent-soft: #1f3630;
+    --answered: #6cc28e;
+    --stated: #b3a4ea;
+    --running: #7aa7ec;
+    --next: #e3a160;
+    --open: #a3a8ae;
+    --limit: #e28aa0;
+    --risk: #f08a7e;
+    color-scheme: dark;
+  }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--body);
+    font-size: 15px;
+    line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 24px 40px;
+  }
+  .wrap {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: grid;
+    gap: 18px;
+  }
+  header {
+    display: grid;
+    gap: 8px;
+  }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  h1 {
+    font-family: var(--display);
+    font-size: clamp(24px, 4vw, 34px);
+    line-height: 1.15;
+    margin: 0;
+    text-wrap: balance;
+  }
+  .lede {
+    color: var(--muted);
+    margin: 0;
+    max-width: 76ch;
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .chipbtn {
+    font: inherit;
+    font-size: 13px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--fg);
+    border-radius: 999px;
+    padding: 4px 12px;
+    cursor: pointer;
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .chipbtn[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+    flex: none;
+  }
+  .must {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--risk);
+    border-radius: 0 10px 10px 0;
+    padding: 12px 14px;
+    display: grid;
+    gap: 8px;
+  }
+  .must h2 {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--risk);
+    font-weight: 500;
+  }
+  .must ol {
+    margin: 0;
+    padding-left: 22px;
+    display: grid;
+    gap: 4px;
+  }
+  .must button {
+    font: inherit;
+    background: none;
+    border: 0;
+    color: var(--fg);
+    cursor: pointer;
+    text-align: left;
+    padding: 0;
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-underline-offset: 3px;
+  }
+  .must button:hover {
+    text-decoration-color: var(--accent);
+  }
+  .blocked {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .main {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 860px) {
+    .main {
+      grid-template-columns: 1fr;
+    }
+  }
+  .tree {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px;
+    min-width: 0;
+  }
+  ul.lvl {
+    list-style: none;
+    margin: 0;
+    padding-left: 18px;
+    border-left: 1px solid var(--line);
+  }
+  ul.root {
+    padding-left: 0;
+    border-left: 0;
+  }
+  li {
+    margin: 2px 0;
+  }
+  .node {
+    width: 100%;
+    text-align: left;
+    font: inherit;
+    background: none;
+    border: 0;
+    color: var(--fg);
+    cursor: pointer;
+    display: grid;
+    grid-template-columns: 18px 1fr auto;
+    gap: 8px;
+    align-items: start;
+    padding: 6px 8px;
+    border-radius: 6px;
+  }
+  .node:hover {
+    background: var(--accent-soft);
+  }
+  .node:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .node[aria-current="true"] {
+    background: var(--accent-soft);
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+  .tog {
+    font-family: var(--mono);
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 22px;
+  }
+  .q {
+    min-width: 0;
+  }
+  .q.rootq {
+    font-family: var(--display);
+    font-size: 18px;
+  }
+  .q.pillar {
+    font-weight: 600;
+  }
+  .stage {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    margin-right: 6px;
+    font-weight: 400;
+  }
+  .q.risk::before {
+    content: "!";
+    font-family: var(--mono);
+    color: var(--risk);
+    font-weight: 600;
+    margin-right: 6px;
+  }
+  .tags {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid currentColor;
+    white-space: nowrap;
+    line-height: 16px;
+    margin-top: 2px;
+  }
+  .dim {
+    opacity: 0.35;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px;
+    display: grid;
+    gap: 14px;
+    position: sticky;
+    top: calc(env(safe-area-inset-top, 0px) + 12px);
+    min-width: 0;
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+  }
+  @media (max-width: 860px) {
+    .card {
+      position: static;
+      max-height: none;
+    }
+  }
+  .card h2 {
+    font-family: var(--display);
+    font-size: 21px;
+    line-height: 1.25;
+    margin: 0;
+    text-wrap: balance;
+  }
+  .sec {
+    display: grid;
+    gap: 4px;
+  }
+  .sec h3 {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .sec p {
+    margin: 0;
+  }
+  .sec ul {
+    margin: 0;
+    padding-left: 18px;
+  }
+  .ev {
+    font-family: var(--mono);
+    font-size: 13px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 8px 10px;
+    overflow-x: auto;
+  }
+  .ev ul {
+    margin: 0;
+    padding-left: 16px;
+  }
+  .resolve {
+    border-left: 3px solid var(--accent);
+    padding: 8px 12px;
+    background: var(--bg);
+    border-radius: 0 6px 6px 0;
+  }
+  .challenge {
+    border-left: 3px solid var(--risk);
+    padding: 8px 12px;
+    background: var(--bg);
+    border-radius: 0 6px 6px 0;
+  }
+  .links {
+    display: grid;
+    gap: 6px;
+  }
+  .links button {
+    font: inherit;
+    font-size: 13px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--fg);
+    border-radius: 6px;
+    padding: 6px 10px;
+    cursor: pointer;
+    text-align: left;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .links button:hover {
+    border-color: var(--accent);
+  }
+  .papers a {
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .play {
+    font: inherit;
+    font-weight: 600;
+    background: var(--accent);
+    color: var(--panel);
+    border: 0;
+    border-radius: 8px;
+    padding: 8px 14px;
+    cursor: pointer;
+  }
+  .ghost {
+    font: inherit;
+    background: none;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    padding: 8px 14px;
+    cursor: pointer;
+  }
+  .play:focus-visible,
+  .ghost:focus-visible,
+  .chipbtn:focus-visible,
+  .links button:focus-visible,
+  .must button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  footer {
+    color: var(--muted);
+    font-size: 13px;
+    max-width: 90ch;
+  }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow" id="stamp">
+      Master's thesis · streaming text-to-motion
+    </div>
+    <h1 id="title"></h1>
+    <p class="lede">
+      The whole thesis as a case built from the ground up: what motion is, how
+      we write it down, what data exists, how we make it predictable, which
+      models exist, how we compare two memories fairly, how we stream and how we
+      judge. Stated questions are positions we take, with the alternatives we did
+      not take. Risk questions (marked !) are where the pieces do not fit yet.
+      "Walk the case" goes through every question in order; "Next move" jumps to
+      the first critical question that is ready.
+    </p>
+    <div class="bar" id="score"></div>
+  </header>
+  <section class="must" aria-label="Must resolve">
+    <h2>Must resolve, in order</h2>
+    <ol id="must"></ol>
+  </section>
+  <div class="main">
+    <nav class="tree" aria-label="Question tree">
+      <ul class="lvl root" id="tree"></ul>
+    </nav>
+    <article class="card" id="card" aria-live="polite"></article>
+  </div>
+  <footer>
+    Built from docs/project/question_tree.json by
+    scripts/maintenance/question_tree.py. The check refuses an open critical
+    question without a resolve criterion, a challenge and a next step, an
+    answered question without evidence and a source, and a paper missing from
+    the references. Training-time scores are validation checks with one seed
+    (2026).
+  </footer>
+</div>
+
+<script>
+  /*QUESTION_TREE_DATA*/
+  const STATUS = {
+    stated: "var(--stated)",
+    answered: "var(--answered)",
+    running: "var(--running)",
+    next: "var(--next)",
+    open: "var(--open)",
+    limit: "var(--limit)",
+  };
+  const OPEN = new Set(["running", "next", "open"]);
+  const byId = Object.fromEntries(LEDGER.map((n) => [n.id, n]));
+  const kids = {};
+  LEDGER.forEach((n) => {
+    if (n.parent) (kids[n.parent] = kids[n.parent] || []).push(n);
+  });
+  const root = LEDGER.find((n) => n.parent === null);
+  const blocks = {};
+  LEDGER.forEach((n) =>
+    (n.depends_on || []).forEach((d) =>
+      (blocks[d] = blocks[d] || []).push(n.id),
+    ),
+  );
+  let filter = null;
+  let selected = root.id;
+  const expanded = new Set([root.id]);
+
+  const esc = (s) =>
+    String(s).replace(
+      /[&<>"]/g,
+      (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+    );
+  const tag = (text, color) =>
+    `<span class="tag" style="color:${color}">${esc(text)}</span>`;
+  const statusTag = (n) => tag(n.status, STATUS[n.status]);
+  const ready = (n) =>
+    (n.depends_on || []).every((d) => byId[d].status === "answered");
+  const depth = (n) => {
+    let d = 0,
+      p = n;
+    while (p.parent) {
+      d++;
+      p = byId[p.parent];
+    }
+    return d;
+  };
+
+  function matches(n) {
+    if (!filter) return true;
+    if (filter === "critical") return n.critical && OPEN.has(n.status);
+    if (filter === "risk") return n.kind === "risk";
+    return n.status === filter;
+  }
+  function hasMatch(n) {
+    return matches(n) || (kids[n.id] || []).some(hasMatch);
+  }
+
+  function mustOrder() {
+    const open = LEDGER.filter(
+      (n) => n.critical && OPEN.has(n.status) && n.id !== root.id,
+    );
+    const done = new Set(
+      LEDGER.filter((n) => n.status === "answered").map((n) => n.id),
+    );
+    const out = [];
+    let left = open.slice();
+    while (left.length) {
+      const free = left.filter((n) =>
+        (n.depends_on || []).every(
+          (d) => done.has(d) || !left.some((l) => l.id === d),
+        ),
+      );
+      const take = free.length ? free : [left[0]];
+      take.forEach((n) => {
+        out.push(n);
+        done.add(n.id);
+      });
+      left = left.filter((n) => !take.includes(n));
+    }
+    return out;
+  }
+
+  function renderMust() {
+    document.getElementById("must").innerHTML = mustOrder()
+      .map((n) => {
+        const waiting = (n.depends_on || []).filter(
+          (d) => byId[d].status !== "answered",
+        );
+        return `<li><button data-go="${n.id}">${esc(n.q)}</button> ${statusTag(n)}${waiting.length ? ` <span class="blocked">after: ${waiting.map(esc).join(", ")}</span>` : ""}</li>`;
+      })
+      .join("");
+    document
+      .querySelectorAll("#must [data-go]")
+      .forEach((b) => (b.onclick = () => select(b.dataset.go)));
+  }
+
+  function renderScore() {
+    const count = (s) => LEDGER.filter((n) => n.status === s).length;
+    const chips = Object.keys(STATUS).map(
+      (s) =>
+        `<button class="chipbtn" id="f-${s}" aria-pressed="${filter === s}" data-f="${s}"><span class="dot" style="background:${STATUS[s]}"></span>${s} ${count(s)}</button>`,
+    );
+    chips.push(
+      `<button class="chipbtn" id="f-critical" aria-pressed="${filter === "critical"}" data-f="critical"><span class="dot" style="background:var(--risk)"></span>open critical ${LEDGER.filter((n) => n.critical && OPEN.has(n.status)).length}</button>`,
+    );
+    chips.push(
+      `<button class="chipbtn" id="f-risk" aria-pressed="${filter === "risk"}" data-f="risk">risks ${LEDGER.filter((n) => n.kind === "risk").length}</button>`,
+    );
+    chips.push(
+      `<button class="chipbtn" id="open-all" data-all="1">Open all</button>`,
+    );
+    const el = document.getElementById("score");
+    el.innerHTML = chips.join("");
+    el.querySelectorAll("[data-f]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          filter = filter === b.dataset.f ? null : b.dataset.f;
+          if (filter)
+            LEDGER.forEach((n) => {
+              if ((kids[n.id] || []).some(hasMatch)) expanded.add(n.id);
+            });
+          renderScore();
+          renderTree();
+        }),
+    );
+    el.querySelector("[data-all]").onclick = () => {
+      LEDGER.forEach((n) => kids[n.id] && expanded.add(n.id));
+      renderTree();
+    };
+  }
+
+  function item(n) {
+    const children = kids[n.id] || [];
+    const open = expanded.has(n.id);
+    const d = depth(n);
+    const cls = [
+      d === 0 ? "rootq" : d === 1 ? "pillar" : "",
+      n.kind === "risk" ? "risk" : "",
+    ].join(" ");
+    const tags = [statusTag(n)];
+    if (n.critical && OPEN.has(n.status))
+      tags.push(tag("critical", "var(--risk)"));
+    let html = `<li><button class="node${hasMatch(n) ? "" : " dim"}" data-id="${n.id}" aria-current="${selected === n.id}"${children.length ? ` aria-expanded="${open}"` : ""}>
+    <span class="tog">${children.length ? (open ? "−" : "+") : "·"}</span><span class="q ${cls}">${d === 1 ? `<span class="stage">${String(layer(n)).padStart(2, "0")}</span>` : ""}${esc(n.q)}</span><span class="tags">${tags.join("")}</span></button>`;
+    if (children.length && open)
+      html += `<ul class="lvl">${children.map(item).join("")}</ul>`;
+    return html + "</li>";
+  }
+
+  function renderTree() {
+    const el = document.getElementById("tree");
+    el.innerHTML = item(root);
+    el.querySelectorAll(".node").forEach(
+      (b) =>
+        (b.onclick = () => {
+          const n = byId[b.dataset.id];
+          if (kids[n.id]) {
+            if (selected === n.id && expanded.has(n.id)) expanded.delete(n.id);
+            else expanded.add(n.id);
+          }
+          select(n.id);
+        }),
+    );
+  }
+
+  const list = (items) =>
+    `<ul>${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`;
+  const linkButtons = (ids) =>
+    ids
+      .map((id) => byId[id])
+      .map(
+        (n) =>
+          `<button data-go="${n.id}"><span class="dot" style="background:${STATUS[n.status]}"></span><span>${esc(n.q)}</span></button>`,
+      )
+      .join("");
+
+  function renderCard() {
+    const n = byId[selected];
+    const trail = [];
+    let p = n.parent ? byId[n.parent] : null;
+    while (p) {
+      trail.unshift(p.id === root.id ? "Main question" : p.q);
+      p = p.parent ? byId[p.parent] : null;
+    }
+    const parts = [
+      `<div class="eyebrow">${esc(trail.join(" › ") || "Main question")}</div>`,
+      `<h2>${esc(n.q)}</h2>`,
+      `<div class="tags" style="justify-content:flex-start">${statusTag(n)}${tag(n.kind, "var(--muted)")}${n.critical && OPEN.has(n.status) ? tag("critical", "var(--risk)") : ""}</div>`,
+      `<div class="sec"><h3>Why it matters</h3><p>${esc(n.why)}</p></div>`,
+    ];
+    if (n.position)
+      parts.push(
+        `<div class="sec"><h3>Our position</h3><div class="resolve">${esc(n.position)}</div></div>`,
+      );
+    if (n.alternatives && n.alternatives.length)
+      parts.push(
+        `<div class="sec"><h3>Alternatives we did not take</h3>${list(n.alternatives)}</div>`,
+      );
+    if (n.how)
+      parts.push(
+        `<div class="sec"><h3>How we answer it</h3><p>${esc(n.how)}</p></div>`,
+      );
+    if (n.resolve_by)
+      parts.push(
+        `<div class="sec"><h3>Resolved when</h3><div class="resolve">${esc(n.resolve_by)}</div></div>`,
+      );
+    if (n.challenge)
+      parts.push(
+        `<div class="sec"><h3>Could the question be wrong?</h3><div class="challenge">${esc(n.challenge)}</div></div>`,
+      );
+    if (n.evidence && n.evidence.length)
+      parts.push(
+        `<div class="sec"><h3>What we know</h3><div class="ev">${list(n.evidence)}</div></div>`,
+      );
+    if (n.sources && n.sources.length)
+      parts.push(`<div class="sec"><h3>Sources</h3>${list(n.sources)}</div>`);
+    if (n.papers && n.papers.length)
+      parts.push(
+        `<div class="sec papers"><h3>Papers</h3><div>${n.papers.map((id) => `<a href="https://arxiv.org/abs/${esc(id)}" target="_blank" rel="noopener">arXiv:${esc(id)}</a>`).join(" · ")}</div></div>`,
+      );
+    if (n.next)
+      parts.push(
+        `<div class="sec"><h3>Next step</h3><p>${esc(n.next)}</p></div>`,
+      );
+    if (n.depends_on && n.depends_on.length)
+      parts.push(
+        `<div class="sec"><h3>Depends on</h3><div class="links">${linkButtons(n.depends_on)}</div></div>`,
+      );
+    if (blocks[n.id])
+      parts.push(
+        `<div class="sec"><h3>Blocks</h3><div class="links">${linkButtons(blocks[n.id])}</div></div>`,
+      );
+    if (kids[n.id])
+      parts.push(
+        `<div class="sec"><h3>Smaller questions</h3><div class="links">${linkButtons(kids[n.id].map((k) => k.id))}</div></div>`,
+      );
+    parts.push(
+      `<div class="actions"><button class="play" id="walk-next">Walk the case →</button><button class="ghost" id="play-next">Next move</button>${n.parent ? `<button class="ghost" id="go-up">↑ Up one level</button>` : ""}</div>`,
+    );
+    const card = document.getElementById("card");
+    card.innerHTML = parts.join("");
+    card
+      .querySelectorAll("[data-go]")
+      .forEach((b) => (b.onclick = () => select(b.dataset.go)));
+    document.getElementById("play-next").onclick = nextMove;
+    document.getElementById("walk-next").onclick = walkNext;
+    if (n.parent)
+      document.getElementById("go-up").onclick = () => select(n.parent);
+  }
+
+  function select(id) {
+    selected = id;
+    let p = byId[id];
+    while (p) {
+      if (kids[p.id]) expanded.add(p.id);
+      p = p.parent ? byId[p.parent] : null;
+    }
+    renderTree();
+    renderCard();
+    try {
+      history.replaceState(null, "", "#" + id);
+    } catch (e) {}
+  }
+
+  const walk = [];
+  (function visit(n) {
+    walk.push(n);
+    (kids[n.id] || []).forEach(visit);
+  })(root);
+  const layer = (n) => (kids[root.id] || []).indexOf(n) + 1;
+
+  function walkNext() {
+    const at = walk.findIndex((n) => n.id === selected);
+    select(walk[(at + 1) % walk.length].id);
+  }
+
+  function nextMove() {
+    const order = mustOrder();
+    const ready_ = order.filter(ready);
+    const pool = ready_.length ? ready_ : order;
+    if (!pool.length) return;
+    const at = pool.findIndex((n) => n.id === selected);
+    select(pool[(at + 1) % pool.length].id);
+  }
+
+  document.getElementById("title").textContent = root.q;
+  renderScore();
+  renderMust();
+  const start = (location.hash || "").slice(1);
+  select(byId[start] ? start : root.id);
+  window.addEventListener("hashchange", () => {
+    const h = location.hash.slice(1);
+    if (byId[h] && h !== selected) select(h);
+  });
+</script>

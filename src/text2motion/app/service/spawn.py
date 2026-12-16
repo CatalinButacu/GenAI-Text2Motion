@@ -43,8 +43,17 @@ def motion_server_env() -> dict[str, str]:
     return env
 
 
-def spawn_detached_process(cmd: list[str], env: dict[str, str], log_path: str | Path) -> None:
+def spawn_detached_process(
+    cmd: list[str], env: dict[str, str], log_path: str | Path
+) -> subprocess.Popen:
     Path(log_path).parent.mkdir(parents=True, exist_ok=True)
     flags = getattr(subprocess, "DETACHED_PROCESS", 0)
     with open(log_path, "ab") as log:
-        subprocess.Popen(cmd, stdout=log, stderr=log, creationflags=flags, env=env)
+        return subprocess.Popen(cmd, stdout=log, stderr=log, creationflags=flags, env=env)
+
+
+def raise_if_exited(process: subprocess.Popen, log_path: str | Path) -> None:
+    if process.poll() is not None:
+        raise RuntimeError(
+            f"motion service exited with code {process.returncode} before it was up; see {log_path}"
+        )

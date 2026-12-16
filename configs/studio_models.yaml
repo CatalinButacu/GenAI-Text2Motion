@@ -1,0 +1,11 @@
+defaults:
+  config: configs/generator/a1/long_a1_120.yaml
+  tokenizer_ckpt: runs/checkpoints/tokenizer/tgl_fsq_20fps_100ms.pt
+
+models:
+  - name: mamba
+    version: "2026-12-15-a1-check080"
+    ckpt: runs/checkpoints/generator/long_a1_120_mamba_check080.pt
+  - name: transformer
+    version: "2026-12-15-a1-check120"
+    ckpt: runs/checkpoints/generator/long_a1_120_transformer_check120.pt

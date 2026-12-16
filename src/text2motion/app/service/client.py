@@ -5,6 +5,7 @@ import socket
 import threading
 import time
 from pathlib import Path
+from subprocess import Popen
 
 import numpy as np
 
@@ -12,6 +13,7 @@ from text2motion.app.service.protocol import MotionStreamProtocol, Release, Serv
 from text2motion.app.service.spawn import (
     motion_server_command,
     motion_server_env,
+    raise_if_exited,
     spawn_detached_process,
 )
 from text2motion.motion.contracts import StreamedChunk
@@ -157,17 +159,18 @@ def start_motion_server(
     address: ServiceAddress,
     log_path: str | Path,
     service_config: str | Path,
-) -> None:
+) -> Popen:
     cmd = motion_server_command(release, address, service_config)
-    spawn_detached_process(cmd, motion_server_env(), log_path)
-    logger.info(f"[service] spawned; loading the model (log: {log_path})...")
+    logger.info(f"[service] spawning; the model loads in the service (log: {log_path})...")
+    return spawn_detached_process(cmd, motion_server_env(), log_path)
 
 
 def await_motion_server(
-    address: ServiceAddress, wait_seconds: int, log_path: str | Path
+    address: ServiceAddress, wait_seconds: int, log_path: str | Path, process: Popen
 ) -> MotionInferenceClient:
     deadline = time.time() + wait_seconds
     while time.time() < deadline:
+        raise_if_exited(process, log_path)
         try:
             return MotionInferenceClient(address)
         except OSError:
@@ -195,8 +198,8 @@ def connect_or_spawn_motion_server(
         client = MotionInferenceClient(address)
         logger.info(f"[service] reusing warm service ({client.hello.get('ckpt')})")
     except OSError:
-        start_motion_server(release, address, log_path, service_config)
-        client = await_motion_server(address, spawn_wait_seconds, log_path)
+        process = start_motion_server(release, address, log_path, service_config)
+        client = await_motion_server(address, spawn_wait_seconds, log_path, process)
     return client
 
 

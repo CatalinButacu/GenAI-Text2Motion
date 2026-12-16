@@ -131,7 +131,7 @@ class StudioConfig:
     appearance: SceneAppearanceConfig = field(default_factory=SceneAppearanceConfig)
     layout: PanelLayoutConfig = field(default_factory=PanelLayoutConfig)
     theme: StudioThemeConfig = field(default_factory=StudioThemeConfig)
-    model_registry: Path = Path("configs/demo_models.yaml")
+    model_registry: Path = Path("configs/studio_models.yaml")
 
     @property
     def genders(self) -> list[str]:

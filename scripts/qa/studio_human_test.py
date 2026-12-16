@@ -362,14 +362,12 @@ def scenario_switch_models(driver: HumanDriver) -> None:
     driver.scenario = "switch_models"
     labels = [entry.key for entry in state.models]
     transformer = next(
-        (i for i, key in enumerate(labels) if key.startswith("transformer:") and "thesis" in key),
+        (i for i, key in enumerate(labels) if key.startswith("transformer:")),
         None,
     )
-    mamba = next(
-        (i for i, key in enumerate(labels) if key.startswith("mamba:") and "thesis" in key), None
-    )
+    mamba = next((i for i, key in enumerate(labels) if key.startswith("mamba:")), None)
     if not driver.check(
-        "the registry lists both thesis models",
+        "the registry lists both twin models",
         transformer is not None and mamba is not None,
         str(labels),
     ):
@@ -466,10 +464,8 @@ def scenario_long_forever_stream(driver: HumanDriver) -> None:
         state.status,
     )
     labels = [entry.key for entry in state.models]
-    transformer = next(
-        i for i, key in enumerate(labels) if key.startswith("transformer:") and "thesis" in key
-    )
-    mamba = next(i for i, key in enumerate(labels) if key.startswith("mamba:") and "thesis" in key)
+    transformer = next(i for i, key in enumerate(labels) if key.startswith("transformer:"))
+    mamba = next(i for i, key in enumerate(labels) if key.startswith("mamba:"))
     for index in (transformer, mamba):
         state.model_idx = index
         driver.viewer.generation.loader.start_model_load()

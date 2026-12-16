@@ -201,15 +201,19 @@ def test_model_registry_uses_name_and_version(tmp_path):
 
     from text2motion.studio.session.model_registry import load_model_registry
 
+    for name in ("model.yaml", "tokenizer.pt", "model.pt"):
+        (tmp_path / name).write_bytes(b"x")
     registry = tmp_path / "models.yaml"
     registry.write_text(
         yaml.safe_dump(
             {
                 "defaults": {
-                    "config": "model.yaml",
-                    "tokenizer_ckpt": "tokenizer.pt",
+                    "config": str(tmp_path / "model.yaml"),
+                    "tokenizer_ckpt": str(tmp_path / "tokenizer.pt"),
                 },
-                "models": [{"name": "mamba", "version": "2026-08-24", "ckpt": "model.pt"}],
+                "models": [
+                    {"name": "mamba", "version": "2026-08-24", "ckpt": str(tmp_path / "model.pt")}
+                ],
             }
         ),
         encoding="utf-8",
