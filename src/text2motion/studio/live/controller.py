@@ -109,6 +109,9 @@ class StudioGenerationController:
         if fit_died:
             suffix = ", skeleton -- body fit failed, see the log"
         self.state.status = f"{verb} -- {n_frames} frames (~{duration:.1f}s{suffix})"
+        self.release_stream(params)
+
+    def release_stream(self, params: dict) -> None:
         if not params["fit_body"]:
             self.state.stream_buffers.fit_progress = None
         if not self.host.run_animations:
@@ -135,7 +138,7 @@ class StudioGenerationController:
             log_result("generation", False, f"{type(exc).__name__}: {exc}")
             self.state.status = f"error after {n_frames} frames: {type(exc).__name__}: {exc}"
             self.fitter.stop_fitter(fit_queue, fit_thread, True)
-            self.state.generating = False
+            self.release_stream(params)
             return
 
         logger.info(f"[GEN] worker DONE total_frames={n_frames} fit_body={params['fit_body']}")

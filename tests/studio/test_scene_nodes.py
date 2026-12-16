@@ -117,9 +117,11 @@ def test_append_fitted_chunk_keeps_body_and_fit_track_aligned():
     buf, fit = StudioStreamBuffers(), SmplxFitState()
     buf.fit_take = buf.take
     for _ in range(3):
-        assert buf.fit_track.append_fitted_chunk(fit, "verts", "faces", FitResult())
+        assert buf.fit_track.append_fitted_chunk(fit, "verts", "faces", FitResult(), buf.take, "a")
+    old_take = buf.take
     buf.take += 1
-    assert not buf.fit_track.append_fitted_chunk(fit, "verts", "faces", FitResult())
+    assert not buf.fit_track.append_fitted_chunk(fit, "verts", "faces", FitResult(), old_take, "b")
+    assert buf.fit_anchor == "a"
 
     assert len(buf.pending_body_chunks) == len(fit.orient) == 3
     assert len(fit.pose) == len(fit.transl) == 3
@@ -137,7 +139,7 @@ def test_reset_fit_track_clears_both_sides_together():
         betas = "b"
 
     buf, fit = StudioStreamBuffers(), SmplxFitState()
-    buf.fit_track.append_fitted_chunk(fit, "v", "f", FitResult())
+    buf.fit_track.append_fitted_chunk(fit, "v", "f", FitResult(), buf.take, "a")
 
     buf.fit_track.reset_fit_track(fit)
 

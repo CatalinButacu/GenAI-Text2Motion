@@ -18,7 +18,9 @@ class BodyFitter:
         if not fit_body:
             return None, None
         fit_queue = queue.Queue(maxsize=self.state.fit_lookahead_chunks)
-        take = self.state.stream_buffers.take
+        with self.state.stream_buffers.lock:
+            take = self.state.stream_buffers.take
+            self.state.stream_buffers.fit_take = take
         fit_thread = threading.Thread(
             target=self.fit_motion_chunks, args=(fit_queue, take), daemon=True
         )
@@ -27,7 +29,6 @@ class BodyFitter:
 
     def fit_motion_chunks(self, fit_queue: queue.Queue, take: int) -> None:
         buffers = self.state.stream_buffers
-        buffers.fit_take = take
         buffers.fitting = True
         n_frames = 0
         try:
@@ -35,10 +36,10 @@ class BodyFitter:
                 chunk = fit_queue.get()
                 if chunk is None:
                     break
-                if buffers.fit_track.fit_is_stale():
+                if buffers.fit_track.fit_is_stale(take):
                     continue
                 n_frames += len(chunk.joints) * self.state.upsample
-                self.avatar.fit_single_chunk(chunk.joints, n_frames, self.state.upsample)
+                self.avatar.fit_single_chunk(chunk.joints, n_frames, self.state.upsample, take)
         except Exception as exc:
             traceback.print_exc()
             log_result("body fit", False, f"{type(exc).__name__}: {exc}")

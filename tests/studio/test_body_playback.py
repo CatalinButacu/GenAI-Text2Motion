@@ -70,13 +70,14 @@ def test_playhead_runs_free_once_fitting_has_stopped():
 
 def test_a_new_take_makes_the_running_fit_stale():
     buffers = StudioStreamBuffers()
-    buffers.fit_take = buffers.take
-    assert not buffers.fit_track.fit_is_stale()
+    take = buffers.take
+    assert not buffers.fit_track.fit_is_stale(take)
     buffers.take += 1
-    assert buffers.fit_track.fit_is_stale()
+    assert buffers.fit_track.fit_is_stale(take)
     buffers.fit_take = buffers.take
+    assert buffers.fit_track.fit_is_stale(take)
     buffers.cancel = True
-    assert buffers.fit_track.fit_is_stale()
+    assert buffers.fit_track.fit_is_stale(buffers.take)
 
 
 @pytest.mark.parametrize("upsample", [1, 3])
@@ -85,7 +86,7 @@ def test_every_streamed_chunk_reaches_the_body_fitter_after_a_normal_finish(upsa
     counted = []
     fitter_done = threading.Event()
 
-    def fit_chunk(joints, n_frames, factor):
+    def fit_chunk(joints, n_frames, factor, take):
         time.sleep(0.05)
         fitted.append((len(joints), factor))
         counted.append(n_frames)
@@ -145,7 +146,7 @@ def test_every_streamed_chunk_reaches_the_body_fitter_after_a_normal_finish(upsa
 
 
 def test_a_dead_fit_thread_does_not_block_the_stream():
-    def broken_fit(joints, n_frames, factor):
+    def broken_fit(joints, n_frames, factor, take):
         raise RuntimeError("fitter crashed")
 
     chunks = [SimpleNamespace(joints=np.zeros((16, 22, 3), np.float32), yaw=0.0) for _ in range(6)]
@@ -314,7 +315,7 @@ def test_the_retrofit_fits_source_frames_like_the_live_stream(monkeypatch):
             global_orient=joints[:, 0], body_pose=joints[:, 1], transl=joints[:, 2]
         )
 
-    def record_fit(joints, n_frames, factor):
+    def record_fit(joints, n_frames, factor, take):
         calls.append((joints[:, 0, 0].tolist(), factor, buffers.fit_anchor))
 
     monkeypatch.setattr(avatar, "fit_single_chunk", record_fit)

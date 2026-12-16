@@ -67,7 +67,7 @@ class PromptPanel:
             log_toggle("skin", self.state.show_skin)
 
     def generate_button(self, width: float, enter: bool) -> None:
-        if not self.state.generating or self.state.live.enabled:
+        if not self.state.generating:
             if imgui.button("Generate", width=width) or enter:
                 self.generation.submit_prompt()
             return

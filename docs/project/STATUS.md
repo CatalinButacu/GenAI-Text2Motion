@@ -2,6 +2,15 @@
 
 Master record for the final paper: docs/paper/FINAL_PAPER.md. Use it for every result, contribution and open decision. This file is a diary only.
 
+## Update (2026-12-16, studio audit: 5 Haiku reviewers, 9 fixes, QA 36/36 and 57/57)
+
+- Method: 5 read-only Haiku agents audited live/, session and scene, gui, avatar and fit, service and registry (24 findings). The orchestrator checked each one in the code and applied the confirmed ones.
+- Baseline (long_a1_120_mamba_check120): human QA 30/36, controls QA 54/57. After: 36/36 and 57/57.
+- Fixed (3223320): a failed Load model freed the running model (service now checks the files first); the registry offered models whose tokenizer is deleted (left out with a warning; new configs/studio_models.yaml with the A1 twins selected on validation: mamba check080, transformer check120); the spawn wait now stops when the service process exits.
+- Fixed (this commit): the speed drag could not go above its start value (max 120 -> 480); live mode hid the Stop button; a stream error skipped the finish cleanup; an old fit thread could write chunks and the upsample anchor into a new take (each fit thread now carries its take; the anchor moves with the chunk under the lock); a failed retrofit anchor reported "done".
+- Rejected: pacer lead "double upsample" (lead counts source frames, QA shows 120 generated vs 120 played); CPU fallback for a CUDA fit device (silent fallback); one SMPL-X model for all batch sizes (smplx builds buffers per batch size); trim clamp change (keeps body and skeleton aligned).
+- Open: trim before the first body (likely unreachable: lead 720 < window 1200); service burst commands and second-client timeout; no reconnect after a service crash; reload can drop the launched entry; rest-pose failure disables skin for the session.
+
 ## Update (2026-12-16, studio: skin only on the first frames -- found and fixed)
 
 - Cause: the aitviewer window loop renders back to back with no sleep (aitviewer/viewer.py:580). The window thread holds the GIL, so the CPU body-fit thread almost never runs. In the owner's session the first skin chunk took about 51 s; alone, one chunk fit takes about 0.05 s after a 3 s model load. The playhead waits at the fitted frontier, and Stop discards the queued chunks, so only the first frames got skin.

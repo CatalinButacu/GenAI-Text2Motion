@@ -9,6 +9,8 @@ from text2motion.studio.contracts import ViewerHost
 from text2motion.studio.gui.layout import WINDOW_FLAGS, PanelLayout
 from text2motion.studio.live.actions import log_toggle
 
+MAX_PLAYBACK_FPS = 480.0
+
 
 ############################################################
 #       PlaybackPanel
@@ -54,7 +56,7 @@ class PlaybackPanel:
             self.host.playback_fps,
             0.1,
             min_value=1.0,
-            max_value=120.0,
+            max_value=MAX_PLAYBACK_FPS,
             format="%.1f",
         )
 

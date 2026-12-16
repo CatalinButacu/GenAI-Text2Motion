@@ -25,14 +25,12 @@ class SmplxBodyModels:
             self.state.smplx_fit.model_cache[(frames, gender)] = model
         return model
 
-    def upsample_fit(self, res: SmplxFitResult, factor: int, gender: str) -> SmplxFitResult:
+    def upsample_fit(self, res: SmplxFitResult, factor: int, gender: str, anchor) -> SmplxFitResult:
         if factor == 1:
             return res
-        buffers = self.state.stream_buffers
         orient, pose, transl = upsample_pose_parameters(
-            buffers.fit_anchor, res.global_orient, res.body_pose, res.transl, factor
+            anchor, res.global_orient, res.body_pose, res.transl, factor
         )
-        buffers.fit_anchor = (res.global_orient[-1], res.body_pose[-1], res.transl[-1])
         model = self.body_model(len(orient), gender)
         dev = self.state.device if torch.cuda.is_available() else "cpu"
         with torch.no_grad():

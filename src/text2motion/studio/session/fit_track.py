@@ -13,16 +13,24 @@ class StudioFitTrack:
     def __init__(self, buffers: StudioStreamBuffers) -> None:
         self.buffers = buffers
 
-    def append_fitted_chunk(self, fit, verts, faces, res) -> bool:
+    def append_fitted_chunk(self, fit, verts, faces, res, take: int, anchor) -> bool:
         with self.buffers.lock:
-            if self.fit_is_stale():
+            if self.fit_is_stale(take):
                 return False
             self.buffers.pending_body_chunks.append((verts, faces))
+            self.buffers.fit_anchor = anchor
             fit.orient.append(res.global_orient)
             fit.pose.append(res.body_pose)
             fit.transl.append(res.transl)
             if fit.betas is None:
                 fit.betas = res.betas
+            return True
+
+    def set_fit_anchor(self, take: int, anchor) -> bool:
+        with self.buffers.lock:
+            if self.fit_is_stale(take):
+                return False
+            self.buffers.fit_anchor = anchor
             return True
 
     def reset_fit_track(self, fit) -> None:
@@ -31,5 +39,5 @@ class StudioFitTrack:
             self.buffers.fit_anchor = None
             fit.reset_track()
 
-    def fit_is_stale(self) -> bool:
-        return self.buffers.cancel or self.buffers.fit_take != self.buffers.take
+    def fit_is_stale(self, take: int) -> bool:
+        return self.buffers.cancel or take != self.buffers.take
