@@ -6,6 +6,7 @@ import json
 import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from functools import partial
 from itertools import pairwise
 from pathlib import Path
 
@@ -40,6 +41,9 @@ class EncodedRecording:
     tokens: torch.Tensor
     step_text: torch.Tensor
 
+    def capped(self, limit: int | None) -> EncodedRecording:
+        return EncodedRecording(self.name, self.tokens[:limit], self.step_text[:limit])
+
 
 def parse_histories(values: Sequence[str]) -> tuple[int, ...]:
     finite = values[:-1]
@@ -67,6 +71,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--device")
     parser.add_argument("--batch_size", type=int, default=4)
     parser.add_argument("--histories", nargs="+", default=HISTORIES, metavar="H")
+    parser.add_argument("--max_target_exclusive", type=int)
     args = parser.parse_args(with_parts_config(argv))
     try:
         args.histories = parse_histories(args.histories)
@@ -74,6 +79,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         parser.error(str(error))
     if args.batch_size < 1:
         parser.error("--batch_size must be positive")
+    if args.max_target_exclusive is not None and args.max_target_exclusive <= max(args.histories):
+        parser.error("--max_target_exclusive must exceed the first scored target")
     if args.out.exists():
         raise FileExistsError(f"{args.out}: choose a new output path")
     return args
@@ -166,22 +173,19 @@ def summarize(scores: Sequence[dict[str, float]]) -> dict[str, dict[str, float]]
     if len(scores) < 2:
         raise ValueError("the paired bootstrap needs at least two recordings")
     results = {}
+    bootstrap = partial(stats.bootstrap, method="percentile", n_resamples=RESAMPLES)
     for history in scores[0]:
         values = np.asarray([row[history] for row in scores])
         delta = values - np.asarray([row[FULL] for row in scores])
         if not np.isfinite(delta).all():
             raise ValueError(f"{history}: non-finite CE")
-        ci = stats.bootstrap(
-            (delta,),
-            np.mean,
-            method="percentile",
-            n_resamples=RESAMPLES,
-            rng=np.random.default_rng(SEED),
-        ).confidence_interval
-        mean, gap = float(values.mean()), float(delta.mean())
-        results[history] = dict(
-            mean_ce=mean, delta_mean=gap, delta_ci_lo=float(ci.low), delta_ci_hi=float(ci.high)
-        )
+        ci = bootstrap((delta,), np.mean, rng=np.random.default_rng(SEED)).confidence_interval
+        results[history] = {
+            "mean_ce": float(values.mean()),
+            "delta_mean": float(delta.mean()),
+            "delta_ci_lo": float(ci.low),
+            "delta_ci_hi": float(ci.high),
+        }
     return results
 
 
@@ -195,26 +199,20 @@ def evaluate(args: argparse.Namespace) -> list[dict]:
         args.backbone, args.ckpt, tokenizer, tokenizer_checkpoint=args.tokenizer_ckpt
     )
     first = max(args.histories)
-    raw = load_recordings(
-        args.view, args.labels, VALIDATION, (first + 1) * tokenizer.downsample / FPS
-    )
+    min_seconds = (first + 1) * tokenizer.downsample / FPS
+    raw = load_recordings(args.view, args.labels, VALIDATION, min_seconds)
     scaler = app.create_motion_repository().load_scaler()
     recordings = [encode_recording(pipeline, scaler, recording) for recording in raw]
     rng = np.random.default_rng(SEED)
     rows = []
-    for recording in recordings:
+    for original in recordings:
+        recording = original.capped(args.max_target_exclusive)
         donor = select_donor(recordings, recording, rng)
         scores = recording_ce(
             pipeline.token_generator, recording, args.histories, donor, args.batch_size
         )
-        rows.append(
-            dict(
-                name=recording.name,
-                donor=donor.name,
-                targets=len(recording.tokens) - first,
-                ce=scores,
-            )
-        )
+        count = len(recording.tokens) - first
+        rows.append({"name": recording.name, "donor": donor.name, "targets": count, "ce": scores})
     return rows
 
 
@@ -226,10 +224,11 @@ def main() -> None:
         "ckpt": str(args.ckpt),
         "tokenizer_ckpt": str(args.tokenizer_ckpt),
         "config": args.config,
-        "data": dict(view=str(args.view), labels=str(args.labels), split="val_strict"),
+        "data": {"view": str(args.view), "labels": str(args.labels), "split": "val_strict"},
         "seed": SEED,
         "bootstrap_resamples": RESAMPLES,
         "first_target_zero_based": max(args.histories),
+        "max_target_exclusive": args.max_target_exclusive,
         "ce_weighting": "mean over codebooks and targets within each recording, then recordings",
         "conditioning": "A1 timed text; original first label prefix in every condition; "
         "truncated windows rebase positions, retaining original labels at retained positions",

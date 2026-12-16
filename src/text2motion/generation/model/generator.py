@@ -185,8 +185,13 @@ def load_motion_prior(module: MotionTokenGenerator, state: dict[str, torch.Tenso
     if not isinstance(module.text_proj, TextMapper):
         module.load_state_dict(state)
         return
+    if not any(key in state for key in PRIOR_TEXT_KEYS):
+        module.load_state_dict(state)
+        return
     if set(PRIOR_TEXT_KEYS) - set(state):
-        raise ValueError(f"the prior state has no one-token text layer {PRIOR_TEXT_KEYS}")
+        raise ValueError(
+            f"the prior state has an incomplete one-token text layer {PRIOR_TEXT_KEYS}"
+        )
     motion = {key: value for key, value in state.items() if key not in PRIOR_TEXT_KEYS}
     result = module.load_state_dict(motion, strict=False)
     missing = [key for key in result.missing_keys if not key.startswith("text_proj.")]

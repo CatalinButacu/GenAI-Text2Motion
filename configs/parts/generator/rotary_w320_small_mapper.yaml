@@ -1,0 +1,10 @@
+generator:
+  use_end_token: true
+  use_kernel: true
+  position: rotary
+  d_model: 320
+  dt_rank: 20
+  text_mapper_hidden: 128
+text_encoder:
+  unfreeze_last_n: 0
+  unfreeze_projection: false

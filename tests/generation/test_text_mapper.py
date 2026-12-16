@@ -89,6 +89,20 @@ def test_a_prior_that_does_not_fit_the_motion_model_fails_loud():
         load_motion_prior(built(MAPPED), state)
 
 
+@pytest.mark.parametrize("backbone", tuple(Backbone))
+def test_a_mapped_prior_preserves_logits_at_the_frozen_handoff(backbone):
+    cfg = replace(MAPPED, backbone=backbone)
+    prior, mapped = built(cfg), built(cfg)
+    with torch.no_grad():
+        for parameter in mapped.parameters():
+            parameter.zero_()
+    load_motion_prior(mapped, prior.state_dict())
+    freeze_generator_blocks(mapped, GeneratorFreeze.MOTION)
+    tokens = torch.randint(0, 8, (2, 5, 2))
+    null_text = torch.zeros(2, 16)
+    torch.testing.assert_close(mapped(tokens, null_text), prior(tokens, null_text))
+
+
 def test_the_motion_freeze_leaves_only_the_text_mapper_trainable():
     gen = built(MAPPED)
     freeze_generator_blocks(gen, GeneratorFreeze.MOTION)

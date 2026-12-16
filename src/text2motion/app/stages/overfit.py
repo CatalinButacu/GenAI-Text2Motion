@@ -38,7 +38,7 @@ def overfit_train_config(
     return replace(
         app.config.train,
         lr=args.lr,
-        cfg_dropout=0.0,
+        cfg_dropout=1.0 if app.config.train.cfg_dropout == 1.0 else 0.0,
         pkeep=1.0,
         amp=MixedPrecisionMode.OFF,
         grad_accum=1,
