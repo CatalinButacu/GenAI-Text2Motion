@@ -40,6 +40,8 @@ def service_policy(service: MotionServiceConfig) -> dict[str, object]:
         "anchor_every_tokens": service.anchor_every_tokens,
         "anchor_context_tokens": service.anchor_context_tokens,
         "cuda_graph_decode": service.cuda_graph_decode,
+        "max_realtime_factor": service.max_realtime_factor,
+        "lead_seconds": service.lead_seconds,
     }
 
 

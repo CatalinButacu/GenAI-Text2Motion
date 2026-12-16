@@ -152,6 +152,8 @@ class MotionServiceConfig:
     cuda_graph_decode: bool = False
     anchor_every_tokens: int = 0
     anchor_context_tokens: int = 16
+    max_realtime_factor: float = 0.0
+    lead_seconds: float = 0.0
 
 
 ############################################################

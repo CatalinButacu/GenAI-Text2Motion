@@ -1,7 +1,7 @@
 fit:
   model_dir: data/models/smplx_models
   device: cpu
-  threads: 4
+  threads: 2
   num_betas: 10
 
 schedule:
@@ -10,9 +10,10 @@ schedule:
 display:
   window_frames: 1200
   fit_lookahead_chunks: 8
-  stream_lead_frames: 120
+  stream_lead_frames: 40
   upsample: 6
-  max_fps: 60
+  max_fps: 30
+  idle_fps: 10
 
 live:
   steps: 20

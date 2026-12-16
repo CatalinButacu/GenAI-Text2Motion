@@ -50,4 +50,43 @@ def test_the_studio_render_step_ends_with_the_frame_cap():
 
     source = inspect.getsource(StreamingStudioViewer.on_render).strip().splitlines()
 
-    assert source[-1].strip() == "self.frame_cap.wait(self.state.config.display.max_fps)"
+    assert source[-1].strip() == "self.frame_cap.wait(render_rate(self.state.config.display, busy))"
+
+
+def idle_io(**changes):
+    from types import SimpleNamespace
+
+    values = {"mouse_delta": (0.0, 0.0), "mouse_down": (False,) * 5, "want_text_input": False}
+    return SimpleNamespace(**(values | changes))
+
+
+def idle_state(**changes):
+    from types import SimpleNamespace
+
+    values = {"generating": False, "loading_model": False}
+    return SimpleNamespace(stream_buffers=SimpleNamespace(fitting=False), **(values | changes))
+
+
+@pytest.mark.parametrize(
+    ("state_changes", "io_changes", "playing", "busy"),
+    [
+        ({}, {}, False, False),
+        ({}, {}, True, True),
+        ({"generating": True}, {}, False, True),
+        ({}, {"mouse_delta": (2.0, 0.0)}, False, True),
+        ({}, {"want_text_input": True}, False, True),
+    ],
+    ids=["idle", "playing", "generating", "mouse_moves", "typing"],
+)
+def test_the_studio_renders_slowly_only_when_nothing_happens(
+    state_changes, io_changes, playing, busy
+):
+    from types import SimpleNamespace
+
+    from text2motion.studio.live.playback_pacer import render_rate, studio_is_busy
+
+    display = SimpleNamespace(max_fps=30.0, idle_fps=10.0)
+    result = studio_is_busy(idle_state(**state_changes), playing, idle_io(**io_changes))
+
+    assert result is busy
+    assert render_rate(display, result) == (30.0 if busy else 10.0)

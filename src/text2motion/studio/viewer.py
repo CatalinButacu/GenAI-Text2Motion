@@ -18,7 +18,7 @@ from text2motion.studio.fitting import create_smplx_rest_pose_mesh
 from text2motion.studio.gui.panels import GuiPanels
 from text2motion.studio.live.actions import log_action, log_result, log_toggle
 from text2motion.studio.live.controller import StudioGenerationController
-from text2motion.studio.live.playback_pacer import FrameRateCap
+from text2motion.studio.live.playback_pacer import FrameRateCap, render_rate, studio_is_busy
 from text2motion.studio.scene import StreamSceneUpdater
 from text2motion.studio.session.state import StudioSession
 from text2motion.studio.studio_config import StudioConfig
@@ -126,4 +126,5 @@ class StreamingStudioViewer(Viewer):
         super().on_render(
             time, frame_time, export=export, transparent_background=transparent_background
         )
-        self.frame_cap.wait(self.state.config.display.max_fps)
+        busy = studio_is_busy(self.state, self.run_animations, imgui.get_io())
+        self.frame_cap.wait(render_rate(self.state.config.display, busy))

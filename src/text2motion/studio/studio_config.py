@@ -47,6 +47,7 @@ class StreamDisplayConfig:
     stream_lead_frames: int = 120
     upsample: int = 6
     max_fps: float = 60.0
+    idle_fps: float = 10.0
 
 
 ############################################################

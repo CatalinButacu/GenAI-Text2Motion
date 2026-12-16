@@ -18,6 +18,7 @@ from moderngl_window.context.headless.window import Window as HeadlessWindow
 from text2motion.app.config.loading import load_dataclass, load_service_config, service_policy
 from text2motion.app.service.client import motion_service_client
 from text2motion.app.service.protocol import MotionStreamProtocol, Release, ServiceAddress
+from text2motion.app.stages.serve import configure_body_fit
 from text2motion.studio.studio_config import StudioConfig
 from text2motion.studio.viewer import StreamingStudioViewer
 
@@ -57,6 +58,7 @@ class HumanDriver:
     frames: int = 0
     reported_invariants: set = field(default_factory=set)
     pace: float = 1.0
+    soak_seconds: float = 120.0
 
     def start(self) -> None:
         if self.viewer.window_type != "headless":
@@ -486,6 +488,29 @@ def scenario_long_forever_stream(driver: HumanDriver) -> None:
     )
 
 
+def scenario_soak(driver: HumanDriver) -> None:
+    state = driver.viewer.state
+    driver.scenario = "soak"
+    state.steps = 0
+    driver.clear_prompt()
+    driver.type_text("a person walks in a circle")
+    print(f"SOAK START {time.time():.3f}", flush=True)
+    driver.press_enter()
+    started_frame = state.stream_buffers.trimmed_frames + driver.viewer.scene.current_frame_id
+    started = time.perf_counter()
+    driver.wait(driver.soak_seconds)
+    elapsed = time.perf_counter() - started
+    played = state.stream_buffers.trimmed_frames + driver.viewer.scene.current_frame_id
+    print(f"SOAK END {time.time():.3f}", flush=True)
+    driver.press_stop()
+    driver.wait_until(lambda: not state.generating, 10.0)
+    driver.check(
+        "the endless stream keeps up with playback",
+        (played - started_frame) / elapsed > 0.9 * driver.viewer.playback_fps,
+        f"{(played - started_frame) / elapsed:.1f} frames/s played, {driver.frames} rendered",
+    )
+
+
 SCENARIOS = MappingProxyType(
     {
         "type_generate_watch": scenario_type_generate_watch,
@@ -495,6 +520,7 @@ SCENARIOS = MappingProxyType(
         "live_typing": scenario_live_typing,
         "switch_models": scenario_switch_models,
         "long_forever_stream": scenario_long_forever_stream,
+        "soak": scenario_soak,
     }
 )
 
@@ -506,8 +532,10 @@ def main() -> None:
     parser.add_argument("--tokenizer_ckpt", default="runs/checkpoints/tokenizer/fsq_g8_v1024.pt")
     parser.add_argument("--backbone", default="mamba")
     parser.add_argument("--studio_config", default="configs/studio.yml")
+    parser.add_argument("--service_config", default="configs/service.yml")
+    parser.add_argument("--soak_seconds", type=float, default=120.0)
     parser.add_argument("--port", type=int, default=8797)
-    parser.add_argument("--scenarios", nargs="*", default=list(SCENARIOS))
+    parser.add_argument("--scenarios", nargs="*", default=[n for n in SCENARIOS if n != "soak"])
     parser.add_argument("--out", default="runs/outputs/qa/studio")
     parser.add_argument("--visible", action="store_true")
     parser.add_argument("--pace", type=float, default=1.0)
@@ -516,12 +544,13 @@ def main() -> None:
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     config = load_dataclass(StudioConfig, args.studio_config)
+    configure_body_fit(config)
     client = motion_service_client(
         Release(args.config, args.ckpt, args.tokenizer_ckpt, args.backbone),
         ServiceAddress("127.0.0.1", args.port),
         out_dir / "motion_service.log",
-        service_config="configs/service.yml",
-        policy=service_policy(load_service_config("configs/service.yml")),
+        service_config=args.service_config,
+        policy=service_policy(load_service_config(args.service_config)),
     )
     viewer_args = argparse.Namespace(
         config=args.config,
@@ -544,7 +573,7 @@ def main() -> None:
         config=config,
         reload_config=lambda: load_dataclass(StudioConfig, args.studio_config),
     )
-    driver = HumanDriver(viewer, out_dir, pace=args.pace)
+    driver = HumanDriver(viewer, out_dir, pace=args.pace, soak_seconds=args.soak_seconds)
     driver.start()
     driver.wait(1.0)
     for name in args.scenarios:

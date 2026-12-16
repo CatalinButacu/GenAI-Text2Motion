@@ -38,3 +38,13 @@ class FrameRateCap:
             self.sleep(self.next_frame_at - now)
             now = self.next_frame_at
         self.next_frame_at = now + 1.0 / max_fps
+
+
+def studio_is_busy(state, run_animations: bool, io) -> bool:
+    moving = io.mouse_delta[0] != 0 or io.mouse_delta[1] != 0
+    working = state.generating or state.stream_buffers.fitting or state.loading_model
+    return run_animations or working or moving or any(io.mouse_down) or io.want_text_input
+
+
+def render_rate(display, busy: bool) -> float:
+    return display.max_fps if busy else display.idle_fps

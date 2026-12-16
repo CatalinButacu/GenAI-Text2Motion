@@ -24,7 +24,9 @@ class StreamRun:
     on_cuda: bool
     started: float
     recovery: StreamingSkeletonRecovery = field(default_factory=StreamingSkeletonRecovery)
-    timing: dict = field(default_factory=lambda: {"generate": 0.0, "send": 0.0, "tokens": 0})
+    timing: dict = field(
+        default_factory=lambda: {"generate": 0.0, "send": 0.0, "paced": 0.0, "tokens": 0}
+    )
     frames: int = 0
     cancelled: bool = False
     encode_seconds: float = 0.0
@@ -42,8 +44,11 @@ def synchronize_cuda(on_cuda: bool) -> None:
         torch.cuda.synchronize()
 
 
-def timed_tokens(token_source, timing: dict, on_cuda: bool):
+def timed_tokens(token_source, run: StreamRun, policy: dict):
+    timing, on_cuda = run.timing, run.on_cuda
+    token_seconds = run.pipeline.downsample / run.pipeline.fps
     while True:
+        wait_for_token_slot(run, policy, token_seconds)
         token_started = time.perf_counter()
         tokens = next(token_source, None)
         synchronize_cuda(on_cuda)
@@ -127,3 +132,14 @@ def reject_missing_release(io, request: dict) -> bool:
             io, FileNotFoundError(f"missing files {missing}; the loaded model is unchanged")
         )
     return bool(missing)
+
+
+def wait_for_token_slot(run: StreamRun, policy: dict, token_seconds: float) -> None:
+    factor = float(policy.get("max_realtime_factor", 0.0))
+    if factor <= 0:
+        return
+    ahead = run.timing["tokens"] * token_seconds - float(policy.get("lead_seconds", 0.0))
+    wait = run.started + max(0.0, ahead) / factor - time.perf_counter()
+    if wait > 0:
+        time.sleep(wait)
+        run.timing["paced"] += wait

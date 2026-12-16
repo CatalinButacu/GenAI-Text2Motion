@@ -77,7 +77,7 @@ class MotionInferenceServer:
     def stream_chunks(
         self, sock: socket.socket, io, run: StreamRun, steering, token_source
     ) -> None:
-        tokens = timed_tokens(token_source, run.timing, run.on_cuda)
+        tokens = timed_tokens(token_source, run, self.policy)
         for chunk in run.pipeline.decoder.stream_tokens(tokens):
             features = chunk.squeeze(0).cpu().numpy()
             carried_yaw = run.recovery.yaw
@@ -138,7 +138,7 @@ class MotionInferenceServer:
         host_rss, host_peak = process_memory_gb()
         generate = timing["generate"]
         send = timing["send"]
-        detokenize = max(0.0, elapsed - encode - generate - send)
+        detokenize = max(0.0, elapsed - encode - generate - send - timing["paced"])
         return {
             "frames": frames,
             "steps": steps,

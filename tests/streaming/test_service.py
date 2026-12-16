@@ -233,7 +233,7 @@ def test_inference_stats_report_the_time_to_the_first_chunk():
 
     pipeline = cast(LoadedInferencePipeline, _HelloOnlyPipeline())
     server = MotionInferenceServer(pipeline, policy={})
-    timing = {"generate": 0.4, "send": 0.1, "tokens": 10, "first_chunk": 0.25}
+    timing = {"generate": 0.4, "send": 0.1, "paced": 0.0, "tokens": 10, "first_chunk": 0.25}
 
     stats = server.inference_stats(1.0, 0.05, timing, 40, False, 20)
     at_60_fps = server.inference_stats(1.0, 0.05, timing, 120, False, 60)
