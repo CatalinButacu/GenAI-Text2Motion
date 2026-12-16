@@ -17,6 +17,9 @@ class EagerDecodeStep:
         self.state = state
         self.text_vector = text_vector
 
+    def load_text_vector(self, text_vector: torch.Tensor) -> None:
+        self.text_vector = text_vector
+
     def __call__(self, feed: torch.Tensor) -> torch.Tensor:
         embedded = self.model.add_per_step_text(
             self.model.embed_motion_tokens(feed), self.text_vector

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections import deque
+from itertools import count
 from typing import TYPE_CHECKING
 
 import torch
@@ -50,6 +51,13 @@ class ReanchorWindow:
         return start_decoding(model, context, prefix, text_vector, batch, text_emb.device)
 
 
+def follow_text(
+    model: MotionTokenGenerator, step, anchors: StreamAnchors, index: int, guided: bool
+):
+    if anchors.per_token_text and anchors.text_at is not None:
+        step.load_text_vector(project_text(model, anchors.text_at(index), guided)[1])
+
+
 def stream_indices(
     model: MotionTokenGenerator,
     text_emb: torch.Tensor,
@@ -59,24 +67,23 @@ def stream_indices(
     anchors: StreamAnchors,
 ):
     guided = sampling.cfg_scale != 1.0
-    check_anchor_request(anchors)
+    check_anchor_request(anchors, model.cfg.per_step_text)
     prefix, text_vector = project_text(model, text_emb, guided)
-    capacity = anchors.context if anchors.every else 0
-    model.check_stream_budget(steps, prefix.size(1), uniforms, anchors.every, capacity)
     window = ReanchorWindow(anchors)
+    model.check_stream_budget(steps, prefix.size(1), uniforms, anchors.every, window.capacity)
     batch = prefix.size(0)
     logits, decode_step = start_decoding(model, [], prefix, text_vector, batch, text_emb.device)
-    index = 0
-    while steps == 0 or index < steps:
+    for index in range(steps) if steps else count():
         tokens = sample_step(model, logits, sampling, uniforms, index)
         if reached_end(model.end_id, sampling, tokens):
             return
         yield tokens
-        index += 1
-        if steps != 0 and index >= steps:
+        following = index + 1
+        if following == steps:
             return
         feed = torch.cat([tokens, tokens], dim=0) if guided else tokens
-        if not window.record(feed):
+        if window.record(feed):
+            logits, decode_step = window.restart(model, following, anchors, text_emb, guided, batch)
+        else:
+            follow_text(model, decode_step, anchors, following, guided)
             logits = decode_step(feed)
-            continue
-        logits, decode_step = window.restart(model, index, anchors, text_emb, guided, batch)

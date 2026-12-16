@@ -27,14 +27,8 @@ from scripts.evaluation.whole_stream_data import (
 from scripts.qa.long_stream_probe import STATISTIC_KEYS, MemoryPolicy
 
 from text2motion.evaluation.metrics import fid, motion_quality_metrics
-from text2motion.generation.contracts import SamplingConfig, StudioSamplingConfig
-from text2motion.generation.model.decode_step import CapturedDecodeStep
+from text2motion.generation.contracts import SamplingConfig, StreamAnchors, StudioSamplingConfig
 from text2motion.generation.model.sampling import seeded_sampling_uniforms
-from text2motion.generation.model.streaming.decoding import (
-    project_text,
-    sample_step,
-    start_decoding,
-)
 from text2motion.motion.recovery import recover_skeleton
 from text2motion.motion.representation import DIM, FPS
 
@@ -68,29 +62,12 @@ def stream_seeds(samples: int) -> list[int]:
     return [zlib.crc32(f"2026:timeline:{stream}".encode()) for stream in range(samples)]
 
 
-def swap_text(step, vector: torch.Tensor) -> None:
-    if isinstance(step, CapturedDecodeStep):
-        step.load_text_vector(vector)
-    else:
-        step.text_vector = vector
-
-
 def per_token_indices(
     model, schedule: Callable, total: int, config: SamplingConfig, uniforms
 ) -> torch.Tensor:
-    guided = config.cfg_scale != 1.0
-    first = schedule(0)
-    prefix, vector = project_text(model, first, guided)
-    model.check_stream_budget(total, prefix.size(1), uniforms)
-    logits, step = start_decoding(model, [], prefix, vector, prefix.size(0), first.device)
-    chosen = []
-    for index in range(total):
-        tokens = sample_step(model, logits, config, uniforms, index)
-        chosen.append(tokens)
-        if index + 1 < total:
-            swap_text(step, project_text(model, schedule(index + 1), guided)[1])
-            logits = step(torch.cat([tokens, tokens], dim=0) if guided else tokens)
-    return torch.stack(chosen, dim=1)
+    anchors = StreamAnchors(text_at=schedule, per_token_text=True)
+    stream = model.stream_token_indices(schedule(0), total, config, uniforms, anchors)
+    return torch.stack(list(stream), dim=1)
 
 
 def decoded_streams(pipeline, resources, indices: torch.Tensor) -> list[np.ndarray]:

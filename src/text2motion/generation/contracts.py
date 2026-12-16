@@ -229,6 +229,7 @@ class StreamAnchors:
     context: int = 16
     text_at: Callable[[int], torch.Tensor] | None = None
     context_at: Callable[[int], int] | None = None
+    per_token_text: bool = False
 
 
 NO_ANCHORS = StreamAnchors()

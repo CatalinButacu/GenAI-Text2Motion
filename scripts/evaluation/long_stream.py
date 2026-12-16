@@ -65,9 +65,11 @@ def memory_policies(window: int) -> tuple[MemoryPolicy, ...]:
 
 
 def chosen_policies(
-    window: int, names: list[str] | None, timeline: bool = False
+    window: int, names: list[str] | None, timeline: bool = False, *, per_step_text: bool = False
 ) -> tuple[MemoryPolicy, ...]:
-    policies = tuple(p for p in memory_policies(window) if p.anchor_every or not timeline)
+    policies = tuple(
+        p for p in memory_policies(window) if p.anchor_every or not timeline or per_step_text
+    )
     if names is None:
         return policies
     known = {policy.name for policy in policies}
@@ -222,7 +224,12 @@ def main() -> None:
     pipeline = app.models.load_text_to_motion_generator(
         args.backbone, args.ckpt, tokenizer, tokenizer_checkpoint=args.tokenizer_ckpt
     ).eval()
-    policies = chosen_policies(args.window, args.policies, args.timeline is not None)
+    policies = chosen_policies(
+        args.window,
+        args.policies,
+        args.timeline is not None,
+        per_step_text=pipeline.token_generator.cfg.per_step_text,
+    )
     if args.timeline is not None:
         check_timeline(args.timeline, pipeline.downsample, policies)
     evaluator = app.create_humanml3d_generation_evaluator()

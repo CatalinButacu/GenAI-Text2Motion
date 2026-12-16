@@ -90,6 +90,13 @@ def test_timeline_mode_drops_full_context_and_refuses_it_by_name():
         long_stream.chosen_policies(35, ["full_context"], True)
 
 
+def test_a1_timeline_allows_full_context_at_exact_boundaries():
+    policies = long_stream.chosen_policies(35, ["full_context"], True, per_step_text=True)
+    assert [policy.name for policy in policies] == ["full_context"]
+    timeline.check_timeline(entries(5.0, 4.0), 2, policies)
+    assert timeline.switch_tokens((50, 40), 0, per_token=True) == (50,)
+
+
 def test_parse_args_loads_the_timeline_and_keeps_none_without_it(tmp_path: Path):
     path = write_timeline(tmp_path, [{"text": "a", "seconds": 5}, {"text": "b", "seconds": 5}])
     base = ["--config", "c.yaml", "--backbone", "mamba", "--ckpt", "g.pt"]

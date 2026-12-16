@@ -43,8 +43,11 @@ def check_step_reach(name: str, limit: int, prefix_len: int, steps: int) -> None
         )
 
 
-def check_anchor_request(anchors: StreamAnchors) -> None:
-    if (anchors.text_at is not None or anchors.context_at is not None) and not anchors.every:
+def check_anchor_request(anchors: StreamAnchors, per_step_text: bool) -> None:
+    if anchors.per_token_text and (not per_step_text or anchors.text_at is None):
+        raise ValueError("per-token streaming text needs generator.per_step_text and text_at")
+    anchor_text = anchors.text_at is not None and not anchors.per_token_text
+    if (anchor_text or anchors.context_at is not None) and not anchors.every:
         raise ValueError(
             "text_at and anchor_context_at require re-anchoring; set anchor_every above 0"
         )

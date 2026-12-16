@@ -89,9 +89,10 @@ def timeline_tokens(entries: Sequence[TimelineEntry], downsample: int) -> tuple[
     return tuple(counts)
 
 
-def switch_tokens(counts: Sequence[int], every: int) -> tuple[int, ...]:
-    if every < 1:
+def switch_tokens(counts: Sequence[int], every: int, *, per_token: bool = False) -> tuple[int, ...]:
+    if every < 1 and not per_token:
         raise ValueError(f"a timeline switches text only at re-anchors; anchor_every is {every}")
+    every = 1 if per_token else every
     ends = np.cumsum(counts)
     switches = tuple(int(math.ceil(end / every) * every) for end in ends[:-1])
     for index, (switch, end) in enumerate(zip(switches, ends[1:], strict=True)):
@@ -103,7 +104,7 @@ def switch_tokens(counts: Sequence[int], every: int) -> tuple[int, ...]:
 def check_timeline(entries, downsample: int, policies: Sequence[MemoryPolicy]) -> None:
     counts = timeline_tokens(entries, downsample)
     for policy in policies:
-        switch_tokens(counts, policy.anchor_every)
+        switch_tokens(counts, policy.anchor_every, per_token=not policy.anchor_every)
 
 
 def text_schedule(conditions: list[torch.Tensor], counts: Sequence[int]) -> Callable:
@@ -132,6 +133,7 @@ def timeline_generate(pipeline, resources, args, counts, policy, sampling) -> li
             every=policy.anchor_every,
             context=policy.anchor_context,
             text_at=text_schedule(conditions, counts),
+            per_token_text=not policy.anchor_every,
         )
         steps = model.stream_token_indices(
             conditions[0], total, sampling=config, uniforms=uniforms, anchors=anchors
@@ -230,7 +232,7 @@ def run_timeline(
     policy, args, pipeline, evaluator, sampling: StudioSamplingConfig, reference: Callable
 ) -> dict:
     counts = timeline_tokens(args.timeline, pipeline.downsample)
-    switches = switch_tokens(counts, policy.anchor_every)
+    switches = switch_tokens(counts, policy.anchor_every, per_token=not policy.anchor_every)
     started = time.perf_counter()
     features = timeline_generate(pipeline, evaluator.resources, args, counts, policy, sampling)
     seconds = time.perf_counter() - started
