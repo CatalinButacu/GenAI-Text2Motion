@@ -9,7 +9,7 @@ from tests.evaluation.test_whole_stream_eval import SMALL
 
 from text2motion.generation.contracts import Backbone, StudioSamplingConfig
 from text2motion.generation.model.generator import MotionTokenGenerator
-from text2motion.generation.model.streaming import loop
+from text2motion.generation.model.streaming import decoding, loop
 from text2motion.motion.representation import JOINTS
 
 
@@ -121,3 +121,50 @@ def test_tiny_model_shares_draws_at_exact_text_boundaries(monkeypatch, backbone,
     assert projects[38:] == [[3, 3, 3, 3]] * 3
     assert all(torch.equal(step[:2], step[2:]) for step in draws)
     assert not torch.equal(draws[3][0], draws[3][1])
+
+
+def random_cue_encoder(cue, device):
+    texts = (cue.a, cue.b, probe.FILLER, probe.QUERY)
+    encoded = {text: torch.randn(1, SMALL.d_text, device=device) for text in texts}
+    return lambda prompts: torch.stack([encoded[p] for p in prompts])
+
+
+def replay_mamba(backbone, sequence):
+    state = backbone.init_state(len(sequence), sequence.device)
+    hidden, state = backbone.step(sequence[:, 0], state)
+    for embedded in sequence[:, 1:].unbind(1):
+        hidden, state = backbone.step(embedded, state)
+    return hidden, state
+
+
+@pytest.mark.parametrize("name", ["window_35", "reset_19_keep_16"])
+@pytest.mark.parametrize("device", ["cpu", pytest.param("cuda", marks=pytest.mark.gpu)])
+@torch.no_grad()
+def test_mamba_recall_prefill_matches_token_replay(monkeypatch, name, device):
+    if device == "cuda" and not torch.cuda.is_available():
+        pytest.skip("CUDA unavailable")
+    torch.manual_seed(2026)
+    cfg = replace(SMALL, backbone=Backbone.MAMBA, use_kernel=True)
+    model = MotionTokenGenerator(cfg).to(device).eval()
+    cue = probe.CUES[0]
+    pipeline = SimpleNamespace(token_generator=model, text_encoder=random_cue_encoder(cue, device))
+    (policy,) = probe.chosen_policies(probe.WINDOW, [name])
+    logits = []
+    sample = loop.sample_step
+
+    def record(*args):
+        logits.append(args[1].clone())
+        return sample(*args)
+
+    def generate():
+        return probe.paired_indices(
+            pipeline, cue, (4, 35, 5), policy, probe.stream_seeds(2), StudioSamplingConfig()
+        )
+
+    monkeypatch.setattr(loop, "sample_step", record)
+    actual = generate()
+    actual_logits = torch.stack(logits)
+    logits.clear()
+    monkeypatch.setattr(decoding, "prefill_mamba", replay_mamba)
+    torch.testing.assert_close(actual, generate(), rtol=0, atol=0)
+    torch.testing.assert_close(actual_logits, torch.stack(logits), rtol=1e-5, atol=1e-6)

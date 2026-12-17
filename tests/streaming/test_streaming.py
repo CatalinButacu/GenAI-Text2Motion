@@ -96,6 +96,20 @@ def test_end_to_end_stream_from_generator():
     assert motion.shape == (1, 8 * TOK.downsample, 263)
 
 
+def test_mamba_stream_with_parameters_created_in_inference_mode():
+    torch.manual_seed(2026)
+    reference = MotionTokenGenerator(GEN).eval()
+    text = torch.randn(2, GEN.d_text)
+    sampling = SamplingConfig(temperature=0.0)
+    with torch.no_grad():
+        expected = torch.stack(list(reference.stream_token_indices(text, 4, sampling)))
+    with torch.inference_mode():
+        model = MotionTokenGenerator(GEN).eval()
+        model.load_state_dict(reference.state_dict())
+        actual = torch.stack(list(model.stream_token_indices(text, 4, sampling)))
+    torch.testing.assert_close(actual, expected, rtol=0, atol=0)
+
+
 def test_recover_skeleton_and_bones():
     joints = recover_skeleton(torch.randn(12, 263))
     assert joints.shape == (12, 22, 3)

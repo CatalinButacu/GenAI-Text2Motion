@@ -60,7 +60,7 @@ class MambaMixer(nn.Module):
         return ssm, conv
 
     def negative_a(self) -> torch.Tensor:
-        if torch.is_grad_enabled():
+        if torch.is_grad_enabled() or self.a_log.is_inference():
             return -torch.exp(self.a_log)
         version = self.a_log._version
         cached = getattr(self, "_negative_a", None)
@@ -104,13 +104,13 @@ class MambaMixer(nn.Module):
         a: torch.Tensor,
         b: torch.Tensor,
         c: torch.Tensor,
-    ) -> torch.Tensor:
+    ) -> tuple[torch.Tensor, torch.Tensor]:
         def selective_scan_function() -> Callable:
             if INTERFACE_MODULE not in sys.modules and importlib.util.find_spec("triton") is None:
                 register_package_without_triton()
             return importlib.import_module(INTERFACE_MODULE).selective_scan_fn
 
-        return selective_scan_function()(
+        y, state = selective_scan_function()(
             x_c.transpose(1, 2).contiguous(),
             self.dt_proj(dt_raw).transpose(1, 2).contiguous(),
             a,
@@ -118,7 +118,9 @@ class MambaMixer(nn.Module):
             c.transpose(1, 2).contiguous(),
             self.d_skip,
             delta_softplus=True,
-        ).transpose(1, 2)
+            return_last_state=True,
+        )
+        return y.transpose(1, 2), state
 
     def reference_scan(
         self,
@@ -127,28 +129,30 @@ class MambaMixer(nn.Module):
         a: torch.Tensor,
         b: torch.Tensor,
         c: torch.Tensor,
-    ) -> torch.Tensor:
+    ) -> tuple[torch.Tensor, torch.Tensor]:
         dt = F.softplus(self.dt_proj(dt_raw))
         da = torch.exp(dt.unsqueeze(-1) * a)
         dbx = (dt * x_c).unsqueeze(-1) * b.unsqueeze(2)
 
         ssm = parallel_scan(da, dbx)
-        return (ssm * c.unsqueeze(2)).sum(-1) + self.d_skip * x_c
+        return (ssm * c.unsqueeze(2)).sum(-1) + self.d_skip * x_c, ssm[:, -1]
 
-    def forward(self, seq: torch.Tensor) -> torch.Tensor:
+    def scan_sequence(
+        self, seq: torch.Tensor, *, use_kernel: bool
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         x, z = self.in_proj(seq).chunk(2, dim=-1)
         x_c = self.convolve(x)
-
         a = -torch.exp(self.a_log)
         dt_raw, b, c = torch.split(
             self.x_proj(x_c), [self.dt_rank, self.d_state, self.d_state], dim=-1
         )
 
-        if self.use_kernel:
-            y = self.kernel_scan(x_c, dt_raw, a, b, c)
-        else:
-            y = self.reference_scan(x_c, dt_raw, a, b, c)
-        return self.out_proj(y * F.silu(z))
+        scan = self.kernel_scan if use_kernel else self.reference_scan
+        y, ssm = scan(x_c, dt_raw, a, b, c)
+        return self.out_proj(y * F.silu(z)), ssm, x
+
+    def forward(self, seq: torch.Tensor) -> torch.Tensor:
+        return self.scan_sequence(seq, use_kernel=self.use_kernel)[0]
 
 
 ############################################################

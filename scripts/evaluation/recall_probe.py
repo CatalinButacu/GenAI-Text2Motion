@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import sys
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -30,6 +32,7 @@ FILLER = "a person stands still"
 QUERY = "the person does the same action again"
 WRISTS, SHOULDERS = (20, 21), (16, 17)
 BOOTSTRAP_DRAWS = 10_000
+LOGGER = logging.getLogger(__name__)
 
 
 def check_joints(joints: np.ndarray, min_frames: int) -> None:
@@ -155,6 +158,7 @@ def summarize_cue(cue: CuePair, values: np.ndarray) -> dict:
 
 
 def run_case(pipeline, resources, policy, delay, args, sampling) -> dict:
+    started = time.monotonic()
     counts = token_counts(delay, args.sanity)
     seeds = np.asarray(stream_seeds(args.pairs * len(CUES))).reshape(len(CUES), args.pairs)
     values = np.stack(
@@ -164,6 +168,9 @@ def run_case(pipeline, resources, policy, delay, args, sampling) -> dict:
         ]
     )
     hits = paired_accuracy(values)
+    LOGGER.info(
+        "recall %s delay=%d completed in %.1fs", policy.name, delay, time.monotonic() - started
+    )
     return {
         "delay_tokens": delay,
         "scored_from_token": sum(counts[:-1]),

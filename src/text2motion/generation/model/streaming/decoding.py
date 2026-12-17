@@ -5,7 +5,9 @@ from typing import TYPE_CHECKING
 import torch
 
 from text2motion.generation.contracts import SamplingConfig
+from text2motion.generation.model.mamba import MambaBackbone
 from text2motion.generation.model.sampling import sample_logits
+from text2motion.generation.model.streaming.mamba_prefill import prefill_mamba
 from text2motion.generation.model.transformer import TransformerBackbone
 
 if TYPE_CHECKING:
@@ -35,13 +37,17 @@ def start_decoding(
     device: torch.device,
 ):
     backbone = model.backbone
-    if isinstance(backbone, TransformerBackbone):
-        embedded = [
-            model.add_per_step_text(model.embed_motion_tokens(feed), text_vector)
-            for feed in context
-        ]
-        sequence = torch.cat([prefix, *[e.unsqueeze(1) for e in embedded]], dim=1)
-        h, state = backbone.prefill(sequence)
+    if isinstance(backbone, TransformerBackbone) or context:
+        sequence = prefix
+        if context:
+            embedded = model.embed_motion_tokens(torch.stack(context, dim=1))
+            sequence = torch.cat((prefix, model.add_per_step_text(embedded, text_vector)), dim=1)
+        if isinstance(backbone, TransformerBackbone):
+            h, state = backbone.prefill(sequence)
+        elif isinstance(backbone, MambaBackbone):
+            h, state = prefill_mamba(backbone, sequence)
+        else:
+            raise TypeError(f"unsupported prefill backbone: {type(backbone).__name__}")
         return model.predict_token_logits(h), model.cuda_graph.decode_step_for(
             state, batch, text_vector
         )
@@ -49,11 +55,9 @@ def start_decoding(
     h, state = backbone.step(prefix[:, 0], state)
     for position in range(1, prefix.size(1)):
         h, state = backbone.step(prefix[:, position], state)
-    step = model.cuda_graph.decode_step_for(state, batch, text_vector)
-    logits = model.predict_token_logits(h)
-    for feed in context:
-        logits = step(feed)
-    return logits, step
+    return model.predict_token_logits(h), model.cuda_graph.decode_step_for(
+        state, batch, text_vector
+    )
 
 
 def combine_guidance(logits: torch.Tensor, cfg_scale: float) -> torch.Tensor:
