@@ -188,6 +188,26 @@
         "title": "Config",
         "type": "string"
       },
+      "shuffle_seed": {
+        "anyOf": [
+          {
+            "minimum": 0,
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "seed the training sampler separately at each epoch",
+        "title": "Shuffle Seed"
+      },
+      "keep_checks": {
+        "default": false,
+        "description": "save EMA weights at every validation check for paired selection",
+        "title": "Keep Checks",
+        "type": "boolean"
+      },
       "final_split": {
         "$ref": "#/$defs/Split",
         "default": "test",

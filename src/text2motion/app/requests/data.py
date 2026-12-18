@@ -97,6 +97,12 @@ class TokenizeRequest(CommandRequest):
 #       TrainTokenizerRequest
 ############################################################
 class TrainTokenizerRequest(CommandRequest):
+    shuffle_seed: int | None = Field(
+        default=None, ge=0, description="seed the training sampler separately at each epoch"
+    )
+    keep_checks: bool = Field(
+        default=False, description="save EMA weights at every validation check for paired selection"
+    )
     final_split: Split = Field(
         default=Split.TEST,
         description="split scored once with the validation-selected best checkpoint; val keeps "

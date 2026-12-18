@@ -149,6 +149,8 @@ class TokenizerSchedule:
     patience_epochs: int | None = None
     stop_metric: str | None = None
     stop_target: float | None = None
+    keep_checks: bool = False
+    shuffle_seed: int | None = None
 
     def __post_init__(self) -> None:
         require_stop_rule(self.stop_metric, self.stop_target)

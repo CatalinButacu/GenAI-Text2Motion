@@ -168,6 +168,8 @@ def tokenizer_schedule(args: TrainTokenizerRequest) -> TokenizerSchedule:
         args.patience_epochs,
         args.stop_metric,
         args.stop_target,
+        keep_checks=args.keep_checks,
+        shuffle_seed=args.shuffle_seed,
     )
 
 

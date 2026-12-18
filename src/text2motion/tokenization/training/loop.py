@@ -62,6 +62,8 @@ def run_training_epoch(
     lr = epoch_learning_rate(trainer.base_lr, epoch, schedule)
     set_learning_rate(trainer, lr)
     loader.dataset.set_epoch(epoch)
+    if schedule.shuffle_seed is not None:
+        loader.sampler.generator = torch.Generator().manual_seed(schedule.shuffle_seed + epoch)
     return trainer.train_epoch(loader, device, schedule.max_steps) | {"lr": lr}
 
 
@@ -187,6 +189,10 @@ def train_tokenizer(
         if evaluation_skipped(epoch, schedule, budget_reached(schedule, trainer)):
             return ""
         metrics = validate_epoch(trainer, evaluate, outputs, epoch)
+        if schedule.keep_checks:
+            check = checkpoint_path.with_name(f"{checkpoint_path.stem}_check{epoch + 1:03d}.pt")
+            with trainer.ema_weights() as module:
+                atomic_torch_save(module.state_dict(), check)
         best_fid = keep_best(trainer, checkpoint_path, best_fid, metrics, epoch)
         atomic_torch_save(trainer.resume_state(epoch, best_fid, outputs.run_dir), resume_path)
         return budget_message(schedule, trainer, epoch, metrics)
