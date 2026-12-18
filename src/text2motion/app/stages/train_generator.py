@@ -100,7 +100,9 @@ def prepare_generator(app: ApplicationContext, args: TrainGeneratorRequest) -> G
 def check_protocol_inputs(app: ApplicationContext, args: TrainGeneratorRequest) -> None:
     require_protocol_seed(app.seed, args.exploratory, "train-generator")
     verify_protocol_splits(
-        required_path(app.config.paths.hml3d_out_dir, "hml3d_out_dir"), args.exploratory
+        required_path(app.config.paths.hml3d_out_dir, "hml3d_out_dir"),
+        args.exploratory,
+        app.config.data,
     )
 
 

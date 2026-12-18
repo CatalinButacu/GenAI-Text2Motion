@@ -28,7 +28,9 @@ logger = logging.getLogger(__name__)
 def check_overfit_protocol(app: ApplicationContext, args: SanityOverfitRequest) -> None:
     require_protocol_seed(app.seed, args.exploratory, "sanity-overfit")
     verify_protocol_splits(
-        required_path(app.config.paths.hml3d_out_dir, "hml3d_out_dir"), args.exploratory
+        required_path(app.config.paths.hml3d_out_dir, "hml3d_out_dir"),
+        args.exploratory,
+        app.config.data,
     )
 
 

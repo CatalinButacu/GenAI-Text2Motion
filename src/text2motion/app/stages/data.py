@@ -8,14 +8,21 @@ from pathlib import Path
 from text2motion.app.requests.data import PrepareRequest, TokenizeRequest
 from text2motion.app.runtime.context import ApplicationContext, required_path
 from text2motion.app.runtime.run_log import log_metrics, start_run
+from text2motion.dataset.contracts import MotionDataConfig
 from text2motion.dataset.pipeline import run_pipeline
 from text2motion.dataset.sources.amass.corpus import (
     build_amass_pretraining_corpus,
     heldout_feature_names,
 )
 from text2motion.dataset.sources.humanml3d.official import convert_official_release
-from text2motion.motion.contracts import Split
-from text2motion.motion.storage import MEAN_FILE, SPLIT_FILES, STD_FILE, sha256_file
+from text2motion.motion.contracts import EvalProtocol, Split
+from text2motion.motion.storage import (
+    MEAN_FILE,
+    SPLIT_FILES,
+    STD_FILE,
+    sha256_file,
+    split_file_name,
+)
 from text2motion.tokenization.contracts import (
     TokenPackPlan,
 )
@@ -43,27 +50,60 @@ def require_protocol_seed(seed: int, exploratory: bool, command: str) -> None:
         )
 
 
-def freeze_protocol_splits(dataset_dir: Path) -> dict[str, str]:
-    record = {name: sha256_file(dataset_dir / name) for name in SPLIT_FILES.values()}
+def protocol_hashes(dataset_dir: Path, data: MotionDataConfig | None) -> dict[str, str]:
+    if data is None:
+        names = tuple(SPLIT_FILES.values())
+    else:
+        names = tuple(split_file_name(split, data.eval_protocol) for split in Split)
+        names += (data.train_list,)
+    return {name: sha256_file(dataset_dir / name) for name in names}
+
+
+def freeze_protocol_splits(
+    dataset_dir: Path, data: MotionDataConfig | None = None
+) -> dict[str, str]:
+    record = protocol_hashes(dataset_dir, data)
     (dataset_dir / PROTOCOL_SPLIT_RECORD).write_text(json.dumps(record, indent=2), encoding="utf-8")
     return record
 
 
-def verify_protocol_splits(dataset_dir: Path, exploratory: bool) -> None:
+def verify_protocol_splits(
+    dataset_dir: Path, exploratory: bool, data: MotionDataConfig | None = None
+) -> dict[str, str]:
     if exploratory:
-        return
+        return {}
     record_path = dataset_dir / PROTOCOL_SPLIT_RECORD
     if not record_path.is_file():
         raise FileNotFoundError(
             f"{record_path} is missing; freeze the splits before a protocol run"
         )
     frozen = json.loads(record_path.read_text(encoding="utf-8"))
-    for name in SPLIT_FILES.values():
-        actual = sha256_file(dataset_dir / name)
-        if frozen.get(name) != actual:
+    if (
+        data
+        and data.eval_protocol == EvalProtocol.OFFICIAL
+        and data.train_list == "train_allowed.txt"
+        and set(frozen) == set(SPLIT_FILES.values())
+    ):
+        logger.warning("Legacy official freeze covers only the three official split files")
+        data = None
+    actual = protocol_hashes(dataset_dir, data)
+    for name, digest in actual.items():
+        if frozen.get(name) != digest:
             raise ValueError(
-                f"split file {name} changed since it was frozen (hash is now {actual})"
+                f"split file {name} changed since it was frozen (hash is now {digest})"
             )
+    return actual
+
+
+def protocol_metadata(app: ApplicationContext, exploratory: bool) -> dict[str, object]:
+    if exploratory:
+        return {}
+    folder = required_path(app.config.paths.hml3d_out_dir, "hml3d_out_dir")
+    return {
+        "protocol_splits": verify_protocol_splits(folder, False, app.config.data),
+        "mean_sha256": sha256_file(folder / MEAN_FILE),
+        "std_sha256": sha256_file(folder / STD_FILE),
+    }
 
 
 def run_prepare(app: ApplicationContext, args: PrepareRequest) -> None:

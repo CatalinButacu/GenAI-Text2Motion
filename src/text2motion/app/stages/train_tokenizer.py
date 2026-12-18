@@ -12,7 +12,11 @@ from text2motion.app.config.validation import require_matching_residual_shape
 from text2motion.app.requests.data import TrainTokenizerRequest
 from text2motion.app.runtime.context import ApplicationContext, required_path
 from text2motion.app.runtime.run_log import log_metrics, resumed_run_dir, start_run
-from text2motion.app.stages.data import require_protocol_seed, verify_protocol_splits
+from text2motion.app.stages.data import (
+    protocol_metadata,
+    require_protocol_seed,
+    verify_protocol_splits,
+)
 from text2motion.dataset.training.batching import dataset_size
 from text2motion.dataset.training.module import MotionDataModule
 from text2motion.evaluation.evaluator import HumanMl3dGenerationEvaluator
@@ -66,7 +70,9 @@ def create_tokenizer_trainer(
 def require_tokenizer_protocol(app: ApplicationContext, args: TrainTokenizerRequest) -> None:
     require_protocol_seed(app.seed, args.exploratory, "train-tokenizer")
     verify_protocol_splits(
-        required_path(app.config.paths.hml3d_out_dir, "hml3d_out_dir"), args.exploratory
+        required_path(app.config.paths.hml3d_out_dir, "hml3d_out_dir"),
+        args.exploratory,
+        app.config.data,
     )
 
 
@@ -137,7 +143,7 @@ def start_tokenizer_run(
         f"tokenizer_{Path(name).stem}",
         app.config,
         app.config.paths.logs_dir,
-        args.model_dump(),
+        {**args.model_dump(), **protocol_metadata(app, args.exploratory)},
         existing_run_dir=resumed_run_dir(resume_path, None) if args.resume else None,
     )
 

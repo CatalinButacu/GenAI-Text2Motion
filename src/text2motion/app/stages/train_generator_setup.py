@@ -12,6 +12,7 @@ from text2motion.app.requests.generator import (
 from text2motion.app.runtime.checkpoint import GeneratorBundle
 from text2motion.app.runtime.context import ApplicationContext
 from text2motion.app.runtime.run_log import log_metrics, run_dir_to_continue, start_run
+from text2motion.app.stages.data import protocol_metadata
 from text2motion.dataset.training.batching import dataset_size
 from text2motion.dataset.training.module import MotionDataModule
 from text2motion.generation.contracts import (
@@ -92,7 +93,7 @@ def open_generator_run(
         f"generator_{args.backbone.value}",
         app.config,
         app.config.paths.logs_dir,
-        extra=args.model_dump(),
+        extra={**args.model_dump(), **protocol_metadata(app, args.exploratory)},
         existing_run_dir=run_dir_to_continue(
             args.resume, args.fresh_selection, resume_path, requested_run_dir
         ),
