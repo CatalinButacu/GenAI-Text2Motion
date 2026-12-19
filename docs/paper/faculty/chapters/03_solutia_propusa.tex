@@ -6,24 +6,42 @@ An avatar must start moving before the last instruction is known. The interface 
 
 Three components retain different information. The generator carries the effects of earlier prompts and motion. The decoder keeps recent tuples to reconstruct the next frames. The studio buffers frames for display. Rebuilding the generator state can therefore leave the decoder history intact.
 
-For the operator, a change of caption should take effect at the next prediction, and a reset should leave already delivered frames untouched. For the experimenter, the same recorded inputs must support both a reconstruction test and a generation test. Figure~\ref{fig:paths} shows where to substitute predicted codes for recorded ones. This separation lets us test the decoder with known inputs before interpreting errors in generated motion.
+Figure~\ref{fig:paths} follows one four-second block through the two experiments. Given 80 recorded frames, the tokenizer reconstructs the motion from 40 quantized vectors. Given an instruction, either generator must supply 40 tuples from its own predictions. The two generators share the selected RVQ codebooks and decoder weights. The reconstruction experiment also uses a heading correction that the generation path bypasses.
 
 \begin{figure}[htbp]
 \centering\small
-\begin{tabular}{ccc}
-\fbox{Recorded frames} && \fbox{Current instruction}\\
-$\downarrow$ && $\downarrow$\\
-\fbox{Causal encoder and RVQ} && \fbox{Text encoder and projection}\\
-$\downarrow$ && $\downarrow$\\
-Reference tuples && \fbox{Mamba or Transformer and eight heads}\\
-$\searrow$ && $\swarrow$\\
-\multicolumn{3}{c}{\fbox{One tuple source per test at 10 Hz}}\\
-\multicolumn{3}{c}{$\downarrow$}\\
-\multicolumn{3}{c}{\fbox{Shared RVQ lookup and decoder} $\longrightarrow$ frames at 20 Hz}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}c@{\qquad}c@{}}
+\textbf{Validation reconstruction} & \textbf{Continuous generation}\\[4pt]
+Normalized motion at 20 Hz & Caption at a prompt change or start\\
+$\downarrow$ & $\downarrow$\\
+\fbox{Causal encoder, stride 2} & \fbox{Text encoder and projection}\\
+$\downarrow$ & $\downarrow$\\
+Projection to 32 dimensions & Prefix and prior motion history\\
+$\downarrow$ & $\downarrow$\\
+\fbox{Eight residual stages} & \fbox{Mamba or Transformer}\\
+$\downarrow$ & $\downarrow$\\
+Sum of selected vectors & Eight heads sample one tuple\\
+$\vert$ & $\downarrow$\\
+$\vert$ & Sum of eight RVQ lookups\\
+$\searrow$ & $\swarrow$\\
+\multicolumn{2}{c}{One 32-dimensional vector per step at 10 Hz}\\
+\multicolumn{2}{c}{$\downarrow$}\\
+\multicolumn{2}{c}{\fbox{Shared projection and causal decoder with $2\times$ upsampling}}\\
+$\swarrow$ & $\searrow$\\
+Add heading correction & Use decoder output directly\\
+$\downarrow$ & $\downarrow$\\
+Reverse normalization & Reverse normalization\\
+80 reconstructed frames & 80 generated frames
 \end{tabular}
-\caption{Reconstruction (left) and generation (right) after tokenizer selection. The generator also receives previous motion tuples.}
+\caption[Two paths through the selected RVQ decoder]{Two paths through the selected RVQ decoder. Read down one column, keeping to the same side after the shared layers. Each sampled tuple also feeds the next generator step.}
 \label{fig:paths}
 \end{figure}
+
+\subsection{What the two paths share}
+The validation pass keeps the sum of the vectors selected by the residual stages. The generator instead supplies indices. For example, the third index selects a vector from the third codebook. Adding the eight retrieved vectors gives the decoder the same input format as in reconstruction. The generator uses separate embedding tables when it reads the tuple back into its own history.
+
+The shared projection expands each vector from 32 to 1,024 channels. In the validation pass a linear head also reads this projected vector. It produces one correction per step, which the tokenizer adds to the turning feature of both corresponding frames before reversing normalization. Decoding generated indices calls the decoder directly. The validation score therefore describes the full reconstruction path. It cannot isolate the effect of replacing recorded codes with predicted ones.
 
 \section{Motion tokenizer}
 Temporal convolutions and residual blocks process the normalized frames. Causal convolutions pad on the left. A stride of two reduces 20 frames per second to ten latent vectors per second. A linear projection prepares each vector for quantization. Causality here concerns the network operating on prepared features. The earlier estimation of facing direction uses smoothing.
