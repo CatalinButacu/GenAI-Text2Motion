@@ -3,30 +3,90 @@
 
 \section{Experimental protocol}
 \label{sec:protocol}
+We used validation motion to choose checkpoints. We then compared the fixed checkpoints on unseen short recordings. Finally, we kept the generators fixed and varied the history available to them during a scripted sequence of prompts. Only validation could change the choice of weights.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{.21\linewidth}p{.34\linewidth}p{.35\linewidth}@{}}
+\toprule
+Comparison & What we paired & What we measured \\
+\midrule
+Validation & Two runs at the same update count on 356 segments & Mean FID at each check for checkpoint selection \\
+\addlinespace
+Closed test & Both models' outputs for segments from the same recording & Differences in reconstruction and generation on short clips \\
+\addlinespace
+Synthetic streams & \raggedright Opposite opening directions with shared draws and identical later prompts & \raggedright Motion quality, prompt response, cue ordering and cost over ten minutes \tabularnewline
+\bottomrule
+\end{tabular}
+\end{center}
+
 \subsection{Validation and checkpoint selection}
 We used seed 2026 and TF32 throughout training. Both causal tokenizers emitted eight 1,024-way codes every two frames. We trained them in batches of 64. Both width-320 generators used batches of 32 with two gradient accumulation steps per update. Each run allowed 100 epochs with validation every five epochs and a stopping rule of ten consecutive checks without lower validation Fr\'echet distance. Cross-entropy was diagnostic only.
 
 We computed FID~\cite{heusel2017fid} from the means and covariances of 512-dimensional motion embeddings from the HumanML3D evaluator~\cite{guo2022humanml3d}. The reference distribution was the real motion in the same evaluation set. We compared it with reconstructions for tokenizer selection and generated motion for generator selection.
 
-At each stage we averaged the two validation FIDs at each of 20 common checkpoints and chose the earliest minimum. During training, tokenizer validation covered 595 original clips per check. Each tokenizer also logged a final evaluation after reloading its best checkpoint. For selection we excluded those two reloads and rescored all 40 scheduled checkpoints on the 356 validation segments. Both generators used these 356 segments directly at each check. At the selected epoch 100 (23,300 updates), residual vector quantization (RVQ) had lower reconstruction FID than finite scalar quantization (FSQ). An exact tie would have selected FSQ. We fixed RVQ for both generators. Their common minimum occurred at epoch 80 (18,640 updates).
+During training, tokenizer validation covered 595 original clips per check. Each tokenizer also logged a final evaluation after reloading its best checkpoint. We excluded those two reloads and rescored all 40 scheduled checkpoints on the 356 validation segments defined in Section~\ref{sec:segments}. Both generators used these segments directly at each check.
+
+For each stage we formed a separate sequence of 20 pairs. Let \(F_A(e)\) and \(F_B(e)\) denote the two validation FIDs at common epoch \(e\). We chose the earliest epoch attaining the lowest paired mean,
+\[
+ e^\star = \min\operatorname*{arg\,min}_{e\in\{5,10,\ldots,100\}}
+ \frac{F_A(e)+F_B(e)}{2}.
+\]
+This rule gives both members of a comparison the same number of updates even if their individual minima occur at different times.
+
+For the tokenizer pair, the lower reconstruction FID at \(e^\star\) determined which representation both generators would use. An exact tie would have selected finite scalar quantization (FSQ). Residual vector quantization (RVQ) won at epoch 100 (23,300 updates). We retained both tokenizers for the reconstruction comparison. For the generator pair, we kept both backbones at their common epoch 80 (18,640 updates). This choice fixed when to compare them and left their ranking on unseen recordings open.
 
 \subsection{Locked short-clip evaluation}
+The test population came from the strict split in Chapter~\ref{ch:data}. The 40--196 frame rule excluded 250 shorter and 1,818 longer segments. The remaining 4,502 segments included 2,251 reflections and came from 2,073 source recordings. We used the same retained segments for reconstruction and generation.
+
 We locked all four checkpoints before scoring test motion. Earlier access in this experiment covered inventory and file hashes only. Each checkpoint made one test pass. We cached predictions and embeddings for all subsequent calculations. For each segment we kept complete two-frame steps, dropping the last frame for odd lengths. Both generators received the same deterministically chosen caption, target step count and sampling seed. We sampled at temperature one with nucleus probability 0.9 and suppressed early termination. This test conditions on duration.
 
 The primary tokenizer contrast was FSQ minus RVQ in mean Euclidean joint error, averaged over 22 joints and frames within each segment and expressed in millimetres. The primary generator contrast was Mamba minus Transformer in FID. We used the same generator order for two secondary measures. Sliding measures mean horizontal speed in metres per second at grounded foot points. We estimated floor height from the fifth percentile of the lowest foot height over time and counted points less than 5~cm above that level as grounded. For retrieval at rank one (R@1), each caption succeeded if no competing motion was closer in embedding space. A fixed permutation (seed zero) gave 140 pools of 32 pairs. The incomplete pool of 22 was omitted only for retrieval.
 
-We drew 2,073 recordings with replacement 2,000 times (seed 2026). Each draw carried all segments and mirrors of each sampled recording into both arms with the same multiplicity. We recomputed FID on each draw and averaged segment scores for the other measures, keeping retrieval pools fixed. The 2.5th and 97.5th percentiles of paired differences give 95\% intervals conditional on one training seed. An interval spanning zero leaves the ranking unresolved and cannot establish equivalence.
+Thus \(140\times32=4{,}480\) caption queries contributed to test retrieval. The other three measures used all 4,502 segments. A positive first-minus-second difference favours the first generator for retrieval, where higher is better. For joint error, FID and sliding, a positive difference favours the second model.
 
-\subsection{Ten-minute streams}
-For each backbone we compared continuous history, a 35-token window rebuilt every step and a reset every 19 steps retaining 16 tokens. Each condition used four pairs contrasting left and right hand raises and four contrasting forward and backward walking. We shared random draws across directions and conditions, yielding 96 streams of 600 seconds. Each stream began with a four-second cue followed by a request to stand still. A neutral request to repeat the action occupied the final four seconds of every minute, with standing between requests.
+\paragraph{Uncertainty across recordings.}
+We drew 2,073 recordings with replacement 2,000 times (seed 2026). Each draw carried all segments and mirrors of each sampled recording into both arms with the same multiplicity. For example, drawing a recording twice gave both its original and reflected segments twice their usual weight in each model's estimate. This preserves the pairing even when recordings contribute different numbers of segments.
+
+We recomputed FID from the resampled embedding distributions because a single segment has no FID of its own. For the other measures we averaged segment scores, keeping the retrieval pools fixed. The 2.5th and 97.5th percentiles of paired differences give 95\% intervals conditional on one training seed. An interval spanning zero leaves the ranking unresolved and cannot establish equivalence.
+
+\subsection{Synthetic ten-minute streams}
+Here we supplied timed prompts without a corresponding human motion recording. The schedule tells us which instruction is current and when it changes. It provides no reference trajectory for joint error. We therefore measured the generated motion itself, its relation to the prompts and the difference between paired histories.
+
+For each backbone we compared continuous history, a 35-token window rebuilt every step and a reset every 19 steps retaining up to 16 tokens. Each of these six conditions used four pairs contrasting left and right hand raises and four contrasting forward and backward walking. We shared random draws across directions and conditions. The design gave \(6\times8\times2=96\) streams of 600 seconds each.
+
+\paragraph{One pair through time.}
+Consider a pair that starts with opposite hand raises. For the first four seconds one stream receives the left-hand instruction and its partner the right-hand instruction. Both receive \emph{a person stands still} from second 4 until second 56. Both then receive \emph{the person does the same action again} until second 60. Each subsequent minute starts with 56 seconds of standing and ends with the same four-second request. The final comparison uses seconds 596 to 600. Only the opening text identifies the hand.
 
 At a prompt change we inserted the new projected text prefix into the live state. Scheduled rebuilds used only the current prefix and retained motion. These extra prefix insertions advance state outside the training regime. The original cue text never returned, although repeated queries could rehearse the action. After the first process exhausted device memory we retained the completed Mamba streams and reran the Transformer portion with the same draws and a revised memory allocation policy.
 
-For each minute we measured sliding and the mean norm of the third frame difference of joint positions. We scored each four-second block against six texts (four cues, standing and the repeat request) by nearest embedding. Before the full runs we checked that changing the prompt changed sampling probabilities at all 20 switches per condition while holding motion history fixed. We logged prompt delivery separately from response. After each switch we searched two-second windows ending at half-second intervals from two to four seconds for the first preference for the incoming over the outgoing text. We counted misses separately and assigned them four seconds in the capped mean.
+\paragraph{Delivery and response.}
+The initial cue sets the starting state. Each minute then contains two switches, one to standing and one to the repeat request. Before the full runs we held motion history fixed and checked that changing the prompt changed sampling probabilities at all 20 switches per condition. In the full runs we logged delivery at the scheduled generation step for each stream. A change in the generator's input alone cannot tell us when its motion begins to follow the instruction.
 
-Recall compared the two motions during each repeat request. A pair scored one if the left-hand cue gave a larger mean left-minus-right wrist height than the right-hand cue, or if forward walking gave a larger mean root velocity along the body facing direction than backward walking. Ties scored half. We required above-chance visible-cue performance and closer matched than shuffled validation captions.
+For each switch we compared the motion embedding of a trailing two-second window with the incoming and outgoing captions. We checked windows ending 2, 2.5, 3, 3.5 and 4 seconds after the switch. The first strictly smaller distance to the incoming caption determined the measured delay. If none qualified, we recorded a miss and assigned four seconds in the capped mean. A first match at four seconds and a miss therefore contribute equally to the mean. We report the miss count separately.
 
-The unit for minute ten was a paired timeline. Minutes from the same stream are repeated observations. We resampled four pairs within each cue family with replacement, sharing indices across policies for 2,000 draws (seed 2026). The lower limits of the 95\% percentile intervals had to exceed 50\% for recall and zero for the paired gain over the same backbone's reset policy. Eight pairs limit precision, and unanimous pairs produce a zero-width bootstrap interval.
+\paragraph{Motion and current instructions.}
+For each minute we measured sliding and jerk, the mean norm of the third frame difference of joint positions in centimetres per frame cubed. For retrieval, each four-second motion block selected the nearest of six texts, comprising the four opening cues, standing and the repeat request. We counted a hit when the selected text matched the scheduled instruction.
+
+Each condition supplied 15 blocks per stream per minute, or 240 decisions across 16 streams. Only the last block of each minute contained the repeat request. The minute average therefore gives substantial weight to standing. Its R@1 and the short-clip R@1 answer different questions. Here motion selects one of six captions. On test clips a caption ranks 32 motions.
+
+\paragraph{Direction during the repeat request.}
+The same neutral request applies to both partners. Ranking that text first cannot distinguish a left-hand response from a right-hand response. We therefore scored the ordering of a physical feature over the final 80 frames of each minute.
+
+For hand pairs we averaged left wrist height minus right wrist height over the block. The pair won if this value was larger after the left-hand cue than after the right-hand cue. For walking pairs we projected root velocity onto the body's facing direction, estimated from the shoulders. The pair won if mean forward velocity was larger after the forward cue than after the backward cue. A tie earned half a point and reversed ordering earned zero. The score depends on relative ordering alone. For example, two positive wrist differences can still give a win.
+
+We checked this scoring rule on four-second clips while the directional cue was visible. We required accuracy above 50\% for each condition and a smaller mean distance for matched than shuffled validation captions. The first check asks whether the motion feature distinguishes directions when the model receives them explicitly. The second checks the caption evaluator independently of the synthetic schedule.
+
+\paragraph{Uncertainty across paired timelines.}
+The ten requests in one stream share a history. We treated them as repeated observations and used the eight paired timelines for the minute-ten comparison. In each of 2,000 bootstrap draws (seed 2026) we sampled four hand pairs and four walking pairs with replacement, sharing the selected indices across policies. This kept the cue mix fixed.
+
+We averaged the eight scores for recall. For gain, we first subtracted the reset score for the same backbone and pair, then averaged the differences. We required the lower limits of the 95\% percentile intervals to exceed 50\% for recall and zero for gain. Failure of either condition left the comparison inconclusive. With only eight pairs, unanimous wins give the same mean in every resample. The resulting zero-width interval describes those observed pairs alone.
 
 \subsection{Separate cost measurement}
-One warmed TF32 process ran each condition once with 16 streams together. We recorded persistent tensor storage per stream for backbone state, current prefix, retained tokens and decoder buffers, excluding weights and temporary workspace. The window and reset policies had a 2~MiB budget per stream. Synchronized token timing began with the projected prompt ready. Local playback timing covered prompt changes, four generation steps, decoding, denormalization and transfer of eight frames to the CPU. We report median batch wall times without dividing by 16. These measurements exclude transport and display and provide no independent timing replicates.
+The quality run compared prompts at each switch to check delivery. Timing that comparison would include work beyond generating the scheduled motion. We therefore replayed the same draws without the alternate prompts and compared the resulting token sequences with those from the quality run. We excluded the failed timing attempt and used the isolated replay for both storage and latency.
+
+One warmed TF32 process ran 16 streams together on an RTX 4050 Laptop GPU. We ran Mamba first and Transformer second, each in continuous, window and reset order. Each condition ran once. The fixed order and lack of independent timing replicates limit comparisons across conditions.
+
+We recorded persistent tensor storage per stream for backbone state, current prefix, retained tokens and decoder buffers, excluding weights and temporary workspace. The window and reset policies had a 2~MiB budget per stream. We compared this budget with the peak over all 6,000 generation steps. A final snapshot could miss storage used earlier in a reset cycle.
+
+Synchronized token timing began with the projected prompt ready. Local playback timing covered prompt changes, four generation steps, decoding, denormalization and transfer of eight frames to the CPU. For each minute we took separate medians over 600 token times and 150 playback times. We report batch wall times without dividing by 16. Each playback interval covers eight frames at 20 frames per second, so we also compared individual chunk times with 400~ms. These measurements exclude transport and display.
