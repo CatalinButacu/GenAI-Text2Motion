@@ -1,10 +1,5 @@
-\chapter{Proposed solution}
-
-\section{Data preparation}
-\label{sec:data-preparation}
-We used HumanML3D~\cite{guo2022humanml3d} alone. The 20~Hz view takes every sixth frame of the 120~Hz master and uses one second of smoothing to estimate facing direction. Each frame describes a 22-joint skeleton with 263 values. Four encode root turn rate, horizontal velocity and height. The other joints contribute 63 relative position coordinates and 126 rotation coordinates. Velocities for all joints add 66 values, and four indicators record foot contact.
-
-We kept each original clip and its left--right reflection in the same partition. We fitted the feature means and standard deviations once, using every frame of each training clip at least 40 frames long. Both training stages used these statistics. A long clip therefore contributed to normalization even when only a short window entered a training batch. Section~\ref{sec:protocol} gives the populations for fitting and evaluation.
+\chapter{Architecture and implementation}
+\label{ch:architecture}
 
 \section{System architecture}
 An avatar must start moving before the last instruction is known. The interface between generation and playback is a sequence of discrete motion tokens. Each token is a tuple of eight indices for one time step. During training the motion encoder supplies these tuples from recordings. During playback a text-conditioned generator supplies them directly. Both generators use the same selected residual vector quantizer (RVQ) and decoder.
@@ -119,3 +114,7 @@ Figure~\ref{fig:output} illustrates the coordinates available for display. We pl
 We needed to time both generators through the same transfer to host memory. We used PyTorch tensors on one RTX 4050 Laptop GPU so that both backbones could share the decoder, numerical settings and synchronization points. Batching the paired directions together kept their workloads aligned. It also made them compete for device memory. In particular, continuous attention adds cached positions throughout a session even when the displayed frame rate stays constant.
 
 Measuring only the launch of a CUDA operation could leave work outstanding at the timer boundary. We synchronized the token measurements and included the CPU copy in playback time. Synchronization limits overlap between operations. The resulting timings describe this instrumented loop and cannot predict throughput with asynchronous clients.
+\section{Studio operating procedure}
+The demonstration entry point is \texttt{scripts/demos/stream\_viewer.py}, which invokes the \texttt{studio} command. From the repository root, with the project environment active, run \texttt{python scripts/demos/stream\_viewer.py}. The client needs the configured motion service and compatible generator and tokenizer checkpoints. Select the model and use \emph{Load model}. Enter a caption such as \emph{a person walks forward}, press \emph{Generate} and inspect the skeleton as chunks arrive. Use \emph{Stop} to end generation.
+
+This procedure illustrates the intended interaction. The cost experiment ended at CPU motion availability. It did not exercise the studio controls, network delivery, playback pacing, body fitting or rendering. End-to-end responsiveness remains unverified.

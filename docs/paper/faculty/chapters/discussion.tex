@@ -1,0 +1,19 @@
+\chapter{Discussion and limitations}
+\label{ch:discussion}
+
+\section{Which part of the history matters?}
+For an avatar following the current instruction, the windowed Transformer gave the highest six-way retrieval and the lowest sliding and jerk in minute ten (Figure~\ref{fig:retrieval} and Table~\ref{tab:streams}). Yet it won only two of eight cue pairs. Standing occupied most of the minute, so a stream could match the current caption through much of the test while losing the distinction between an earlier left and right hand raise. The continuous Transformer won all eight pairs across both cue families at the highest storage cost and the longest median time per token.
+
+The cost of restricting history depended on the generator. Rebuilding the window reduced median token time for the Transformer but increased it for Mamba. With Mamba, the window gave higher minute-ten retrieval and less sliding than continuous recurrence, even though both policies won five pairs. A fixed state bounds the storage needed to continue generation. It gives no guarantee that the state retains the information needed to follow the current prompt or recover an earlier cue.
+
+\section{What the comparison can resolve}
+Different clip identifiers can hide a shared recording. The strict comparison removed this overlap across partitions, although caption wording still recurred. It therefore tests held-out recordings without requiring unfamiliar language. Counting test segments and their mirrors independently would treat repeated views of one event as separate observations. Resampling whole recordings keeps those views together.
+
+The short-clip intervals in Table~\ref{tab:short} favour the Transformer on retrieval and sliding. The primary FID interval admits either ordering and cannot establish equivalence. With one training seed, even the clearer secondary differences could change after retraining.
+
+The stream test varied only eight paired timelines across two cue families. Resampling unanimous wins cannot reveal how often a new cue would fail. Each minute also offered another opportunity to rehearse the action. A win at minute ten thus leaves open whether the cue would survive ten minutes without reminders. The findings apply to the tested prompt schedule and prefix insertion procedure. Longer streams and less repetitive instructions remain untested here.
+
+\section{Limits of the system test}
+The earlier memory failure shows why a bound on persistent state alone cannot establish that a workload fits on the device. We tested one batch size in a fixed order, with no independent repeats to separate thermal effects from policy cost. We did not measure saturation under concurrent clients, recovery from a disconnected viewer or sustained operation beyond ten minutes.
+
+Each stream produces \(8\times263\) feature values per chunk at the CPU boundary. A service may transform or buffer those values before delivery. We measured neither wire traffic nor the effect of network jitter or dropped chunks. The experiment used local checkpoints and prescribed prompts. Authentication, access control, malformed requests and the handling of untrusted checkpoints remain untested. The measurements provide no basis for exposing the service to untrusted clients.

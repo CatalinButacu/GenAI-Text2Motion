@@ -1,0 +1,73 @@
+\chapter{Results}
+\label{ch:results}
+
+\section{Checkpoint selection and short clips}
+At the common tokenizer checkpoint, validation FID was 0.03857 for RVQ and 0.04629 for FSQ. The selected RVQ also reconstructed test motion with lower joint error (Table~\ref{tab:short}). At the common generator checkpoint, validation FID was 1.37222 for Mamba and 1.43535 for Transformer. The order reversed on test clips, where the paired interval for FID included zero. The primary comparison therefore leaves the ranking unresolved. On the secondary measures, Transformer retrieved the correct motion more often and showed less foot sliding.
+
+\begin{table}[htbp]
+\centering
+\caption{Short clips from the strict test split. The first row compares FSQ with RVQ and the remaining rows compare Mamba with Transformer. Differences use unrounded estimates, first minus second. Retrieval differences are in percentage points.}
+\label{tab:short}
+\small
+\begin{tabular}{lrrrr}
+\hline
+Measure & First & Second & Difference & 95\% interval \\
+\hline
+Joint error (mm) & 62.773 & 53.101 & \(+9.671\) & \([8.586,10.706]\) \\
+FID & 2.0106 & 1.9711 & \(+0.0396\) & \([-0.2126,0.3002]\) \\
+R@1 (\%) & 21.14 & 23.86 & \(-2.723\) & \([-4.290,-1.051]\) \\
+Sliding (m/s) & 0.29624 & 0.28294 & \(+0.01330\) & \([0.00633,0.02032]\) \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Prompt response and recall}
+With the cue visible, each condition scored six or seven wins in eight pairs. The mean validation distance was 2.741 for matched captions and 9.492 for shuffled captions. All 1,920 prompt changes reached the generator on schedule. In 791 cases the motion still failed to favour the incoming caption over the outgoing one within four seconds.
+
+At minute ten, the windowed Transformer had the highest six-way retrieval rate (Figure~\ref{fig:retrieval}) and the lowest sliding and jerk (Table~\ref{tab:streams}). Yet it reproduced the initial cue ordering in only two pairs. Retrieval scores the current caption across the minute, whereas the paired test measures the direction of movement during the repeat request.
+
+\begin{figure}[htbp]
+\centering
+\small
+\begin{tabular}{ll@{\quad}r}
+Mamba continuous & \rule{0.67cm}{1.4ex} & 6.7\% \\
+Mamba window & \rule{4.33cm}{1.4ex} & 43.3\% \\
+Mamba reset & \rule{3.13cm}{1.4ex} & 31.3\% \\[3pt]
+Transformer continuous & \rule{5.29cm}{1.4ex} & 52.9\% \\
+Transformer window & \rule{6.17cm}{1.4ex} & 61.7\% \\
+Transformer reset & \rule{5.67cm}{1.4ex} & 56.7\% \\
+\end{tabular}
+\caption{Share of four-second blocks in minute ten for which the current caption ranked first among six candidates. All bars start at zero.}
+\label{fig:retrieval}
+\end{figure}
+
+Only continuous Transformer cleared both recall thresholds. Its recall was 100\% (95\% interval 100--100\%) and its gain over reset was 75 percentage points (37.5--100). Every resample drew exclusively from winning pairs, which explains the zero width of the recall interval. Continuous Mamba reached 62.5\% (25--87.5\%) with a gain of 12.5 percentage points (0--37.5). Its gain interval touched zero. The remaining comparisons were also inconclusive.
+
+Across the full streams, continuous Transformer ranked the literal repeat request first in only 22 of 160 query blocks. The direction of a movement can distinguish the paired cues even when its embedding poorly matches the request. Repeated queries may have allowed rehearsal, so the paired wins alone cannot establish deliberate recall.
+
+\section{Persistent storage and playback}
+The only policy that cleared both recall thresholds also required the most persistent storage (Table~\ref{tab:streams}). Both bounded attention policies stayed below 2~MiB per stream. For Mamba, rebuilding the window took longer per token than carrying the state forward.
+
+\begin{table}[htbp]
+\centering
+\caption{Minute-ten motion and batch timing alongside peak persistent bytes per stream over 600 seconds. Sliding is in m/s and jerk in cm/frame\(^{3}\). Times are medians in milliseconds per token and per playback chunk of eight frames.}
+\label{tab:streams}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrr}
+\hline
+Policy & Sliding & Jerk & Wins & Peak bytes & Token & Chunk \\
+\hline
+Mamba continuous & 0.406 & 2.184 & 5/8 & 769984 & 8.66 & 39.66 \\
+Mamba window & 0.292 & 0.916 & 5/8 & 733120 & 12.17 & 53.24 \\
+Mamba reset & 0.331 & 0.977 & 4/8 & 770304 & 8.77 & 40.63 \\
+Transformer continuous & 0.183 & 0.601 & 8/8 & 123291392 & 58.97 & 239.60 \\
+Transformer window & 0.125 & 0.490 & 2/8 & 1478080 & 7.65 & 37.23 \\
+Transformer reset & 0.146 & 0.516 & 2/8 & 739584 & 7.86 & 37.42 \\
+\hline
+\end{tabular}
+\end{table}
+
+We excluded a failed timing attempt. In the isolated run on an RTX 4050 Laptop GPU with a batch of 16 streams, all 9,000 local playback chunks completed within the 400~ms of motion each supplied. The slowest took 326.95~ms. These batch measurements end when motion reaches the CPU. They provide no guarantee for a single viewer or for playback beyond ten minutes.
+
+The isolated run reproduced the saved token sequences for all six conditions. For every playback chunk the harness also checked for finite values and a shape of \(16\times8\times263\). A finite tensor can still describe a sliding foot or a missed instruction. We therefore kept numerical checks separate from the motion and response measures. Annex~2 gives the paired checks and the timing audit procedure.

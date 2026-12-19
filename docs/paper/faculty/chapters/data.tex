@@ -1,0 +1,16 @@
+\chapter{Data and motion representation}
+\label{ch:data}
+
+\section{Data preparation}
+\label{sec:data-preparation}
+We used HumanML3D~\cite{guo2022humanml3d} alone. The 20~Hz view takes every sixth frame of the 120~Hz master and uses one second of smoothing to estimate facing direction. Each frame describes a 22-joint skeleton with 263 values. Four encode root turn rate, horizontal velocity and height. The other joints contribute 63 relative position coordinates and 126 rotation coordinates. Velocities for all joints add 66 values, and four indicators record foot contact.
+
+We kept each original clip and its left--right reflection in the same partition. We fitted the feature means and standard deviations once, using every frame of each training clip at least 40 frames long. Both training stages used these statistics. A long clip therefore contributed to normalization even when only a short window entered a training batch. Section~\ref{sec:segments} gives the populations for fitting and evaluation. Section~\ref{sec:protocol} explains how we used the evaluation segments.
+
+\section{From recordings to segments}
+\label{sec:segments}
+Several clips can come from one recording, and a caption can describe only part of a clip. We therefore checked separation by recording before counting evaluation segments. The filtered training list and strict validation and test lists contained 7,870, 595 and 2,996 original clip identifiers, respectively. Mapping each identifier and its mirror back to the source recording gave three disjoint sets. This check allows repeated caption wording across partitions.
+
+Of the 15,740 training entries including mirrors, 14,924 met the minimum length and supplied 2,088,038 frames for normalization. The tokenizer trained on 96-frame windows. Generator training selected a caption and its corresponding motion, cropping to at most 196 frames.
+
+For checkpoint selection and test we considered whole clips and annotated subclips with tokenized captions. We retained segments of 40 through 196 frames inclusive. Validation used original clips only. Of 675 candidate segments, five were too short and 314 too long, leaving 356. Test included both orientations. Of 6,570 candidates, 250 segments fell below the lower limit and 1,818 exceeded the upper limit. The remaining 4,502 segments included 2,251 mirrors and came from 2,073 recordings.

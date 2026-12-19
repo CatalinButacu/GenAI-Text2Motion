@@ -9,6 +9,9 @@
 
 \begin{document}
 
+\setlength{\headheight}{14pt}
+\addtolength{\topmargin}{-2pt}
+\hypersetup{pageanchor=false}
 \begin{titlepage}
 \begin{center}
 \small
@@ -28,6 +31,7 @@ Iași, 2026
 \end{titlepage}
 
 \pagenumbering{roman}
+\hypersetup{pageanchor=true}
 
 \chapter*{Declarație de asumare a autenticității proiectului de diplomă}
 \addcontentsline{toc}{chapter}{Declarație de asumare a autenticității proiectului de diplomă}
@@ -52,8 +56,11 @@ Subsemnatul \rule{8cm}{0.4pt}, legitimat cu \rule{1.5cm}{0.4pt} seria \rule{1.5c
 \pagenumbering{arabic}
 \input{chapters/01_introducere}
 \input{chapters/02_fundamentare}
+\input{chapters/data}
 \input{chapters/03_solutia_propusa}
 \input{chapters/04_testare}
+\input{chapters/results}
+\input{chapters/discussion}
 \input{chapters/05_concluzii}
 
 \printbibliography[heading=bibintoc,title={Bibliografie}]
