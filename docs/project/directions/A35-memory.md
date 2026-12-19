@@ -35,3 +35,7 @@ Four banks each held four hand and four walk events from T25 validation. Use the
 ### Decision
 
 Hold T32 through T34. Exact content delivery has yet to improve behavior. A learned conditioning path would require a revised plan and additional GPU time. Evidence under runs/outputs/A35/T29 and T31 includes probe.log, oracle.py, motion.py, retrieve.py, retrieval.csv and the corresponding token arrays.
+
+## T32 revision approved 20 December
+
+One extra GPU hour. Replace initial gate training with a learned projection. Each frozen generator receives a time-aligned residual from the retrieved four-second event at query and subsequent tokens. Optimize CE for four fixed passes over the 32 T25 training clips, batch two, seed 2026. Overfit two clips by reducing CE at least 10 percent before reset. Compare against absent and balanced shuffled memory with T29 draws. Require more strict successes than both controls for each family and inspect opening sign agreement, slide, jerk and jumps. This is assisted repetition with known retrieval. Defer learned selection and long runs until delivery passes.
