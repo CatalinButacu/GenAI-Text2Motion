@@ -39,5 +39,10 @@ The unit for minute ten was a paired timeline. Minutes from the same stream are 
 \subsection{Separate cost measurement}
 One warmed TF32 process ran each condition once with 16 streams together. We recorded persistent tensor storage per stream for backbone state, current prefix, retained tokens and decoder buffers, excluding weights and temporary workspace. The window and reset policies had a 2~MiB budget per stream. Synchronized token timing began with the projected prompt ready. Local playback timing covered prompt changes, four generation steps, decoding, denormalization and transfer of eight frames to the CPU. We report median batch wall times without dividing by 16. These measurements exclude transport and display and provide no independent timing replicates.
 
+\section{Studio demonstration}
+The demonstration entry point is \texttt{scripts/demos/stream\_viewer.py}, which invokes the \texttt{studio} command. From the repository root, with the project environment active, run \texttt{python scripts/demos/stream\_viewer.py}. The client needs the configured motion service and compatible generator and tokenizer checkpoints. Select the model and use \emph{Load model}. Enter a caption such as \emph{a person walks forward}, press \emph{Generate} and inspect the skeleton as chunks arrive. Use \emph{Stop} to end generation.
+
+This procedure illustrates the intended interaction. The cost experiment ended at CPU motion availability. It did not exercise the studio controls, network delivery, playback pacing, body fitting or rendering. End-to-end responsiveness remains unverified.
+
 \section{Results}
 [To write. Each figure and table has a caption in the form \texttt{Figure 4.1.} and \texttt{Table 4.1.}]

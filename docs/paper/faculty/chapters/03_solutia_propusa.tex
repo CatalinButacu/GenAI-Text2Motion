@@ -1,7 +1,5 @@
 \chapter{Proposed solution}
 
-[To write, about 14 pages. Include only the items that apply to the project: problem and strategy, requirements, architecture, design, technology choice, advantages and disadvantages, implementation, screenshots.]
-
 \section{Data preparation}
 \label{sec:data-preparation}
 We used HumanML3D~\cite{guo2022humanml3d} alone. The 20~Hz view takes every sixth frame of the 120~Hz master and uses one second of smoothing to estimate facing direction. Each frame describes a 22-joint skeleton with 263 values. Four encode root turn rate, horizontal velocity and height. The other joints contribute 63 relative position coordinates and 126 rotation coordinates. Velocities for all joints add 66 values, and four indicators record foot contact.
@@ -9,10 +7,38 @@ We used HumanML3D~\cite{guo2022humanml3d} alone. The 20~Hz view takes every sixt
 We kept each original clip and its left--right reflection in the same partition. We fitted the feature means and standard deviations once, using every frame of each training clip at least 40 frames long. Both training stages used these statistics. A long clip therefore contributed to normalization even when only a short window entered a training batch. Section~\ref{sec:protocol} gives the populations for fitting and evaluation.
 
 \section{System architecture}
-[To write.]
+An avatar must start moving before the last instruction is known. The interface between generation and playback is a sequence of discrete motion tokens. Each token is a tuple of eight indices for one time step. During training the motion encoder supplies these tuples from recordings. During playback a text-conditioned generator supplies them directly. Both generators use the same selected residual vector quantizer (RVQ) and decoder.
+
+Three components retain different information. The generator carries the effects of earlier prompts and motion. The decoder keeps recent tuples to reconstruct the next frames. The studio buffers frames for display. Rebuilding the generator state can therefore leave the decoder history intact.
 
 \section{Motion tokenizer}
-[To write.]
+Temporal convolutions and residual blocks process the normalized frames. Causal convolutions pad on the left. A stride of two reduces 20 frames per second to ten latent vectors per second. A linear projection prepares each vector for quantization. Causality here concerns the network operating on prepared features. The earlier estimation of facing direction uses smoothing.
+
+Finite scalar quantization (FSQ) maps scalar coordinates to a fixed grid~\cite{mentzer2023fsq}. The configured grid has \(8\times8\times4\times4=1{,}024\) combinations per index. RVQ learns a sequence of codebooks. Starting with the projected vector \(r_0\), stage \(j\) chooses the nearest entry \(e_j\) in its codebook and passes \(r_j=r_{j-1}-e_j\) to the next stage. The tuple records the eight choices in order. Both designs allocate \(10\times8\times10=800\) nominal bits per second for fixed-length indices, excluding storage overhead.
+
+To decode an RVQ tuple, the tokenizer looks up and sums the eight vectors, then projects the sum back to the decoder width. Nearest-neighbour upsampling and causal temporal convolutions restore the frame rate. Each output frame again has 263 features.
 
 \section{Generator}
-[To write.]
+The generator projects the text encoder output into a prefix of width 320. Each of the eight tuple positions has its own embedding table. Adding the eight embeddings gives one input vector per motion step. During training the last prefix position predicts the first tuple, and each subsequent motion input predicts the next tuple. Eight output heads read the same hidden vector. The generator can therefore predict all eight indices in one backbone step even though RVQ selects them sequentially during encoding.
+
+During continuous generation the backbone consumes the previous sampled tuple. At an instruction change it then consumes the new projected prefix before predicting the next tuple. A rebuild starts from the current prefix and replays retained motion in chronological order. The window policy does this every step with up to 35 tuples. The reset policy does it every 19 steps with up to 16 tuples. Replay trades additional computation for a limit on the history available to the model.
+
+\subsection{State per stream}
+In the Mamba implementation~\cite{gu2023mamba}, each of \(L\) layers maintains a selective state of size \(N\) per inner channel and the previous \(K-1\) inputs of a convolution of width \(K\). With inner width \(I\) and \(b\) bytes per value, the state occupies
+\[
+ B_{\mathrm{Mamba}} = b L I (N+K-1).
+\]
+Each step updates the same number of values. This bound says nothing about which earlier instructions remain recoverable.
+
+The Transformer uses causal self-attention~\cite{vaswani2017attention}. Each layer appends a key and a value, each of width \(D\) across all heads. For \(P\) cached positions, including text positions, the logical tensor contents require
+\[
+ B_{\mathrm{attention}} = 2 b L D P.
+\]
+Continuous attention grows with \(P\). Rebuilding from bounded history also bounds the attention cache for a fixed prefix length and rebuild interval. These expressions cover backbone tensors alone. A tensor view can keep a larger allocation alive, so Section~\ref{sec:protocol} accounts for actual storage separately.
+
+\section{Streaming decoder and studio}
+The measured playback path collects four new tuples. The streaming decoder prepends up to eight previously emitted tuples, decodes the combined window and reverses the training normalization. With \(h\) history tuples it skips the first \(2h\) frames and emits the next eight. It then moves the four tuples into history, discarding the oldest entries as needed.
+
+The first call starts with empty history. The second decodes tuples 1 through 8 and returns frames 9 through 16. The selected configuration needs no future tuple beyond the chunk. It still waits for four predictions per chunk, representing \(8/20=0.4\) seconds of motion. This playback interval does not measure how long a user waits. Limited history also leaves open the possibility of differences from full-sequence decoding.
+
+The interactive studio is a separate client of the motion service. Its controller paces incoming chunks against playback, prepares joint coordinates and publishes them to the viewer. Optional body fitting runs on a separate worker. The skeleton can be displayed without the body model.
