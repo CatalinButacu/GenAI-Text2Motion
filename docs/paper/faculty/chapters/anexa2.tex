@@ -1,0 +1,32 @@
+The visible cue tests whether a direction can be distinguished while it is supplied. The repeat request omits the direction. Each row below uses four hand pairs and four walking pairs. The last column subtracts the reset score for the same backbone on the same pairs. Intervals are percentiles of 2,000 paired draws within cue family.
+
+Table~\ref{tab:paired} reports the complete comparison.
+\begingroup
+\renewcommand{\thetable}{A2.\arabic{table}}
+\begin{table}[htbp]
+\centering\small
+\caption{Visible cue wins and minute-ten recall and gain as fractions.}
+\label{tab:paired}
+\begin{tabular}{lrrr}
+\toprule
+Policy & Visible & Recall [95\% interval] & Gain [95\% interval]\\
+\midrule
+Mamba continuous & 6/8 & .625 [.250, .875] & .125 [.000, .375]\\
+Mamba window & 6/8 & .625 [.250, .875] & .125 [$-.500$, .625]\\
+Mamba reset & 7/8 & .500 [.125, .875] & reference\\
+Transformer continuous & 7/8 & 1.000 [1.000, 1.000] & .750 [.375, 1.000]\\
+Transformer window & 6/8 & .250 [.000, .500] & .000 [$-.500$, .500]\\
+Transformer reset & 7/8 & .250 [.000, .625] & reference\\
+\bottomrule
+\end{tabular}
+\end{table}
+\endgroup
+
+\noindent A lower gain limit of zero fails the strict positive-gain criterion. The continuous Mamba row illustrates why a point estimate above one half is insufficient.
+
+\section*{Checking playback from the saved trace}
+\begin{enumerate}
+\item Compare all \(16\times6000\times8\) token indices per condition with the corresponding quality run. Keep the 44 warm-up steps outside the comparison.
+\item Take the maximum persistent storage over all 6,000 steps. For minute-ten latency, take the median over just the last 600 token durations and separately over the last 150 chunk durations. Divide nanoseconds by \(10^6\) to obtain milliseconds.
+\item Compare all 1,500 chunk durations per condition with 400~ms. One duration covers the entire batch. Counting it once per avatar would multiply the number of timing observations by 16.
+\end{enumerate}

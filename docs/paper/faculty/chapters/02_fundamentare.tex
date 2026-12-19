@@ -1,0 +1,23 @@
+\chapter{Experimental choices and related work}
+
+An avatar raises its left hand, stands still for almost a minute and then hears a request to repeat the action. Raising either hand may look natural. Only one hand matches the earlier instruction. We used this distinction to separate three questions. How much motion detail survives compression? How well does the generator follow a caption? What information remains available when the caption changes?
+
+\section{Choosing a shared motion representation}
+
+We first reconstructed recorded motion without asking either generator to predict it. This let us measure the error introduced by compression alone. We used HumanML3D~\cite{guo2022humanml3d} and kept reflected clips in the same partition as their originals. Reflection reverses the direction that distinguishes the two hand raises.
+
+We compared two ways to encode a short interval of motion. Finite scalar quantization (FSQ) rounds coordinates to a fixed grid~\cite{mentzer2023fsq}. ShapeMove applies this idea to human motion~\cite{liao2025shape}. Residual vector quantization (RVQ) encodes a first approximation and then successive corrections. MoMask uses layered motion codes for masked prediction and refinement~\cite{guo2024momask}.
+
+We held the nominal bit rate and time between codes fixed. We selected one tokenizer on validation data and used it for both generators. Otherwise, a difference in reconstructed joint positions could be mistaken for a difference in how the generators use motion history.
+
+\section{What the generator keeps}
+
+T2M-GPT predicts discrete motion codes in sequence~\cite{zhang2023t2mgpt}. We kept that prediction task common to both models and changed how they use earlier steps. In our continuous Transformer, attention can consult stored keys and values from earlier positions~\cite{vaswani2017attention}. Each new position adds to that store. Mamba updates a fixed-size recurrent state~\cite{gu2023mamba}. The size tells us how much storage to allocate. The hand-raise experiment asks whether that state still distinguishes left from right.
+
+We also restricted the history available to each model. One policy rebuilt the history from a rolling window. Another periodically reset the generator and retained a short motion context. We measured the time spent rebuilding context because a small memory footprint can still be expensive to maintain.
+
+\section{Testing a change of instruction}
+
+MotionStreamer demonstrates online generation with changing prompts using continuous causal representations~\cite{xiao2025motionstreamer}. Our discrete generators posed a practical problem. If an instruction reaches one model only at its next reset, the measured response delay includes time spent waiting for delivery. We therefore checked that the prompt changed the sampling probabilities at the scheduled step before measuring how soon the motion changed.
+
+We paired left and right hand raises and paired forward and backward walking. Within a pair, the opening direction changed while the later wording and random draws stayed the same. We checked whether the paired motion features could distinguish the directions while the cue was visible. We then compared recall against chance and against each model's reset condition. Each repeat request could refresh the action, so the final score describes recall under repeated prompting.

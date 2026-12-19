@@ -1,0 +1,70 @@
+\documentclass[12pt,a4paper,oneside,openright]{report}
+\usepackage[english]{cls/facultate}
+\AtBeginBibliography{\raggedright}
+\addbibresource{refs.bib}
+
+\newcommand{\titlu}{Streaming Text-to-Motion Generation: A Comparative Study of State-Space Models and Transformers}
+\newcommand{\autor}{Ionel-C\u{a}t\u{a}lin Butacu}
+\newcommand{\coordonator}{[Academic title] [Name of the coordinator]}
+
+\begin{document}
+
+\begin{titlepage}
+\begin{center}
+\small
+UNIVERSITATEA TEHNICĂ „GHEORGHE ASACHI” DIN IAȘI\\
+FACULTATEA DE AUTOMATICĂ ȘI CALCULATOARE\\
+Domeniul: Calculatoare și Tehnologia Informației\\
+Programul de studii: Tehnologia Informației\\[4em]
+\LARGE\bfseries PROIECT DE DIPLOMĂ\\[6em]
+\large\bfseries\titlu\\[6em]
+\normalsize
+\begin{tabular}{p{0.45\linewidth}p{0.45\linewidth}}
+Coordonator științific:\newline \coordonator & Absolvent:\newline \autor\\
+\end{tabular}
+\vfill
+Iași, 2026
+\end{center}
+\end{titlepage}
+
+\pagenumbering{roman}
+
+\chapter*{Declarație de asumare a autenticității proiectului de diplomă}
+\addcontentsline{toc}{chapter}{Declarație de asumare a autenticității proiectului de diplomă}
+Subsemnatul \rule{8cm}{0.4pt}, legitimat cu \rule{1.5cm}{0.4pt} seria \rule{1.5cm}{0.4pt} nr. \rule{2.5cm}{0.4pt}, CNP \rule{4cm}{0.4pt}, autorul lucrării \rule{\linewidth}{0.4pt}, elaborată în vederea susținerii examenului de finalizare a studiilor de licență, programul de studii \rule{5cm}{0.4pt}, organizat de către Facultatea de Automatică și Calculatoare din cadrul Universității Tehnice „Gheorghe Asachi” din Iași, sesiunea \rule{3cm}{0.4pt} a anului universitar \rule{3cm}{0.4pt}, luând în considerare conținutul Art. 34 din Codul de etică universitară al Universității Tehnice „Gheorghe Asachi” din Iași (Manualul Procedurilor, UTI.POM.02 - Funcționarea Comisiei de etică universitară), declar pe proprie răspundere, că această lucrare este rezultatul propriei activități intelectuale, nu conține porțiuni plagiate, iar sursele bibliografice au fost folosite cu respectarea legislației române (legea 8/1996) și a convențiilor internaționale privind drepturile de autor.
+
+\vspace{4em}
+\noindent Data \hfill Semnătura
+
+\clearpage
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\input{chapters/00_rezumat}
+
+\clearpage
+\tableofcontents
+\clearpage
+\listoffigures
+\clearpage
+\listoftables
+
+\clearpage
+\pagenumbering{arabic}
+\input{chapters/01_introducere}
+\input{chapters/02_fundamentare}
+\input{chapters/03_solutia_propusa}
+\input{chapters/04_testare}
+\input{chapters/05_concluzii}
+
+\printbibliography[heading=bibintoc,title={Bibliografie}]
+
+\renewcommand{\thealgoritm}{A1.\arabic{algoritm}}
+\anexa{1}{Streaming decoder and control flow}
+\input{chapters/anexa1}
+
+\renewcommand{\theHtable}{annex.\arabic{table}}
+\setcounter{table}{0}
+\anexa{2}{Paired recall and timing checks}
+\input{chapters/anexa2}
+
+\end{document}

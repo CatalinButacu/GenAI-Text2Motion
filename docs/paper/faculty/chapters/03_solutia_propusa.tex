@@ -11,6 +11,25 @@ An avatar must start moving before the last instruction is known. The interface 
 
 Three components retain different information. The generator carries the effects of earlier prompts and motion. The decoder keeps recent tuples to reconstruct the next frames. The studio buffers frames for display. Rebuilding the generator state can therefore leave the decoder history intact.
 
+For the operator, a change of caption should take effect at the next prediction, and a reset should leave already delivered frames untouched. For the experimenter, the same recorded inputs must support both a reconstruction test and a generation test. Figure~\ref{fig:paths} shows where to substitute predicted codes for recorded ones. This separation lets us test the decoder with known inputs before interpreting errors in generated motion.
+
+\begin{figure}[htbp]
+\centering\small
+\begin{tabular}{ccc}
+\fbox{Recorded frames} && \fbox{Current instruction}\\
+$\downarrow$ && $\downarrow$\\
+\fbox{Causal encoder and RVQ} && \fbox{Text encoder and projection}\\
+$\downarrow$ && $\downarrow$\\
+Reference tuples && \fbox{Mamba or Transformer and eight heads}\\
+$\searrow$ && $\swarrow$\\
+\multicolumn{3}{c}{\fbox{One tuple source per test at 10 Hz}}\\
+\multicolumn{3}{c}{$\downarrow$}\\
+\multicolumn{3}{c}{\fbox{Shared RVQ lookup and decoder} $\longrightarrow$ frames at 20 Hz}
+\end{tabular}
+\caption{Reconstruction (left) and generation (right) after tokenizer selection. The generator also receives previous motion tuples.}
+\label{fig:paths}
+\end{figure}
+
 \section{Motion tokenizer}
 Temporal convolutions and residual blocks process the normalized frames. Causal convolutions pad on the left. A stride of two reduces 20 frames per second to ten latent vectors per second. A linear projection prepares each vector for quantization. Causality here concerns the network operating on prepared features. The earlier estimation of facing direction uses smoothing.
 
@@ -25,16 +44,18 @@ During continuous generation the backbone consumes the previous sampled tuple. A
 
 \subsection{State per stream}
 In the Mamba implementation~\cite{gu2023mamba}, each of \(L\) layers maintains a selective state of size \(N\) per inner channel and the previous \(K-1\) inputs of a convolution of width \(K\). With inner width \(I\) and \(b\) bytes per value, the state occupies
-\[
+\begin{equation}
+\label{eq:Mamba}
  B_{\mathrm{Mamba}} = b L I (N+K-1).
-\]
+\end{equation}
 Each step updates the same number of values. This bound says nothing about which earlier instructions remain recoverable.
 
 The Transformer uses causal self-attention~\cite{vaswani2017attention}. Each layer appends a key and a value, each of width \(D\) across all heads. For \(P\) cached positions, including text positions, the logical tensor contents require
-\[
+\begin{equation}
+\label{eq:attention}
  B_{\mathrm{attention}} = 2 b L D P.
-\]
-Continuous attention grows with \(P\). Rebuilding from bounded history also bounds the attention cache for a fixed prefix length and rebuild interval. These expressions cover backbone tensors alone. A tensor view can keep a larger allocation alive, so Section~\ref{sec:protocol} accounts for actual storage separately.
+\end{equation}
+Continuous attention grows with \(P\). Rebuilding from bounded history also bounds the attention cache for a fixed prefix length and rebuild interval. Equations~\eqref{eq:Mamba} and~\eqref{eq:attention} cover backbone tensors alone. A tensor view can keep a larger allocation alive, so Section~\ref{sec:protocol} accounts for actual storage separately.
 
 \section{Streaming decoder and studio}
 The measured playback path collects four new tuples. The streaming decoder prepends up to eight previously emitted tuples, decodes the combined window and reverses the training normalization. With \(h\) history tuples it skips the first \(2h\) frames and emits the next eight. It then moves the four tuples into history, discarding the oldest entries as needed.
@@ -42,3 +63,59 @@ The measured playback path collects four new tuples. The streaming decoder prepe
 The first call starts with empty history. The second decodes tuples 1 through 8 and returns frames 9 through 16. The selected configuration needs no future tuple beyond the chunk. It still waits for four predictions per chunk, representing \(8/20=0.4\) seconds of motion. This playback interval does not measure how long a user waits. Limited history also leaves open the possibility of differences from full-sequence decoding.
 
 The interactive studio is a separate client of the motion service. Its controller paces incoming chunks against playback, prepares joint coordinates and publishes them to the viewer. Optional body fitting runs on a separate worker. The skeleton can be displayed without the body model.
+
+Figure~\ref{fig:classes} shows the two entry points that matter for playback. The ordinary stream method requests tokens from the generator. The experiment drives the generator itself to control the exact step of each intervention and calls the same emission method with its own buffers.
+
+\begin{figure}[htbp]
+\centering\small
+\begin{tabular}{c}
+\begin{tabular}{|l|}\hline
+\textbf{StreamingMotionDecoder}\\\hline
++ tokenizer : TokenizerNetwork\\
++ left\_context, lookahead, chunk\_tokens : int\\\hline
++ stream(generator, text\_emb, num\_steps, sampling)\\
++ emit(history, pending, emit\_tokens)\\
++ decode\_tokens(token\_seq)\\\hline
+\end{tabular}\\[4pt]
+$\swarrow$ uses in stream \hspace{3em} holds one $\searrow$\\[4pt]
+\begin{tabular}{|l|}\hline
+\textbf{MotionTokenGenerator}\\\hline
++ stream\_token\_indices(\ldots)\\\hline
+\end{tabular}
+\hspace{2em}
+\begin{tabular}{|l|}\hline
+\textbf{TokenizerNetwork}\\\hline
++ decode(indices)\\\hline
+\end{tabular}
+\end{tabular}
+\caption{Decoder class and its collaborators. Only the members relevant to playback are shown.}
+\label{fig:classes}
+\end{figure}
+
+\subsection{From a prediction to a frame}
+Figure~\ref{fig:emit} traces one call after the history has filled. The generator can rebuild several times during a single chunk. Its replay buffer and the decoder's history therefore need separate update rules. Annex~1 gives the implementation and the order of operations at a prompt change.
+
+\begin{figure}[htbp]
+\centering\small
+\fbox{8 history tuples}\quad $+$ \quad\fbox{4 pending tuples}\\
+$\downarrow$ stack in time order\\
+\fbox{\texttt{StreamingMotionDecoder.decode\_tokens} produces 24 frames}\\
+$\downarrow$ select frames 17 through 24\\
+\fbox{\texttt{emit} advances history by four tuples} $\longrightarrow$ \fbox{8 frames on CPU}
+\caption{Playback in the timing loop. Frame numbers are local to the twelve-tuple window. The caller transfers the returned slice to the CPU.}
+\label{fig:emit}
+\end{figure}
+
+Figure~\ref{fig:output} illustrates the coordinates available for display. We plotted horizontal position relative to the root and height directly from saved features. Removing global translation and facing makes limb motion visible but hides travel across the floor.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.86\linewidth]{frames.png}
+\caption{Offline projection of the first continuous Mamba stream, sampled every 16 frames from frame zero during the opening cue.}
+\label{fig:output}
+\end{figure}
+
+\section{Platform choice}
+We needed to time both generators through the same transfer to host memory. We used PyTorch tensors on one RTX 4050 Laptop GPU so that both backbones could share the decoder, numerical settings and synchronization points. Batching the paired directions together kept their workloads aligned. It also made them compete for device memory. In particular, continuous attention adds cached positions throughout a session even when the displayed frame rate stays constant.
+
+Measuring only the launch of a CUDA operation could leave work outstanding at the timer boundary. We synchronized the token measurements and included the CPU copy in playback time. Synchronization limits overlap between operations. The resulting timings describe this instrumented loop and cannot predict throughput with asynchronous clients.

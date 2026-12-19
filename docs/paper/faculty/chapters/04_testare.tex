@@ -37,7 +37,7 @@ The unit for minute ten was a paired timeline. Minutes from the same stream are 
 \subsection{Separate cost measurement}
 One warmed TF32 process ran each condition once with 16 streams together. We recorded persistent tensor storage per stream for backbone state, current prefix, retained tokens and decoder buffers, excluding weights and temporary workspace. The window and reset policies had a 2~MiB budget per stream. Synchronized token timing began with the projected prompt ready. Local playback timing covered prompt changes, four generation steps, decoding, denormalization and transfer of eight frames to the CPU. We report median batch wall times without dividing by 16. These measurements exclude transport and display and provide no independent timing replicates.
 
-\section{Studio demonstration}
+\section{Studio operating procedure}
 The demonstration entry point is \texttt{scripts/demos/stream\_viewer.py}, which invokes the \texttt{studio} command. From the repository root, with the project environment active, run \texttt{python scripts/demos/stream\_viewer.py}. The client needs the configured motion service and compatible generator and tokenizer checkpoints. Select the model and use \emph{Load model}. Enter a caption such as \emph{a person walks forward}, press \emph{Generate} and inspect the skeleton as chunks arrive. Use \emph{Stop} to end generation.
 
 This procedure illustrates the intended interaction. The cost experiment ended at CPU motion availability. It did not exercise the studio controls, network delivery, playback pacing, body fitting or rendering. End-to-end responsiveness remains unverified.
@@ -64,7 +64,7 @@ Sliding (m/s) & 0.29624 & 0.28294 & \(+0.01330\) & \([0.00633,0.02032]\) \\
 \end{table}
 
 \subsection{Prompt response and recall}
-With the cue visible, each condition scored six or seven wins in eight pairs. The mean validation distance was 2.741 for matched captions and 9.492 for shuffled captions. All 1,920 prompt changes reached the decoder on schedule. In 791 cases the motion still failed to favour the incoming caption over the outgoing one within four seconds.
+With the cue visible, each condition scored six or seven wins in eight pairs. The mean validation distance was 2.741 for matched captions and 9.492 for shuffled captions. All 1,920 prompt changes reached the generator on schedule. In 791 cases the motion still failed to favour the incoming caption over the outgoing one within four seconds.
 
 At minute ten, the windowed Transformer had the highest six-way retrieval rate (Figure~\ref{fig:retrieval}) and the lowest sliding and jerk (Table~\ref{tab:streams}). Yet it reproduced the initial cue ordering in only two pairs. Retrieval scores the current caption across the minute, whereas the paired test measures the direction of movement during the repeat request.
 
@@ -112,6 +112,13 @@ Transformer reset & 0.146 & 0.516 & 2/8 & 739584 & 7.86 & 37.42 \\
 
 We excluded a failed timing attempt. In the isolated run on an RTX 4050 Laptop GPU with a batch of 16 streams, all 9,000 local playback chunks completed within the 400~ms of motion each supplied. The slowest took 326.95~ms. These batch measurements end when motion reaches the CPU. They provide no guarantee for a single viewer or for playback beyond ten minutes.
 
+\subsection{Reliability and limits of the system test}
+The isolated run reproduced the saved token sequences for all six conditions. For every playback chunk the harness also checked for finite values and a shape of \(16\times8\times263\). A finite tensor can still describe a sliding foot or a missed instruction. We therefore kept numerical checks separate from the motion and response measures. Annex~2 gives the paired checks and the timing audit procedure.
+
+The earlier memory failure shows why a bound on persistent state alone cannot establish that a workload fits on the device. We tested one batch size in a fixed order, with no independent repeats to separate thermal effects from policy cost. We did not measure saturation under concurrent clients, recovery from a disconnected viewer or sustained operation beyond ten minutes.
+
+Each stream produces \(8\times263\) feature values per chunk at the CPU boundary. A service may transform or buffer those values before delivery. We measured neither wire traffic nor the effect of network jitter or dropped chunks. The experiment used local checkpoints and prescribed prompts. Authentication, access control, malformed requests and the handling of untrusted checkpoints remain untested. The measurements provide no basis for exposing the service to untrusted clients.
+
 \section{Discussion}
 \subsection{Which part of the history matters?}
 For an avatar following the current instruction, the windowed Transformer gave the highest six-way retrieval and the lowest sliding and jerk in minute ten (Figure~\ref{fig:retrieval} and Table~\ref{tab:streams}). Yet it won only two of eight cue pairs. Standing occupied most of the minute, so a stream could match the current caption through much of the test while losing the distinction between an earlier left and right hand raise. The continuous Transformer won all eight pairs across both cue families at the highest storage cost and the longest median time per token.
@@ -119,7 +126,7 @@ For an avatar following the current instruction, the windowed Transformer gave t
 The cost of restricting history depended on the generator. Rebuilding the window reduced median token time for the Transformer but increased it for Mamba. With Mamba, the window gave higher minute-ten retrieval and less sliding than continuous recurrence, even though both policies won five pairs. A fixed state bounds the storage needed to continue generation. It gives no guarantee that the state retains the information needed to follow the current prompt or recover an earlier cue.
 
 \subsection{What the comparison can resolve}
-Different clip identifiers can hide a shared recording, as in the official validation and test lists. The strict comparison removed this overlap across partitions, although caption wording still recurred. It therefore tests held-out recordings without requiring unfamiliar language. Counting test segments and their mirrors independently would treat repeated views of one event as separate observations. Resampling whole recordings keeps those views together.
+Different clip identifiers can hide a shared recording. The strict comparison removed this overlap across partitions, although caption wording still recurred. It therefore tests held-out recordings without requiring unfamiliar language. Counting test segments and their mirrors independently would treat repeated views of one event as separate observations. Resampling whole recordings keeps those views together.
 
 The short-clip intervals in Table~\ref{tab:short} favour the Transformer on retrieval and sliding. The primary FID interval admits either ordering and cannot establish equivalence. With one training seed, even the clearer secondary differences could change after retraining.
 

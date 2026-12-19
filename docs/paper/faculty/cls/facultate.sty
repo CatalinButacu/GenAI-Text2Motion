@@ -1,0 +1,75 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{facultate}[2026/11/20 Faculty thesis layout (extracted from the 2026 template)]
+
+\RequirePackage[a4paper,margin=2cm]{geometry}
+\RequirePackage{mathptmx}
+\RequirePackage[T1]{fontenc}
+\RequirePackage[utf8]{inputenc}
+\RequirePackage{setspace}
+\RequirePackage{titlesec}
+\RequirePackage{fancyhdr}
+\RequirePackage{caption}
+\RequirePackage{amsmath,amssymb,amsthm}
+\RequirePackage{booktabs}
+\RequirePackage{graphicx}
+\RequirePackage{hyperref}
+\RequirePackage[style=ieee,backend=biber,sorting=none]{biblatex}
+
+\DeclareOption{english}{\def\fac@lang{en}}
+\DeclareOption{romanian}{\def\fac@lang{ro}}
+\ExecuteOptions{english}
+\ProcessOptions\relax
+
+\setstretch{1}
+
+\def\fac@ro{ro}
+\ifx\fac@lang\fac@ro
+  \renewcommand{\chaptername}{Capitolul}
+  \renewcommand{\figurename}{Figura}
+  \renewcommand{\tablename}{Tabelul}
+  \renewcommand{\contentsname}{Cuprins}
+  \renewcommand{\bibname}{Bibliografie}
+\else
+  \renewcommand{\chaptername}{Chapter}
+  \renewcommand{\figurename}{Figure}
+  \renewcommand{\tablename}{Table}
+  \renewcommand{\contentsname}{Contents}
+  \renewcommand{\bibname}{References}
+\fi
+
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\LARGE}
+  {\chaptername\ \thechapter.}
+  {0.5em}
+  {}
+\titlespacing*{\chapter}{0pt}{0pt}{1.2em}
+
+\titleformat{\section}{\normalfont\bfseries\large}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\bfseries\normalsize}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalfont\itshape\normalsize}{\thesubsubsection}{0.6em}{}
+
+\captionsetup{font=small,labelsep=period,labelfont=bf}
+\renewcommand{\thefigure}{\thechapter.\arabic{figure}}
+\renewcommand{\thetable}{\thechapter.\arabic{table}}
+\renewcommand{\theequation}{\thechapter.\arabic{equation}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\small\nouppercase{\leftmark}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+\newtheorem{definitie}{Definition}[chapter]
+\newtheorem{teorema}{Theorem}[chapter]
+\newtheorem{algoritm}{Algorithm}[chapter]
+
+\newcommand{\anexa}[2]{%
+  \clearpage
+  \phantomsection
+  \addcontentsline{toc}{chapter}{Anexa #1. #2}%
+  \chapter*{Anexa #1. #2}%
+  \markboth{Anexa #1. #2}{Anexa #1. #2}%
+}
+
+\endinput
