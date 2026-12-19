@@ -1,0 +1,7 @@
+run,cell,minute,visible,pairs,recall,lo,hi,gain_vs_reset,gain_lo,gain_hi,outcome,protocol,scope
+20261218T165138Z_generator_mamba,mamba-continuous,10,0.75,8,0.625,0.25,0.875,0.125,0.0,0.375,inconclusive,T13 amended prefix paired within family percentile 95% B2000 seed2026,"fractions, possible rehearsal"
+20261218T165138Z_generator_mamba,mamba-window,10,0.75,8,0.625,0.25,0.875,0.125,-0.5,0.625,inconclusive,T13 amended prefix paired within family percentile 95% B2000 seed2026,"fractions, possible rehearsal"
+20261218T165138Z_generator_mamba,mamba-reset,10,0.875,8,0.5,0.125,0.875,0.0,0.0,0.0,inconclusive,T13 amended prefix paired within family percentile 95% B2000 seed2026,"fractions, possible rehearsal"
+20261218T203837Z_generator_transformer,transformer-continuous,10,0.875,8,1.0,1.0,1.0,0.75,0.375,1.0,above both,T13 amended prefix paired within family percentile 95% B2000 seed2026,"fractions, possible rehearsal"
+20261218T203837Z_generator_transformer,transformer-window,10,0.75,8,0.25,0.0,0.5,0.0,-0.5,0.5,inconclusive,T13 amended prefix paired within family percentile 95% B2000 seed2026,"fractions, possible rehearsal"
+20261218T203837Z_generator_transformer,transformer-reset,10,0.875,8,0.25,0.0,0.625,0.0,0.0,0.0,inconclusive,T13 amended prefix paired within family percentile 95% B2000 seed2026,"fractions, possible rehearsal"
