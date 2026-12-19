@@ -1,0 +1,43 @@
+\chapter{Testing and experimental results}
+
+[To write, about 7 pages. Cover: start-up and configuration, system tests, load and memory, test data and metrics, reliability and scalability, experimental results (plots and tables), use of the system.]
+
+\section{Experimental protocol}
+\label{sec:protocol}
+\subsection{From recordings to segments}
+Several clips can come from one recording, and a caption can describe only part of a clip. We therefore checked separation by recording before counting evaluation segments. The filtered training list and strict validation and test lists contained 7,870, 595 and 2,996 original clip identifiers, respectively. Mapping each identifier and its mirror back to the source recording gave three disjoint sets. This check allows repeated caption wording across partitions.
+
+Of the 15,740 training entries including mirrors, 14,924 met the minimum length and supplied 2,088,038 frames for normalization. The tokenizer trained on 96-frame windows. Generator training selected a caption and its corresponding motion, cropping to at most 196 frames.
+
+For checkpoint selection and test we considered whole clips and annotated subclips with tokenized captions. We retained segments of 40 through 196 frames inclusive. Validation used original clips only. Of 675 candidate segments, five were too short and 314 too long, leaving 356. Test included both orientations. Of 6,570 candidates, 250 segments fell below the lower limit and 1,818 exceeded the upper limit. The remaining 4,502 segments included 2,251 mirrors and came from 2,073 recordings.
+
+\subsection{Validation and checkpoint selection}
+We used seed 2026 and TF32 throughout training. Both causal tokenizers emitted eight 1,024-way codes every two frames. We trained them in batches of 64. Both width-320 generators used batches of 32 with two gradient accumulation steps per update. Each run allowed 100 epochs with validation every five epochs and a stopping rule of ten consecutive checks without lower validation Fr\'echet distance. Cross-entropy was diagnostic only.
+
+We computed FID~\cite{heusel2017fid} from the means and covariances of 512-dimensional motion embeddings from the HumanML3D evaluator~\cite{guo2022humanml3d}. The reference distribution was the real motion in the same evaluation set. We compared it with reconstructions for tokenizer selection and generated motion for generator selection.
+
+At each stage we averaged the two validation FIDs at each of 20 common checkpoints and chose the earliest minimum. During training, tokenizer validation covered 595 original clips per check. Each tokenizer also logged a final evaluation after reloading its best checkpoint. For selection we excluded those two reloads and rescored all 40 scheduled checkpoints on the 356 validation segments. Both generators used these 356 segments directly at each check. At the selected epoch 100 (23,300 updates), residual vector quantization (RVQ) had lower reconstruction FID than finite scalar quantization (FSQ). An exact tie would have selected FSQ. We fixed RVQ for both generators. Their common minimum occurred at epoch 80 (18,640 updates).
+
+\subsection{Locked short-clip evaluation}
+We locked all four checkpoints before scoring test motion. Earlier access in this experiment covered inventory and file hashes only. Each checkpoint made one test pass. We cached predictions and embeddings for all subsequent calculations. For each segment we kept complete two-frame steps, dropping the last frame for odd lengths. Both generators received the same deterministically chosen caption, target step count and sampling seed. We sampled at temperature one with nucleus probability 0.9 and suppressed early termination. This test conditions on duration.
+
+The primary tokenizer contrast was FSQ minus RVQ in mean Euclidean joint error, averaged over 22 joints and frames within each segment and expressed in millimetres. The primary generator contrast was Mamba minus Transformer in FID. We used the same generator order for two secondary measures. Sliding measures mean horizontal speed in metres per second at grounded foot points. We estimated floor height from the fifth percentile of the lowest foot height over time and counted points less than 5~cm above that level as grounded. For retrieval at rank one (R@1), each caption succeeded if no competing motion was closer in embedding space. A fixed permutation (seed zero) gave 140 pools of 32 pairs. The incomplete pool of 22 was omitted only for retrieval.
+
+We drew 2,073 recordings with replacement 2,000 times (seed 2026). Each draw carried all segments and mirrors of each sampled recording into both arms with the same multiplicity. We recomputed FID on each draw and averaged segment scores for the other measures, keeping retrieval pools fixed. The 2.5th and 97.5th percentiles of paired differences give 95\% intervals conditional on one training seed. An interval spanning zero leaves the ranking unresolved and cannot establish equivalence.
+
+\subsection{Ten-minute streams}
+For each backbone we compared continuous history, a 35-token window rebuilt every step and a reset every 19 steps retaining 16 tokens. Each condition used four pairs contrasting left and right hand raises and four contrasting forward and backward walking. We shared random draws across directions and conditions, yielding 96 streams of 600 seconds. Each stream began with a four-second cue followed by a request to stand still. A neutral request to repeat the action occupied the final four seconds of every minute, with standing between requests.
+
+At a prompt change we inserted the new projected text prefix into the live state. Scheduled rebuilds used only the current prefix and retained motion. These extra prefix insertions advance state outside the training regime. The original cue text never returned, although repeated queries could rehearse the action. After the first process exhausted device memory we retained the completed Mamba streams and reran the Transformer portion with the same draws and a revised memory allocation policy.
+
+For each minute we measured sliding and the mean norm of the third frame difference of joint positions. We scored each four-second block against six texts (four cues, standing and the repeat request) by nearest embedding. Before the full runs we checked that changing the prompt changed sampling probabilities at all 20 switches per condition while holding motion history fixed. We logged prompt delivery separately from response. After each switch we searched two-second windows ending at half-second intervals from two to four seconds for the first preference for the incoming over the outgoing text. We counted misses separately and assigned them four seconds in the capped mean.
+
+Recall compared the two motions during each repeat request. A pair scored one if the left-hand cue gave a larger mean left-minus-right wrist height than the right-hand cue, or if forward walking gave a larger mean root velocity along the body facing direction than backward walking. Ties scored half. We required above-chance visible-cue performance and closer matched than shuffled validation captions.
+
+The unit for minute ten was a paired timeline. Minutes from the same stream are repeated observations. We resampled four pairs within each cue family with replacement, sharing indices across policies for 2,000 draws (seed 2026). The lower limits of the 95\% percentile intervals had to exceed 50\% for recall and zero for the paired gain over the same backbone's reset policy. Eight pairs limit precision, and unanimous pairs produce a zero-width bootstrap interval.
+
+\subsection{Separate cost measurement}
+One warmed TF32 process ran each condition once with 16 streams together. We recorded persistent tensor storage per stream for backbone state, current prefix, retained tokens and decoder buffers, excluding weights and temporary workspace. The window and reset policies had a 2~MiB budget per stream. Synchronized token timing began with the projected prompt ready. Local playback timing covered prompt changes, four generation steps, decoding, denormalization and transfer of eight frames to the CPU. We report median batch wall times without dividing by 16. These measurements exclude transport and display and provide no independent timing replicates.
+
+\section{Results}
+[To write. Each figure and table has a caption in the form \texttt{Figure 4.1.} and \texttt{Table 4.1.}]

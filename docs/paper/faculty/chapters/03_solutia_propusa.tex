@@ -1,0 +1,18 @@
+\chapter{Proposed solution}
+
+[To write, about 14 pages. Include only the items that apply to the project: problem and strategy, requirements, architecture, design, technology choice, advantages and disadvantages, implementation, screenshots.]
+
+\section{Data preparation}
+\label{sec:data-preparation}
+We used HumanML3D~\cite{guo2022humanml3d} alone. The 20~Hz view takes every sixth frame of the 120~Hz master and uses one second of smoothing to estimate facing direction. Each frame describes a 22-joint skeleton with 263 values. Four encode root turn rate, horizontal velocity and height. The other joints contribute 63 relative position coordinates and 126 rotation coordinates. Velocities for all joints add 66 values, and four indicators record foot contact.
+
+We kept each original clip and its left--right reflection in the same partition. We fitted the feature means and standard deviations once, using every frame of each training clip at least 40 frames long. Both training stages used these statistics. A long clip therefore contributed to normalization even when only a short window entered a training batch. Section~\ref{sec:protocol} gives the populations for fitting and evaluation.
+
+\section{System architecture}
+[To write.]
+
+\section{Motion tokenizer}
+[To write.]
+
+\section{Generator}
+[To write.]
