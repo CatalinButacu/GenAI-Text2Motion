@@ -2,7 +2,7 @@
 \label{ch:results}
 
 \section{Checkpoint selection and short clips}
-At the common tokenizer checkpoint, validation FID was 0.03857 for RVQ and 0.04629 for FSQ. The selected RVQ also reconstructed test motion with lower joint error (Table~\ref{tab:short}). At the common generator checkpoint, validation FID was 1.37222 for Mamba and 1.43535 for Transformer. The order reversed on test clips, where the paired interval for FID included zero. The primary comparison therefore leaves the ranking unresolved. On the secondary measures, Transformer retrieved the correct motion more often and showed less foot sliding.
+At the common tokenizer checkpoint, validation FID was 0.03857 for RVQ and 0.04629 for FSQ. The selected RVQ also reconstructed test motion with lower joint error (Table~\ref{tab:short}). At the common generator checkpoint, validation FID was 1.37222 for Mamba and 1.43535 for Transformer. The order reversed on test clips, where the paired interval for FID included zero. Figure~\ref{fig:short-ci} shows how far each interval extends on either side of zero. The primary comparison therefore leaves the ranking unresolved. On the secondary measures, Transformer retrieved the correct motion more often and showed less foot sliding.
 
 \begin{table}[htbp]
 \centering
@@ -21,6 +21,14 @@ Sliding (m/s) & 0.29624 & 0.28294 & \(+0.01330\) & \([0.00633,0.02032]\) \\
 \end{tabular}
 \end{table}
 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth]{a36_short.pdf}
+\caption[Paired differences on short clips]{Paired differences from Table~\ref{tab:short}. Each panel uses its own units. The dashed line marks zero. Only the FID interval crosses it. Whiskers show the middle 95\% of 2,000 recording bootstrap estimates for one training seed.}
+\label{fig:short-ci}
+\end{figure}
+
+\clearpage
 \section{Prompt response and recall}
 With the cue visible, each condition scored six or seven wins in eight pairs. The mean validation distance was 2.741 for matched captions and 9.492 for shuffled captions. All 1,920 prompt changes reached the generator on schedule. In 791 cases the motion still failed to favour the incoming caption over the outgoing one within four seconds.
 
@@ -28,23 +36,26 @@ At minute ten, the windowed Transformer had the highest six-way retrieval rate (
 
 \begin{figure}[htbp]
 \centering
-\small
-\begin{tabular}{ll@{\quad}r}
-Mamba continuous & \rule{0.67cm}{1.4ex} & 6.7\% \\
-Mamba window & \rule{4.33cm}{1.4ex} & 43.3\% \\
-Mamba reset & \rule{3.13cm}{1.4ex} & 31.3\% \\[3pt]
-Transformer continuous & \rule{5.29cm}{1.4ex} & 52.9\% \\
-Transformer window & \rule{6.17cm}{1.4ex} & 61.7\% \\
-Transformer reset & \rule{5.67cm}{1.4ex} & 56.7\% \\
-\end{tabular}
-\caption{Share of four-second blocks in minute ten for which the current caption ranked first among six candidates. All bars start at zero.}
+\includegraphics[width=.96\linewidth]{a36_motion.pdf}
+\caption[Retrieval and motion by minute]{Each point summarises one minute of synthetic motion. Retrieval counts first-place matches to the current caption among six candidates over 240 four-second blocks. The lower panels show foot sliding and mean jerk. Both generators share a scale within each row.}
 \label{fig:retrieval}
+\end{figure}
+
+\clearpage
+Figure~\ref{fig:recall} compares direction scores with the reset policy for the same generator. The two panels answer different questions. The first asks whether the initial cue predicted the ordering of the final movements more often than chance. The second asks whether keeping more history improved that ordering over reset on the same draws.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth]{a36_recall.pdf}
+\caption[Minute-ten direction recall and gain over reset]{Minute-ten estimates from eight paired draws. Whiskers show 95\% percentile intervals from 2,000 paired resamples within cue family. Both lower bounds must exceed the dashed lines at 50\% recall and zero percentage points of gain. Reset supplies the reference in each group.}
+\label{fig:recall}
 \end{figure}
 
 Only continuous Transformer cleared both recall thresholds. Its recall was 100\% (95\% interval 100--100\%) and its gain over reset was 75 percentage points (37.5--100). Every resample drew exclusively from winning pairs, which explains the zero width of the recall interval. Continuous Mamba reached 62.5\% (25--87.5\%) with a gain of 12.5 percentage points (0--37.5). Its gain interval touched zero. The remaining comparisons were also inconclusive.
 
 Across the full streams, continuous Transformer ranked the literal repeat request first in only 22 of 160 query blocks. The direction of a movement can distinguish the paired cues even when its embedding poorly matches the request. Repeated queries may have allowed rehearsal, so the paired wins alone cannot establish deliberate recall.
 
+\clearpage
 \section{Persistent storage and playback}
 The only policy that cleared both recall thresholds also required the most persistent storage (Table~\ref{tab:streams}). Both bounded attention policies stayed below 2~MiB per stream. For Mamba, rebuilding the window took longer per token than carrying the state forward.
 
@@ -67,6 +78,15 @@ Transformer reset & 0.146 & 0.516 & 2/8 & 739584 & 7.86 & 37.42 \\
 \hline
 \end{tabular}
 \end{table}
+
+Figure~\ref{fig:cost} separates the storage required to carry history from the time required to use it. The table reports the largest byte count over the stream, while each plotted peak covers one minute. Token timing starts with the prompt ready. Chunk timing includes prompt encoding on changes and decoding through transfer to the CPU.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.96\linewidth]{a36_cost.pdf}
+\caption[Persistent storage and local batch timing by minute]{Isolated replay with 16 streams. The logarithmic top row shows peak persistent storage per stream including prefix and playback buffers, excluding weights and temporary allocations. The lower rows show median batch times on linear scales. Each chunk supplies 400~ms of motion.}
+\label{fig:cost}
+\end{figure}
 
 We excluded a failed timing attempt. In the isolated run on an RTX 4050 Laptop GPU with a batch of 16 streams, all 9,000 local playback chunks completed within the 400~ms of motion each supplied. The slowest took 326.95~ms. These batch measurements end when motion reaches the CPU. They provide no guarantee for a single viewer or for playback beyond ten minutes.
 
