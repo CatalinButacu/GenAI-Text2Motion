@@ -1,0 +1,27 @@
+\chapter{Introduction}
+
+\section{Context and motivation}
+
+In an interactive animation preview, an animator asks an avatar to walk forward and then to stand still. Does it stop when the instruction changes? Do its feet stay planted once it stops?
+
+In a rehearsal, the animator may ask the avatar to repeat an earlier gesture. The same request should produce different movements depending on what happened before. If the avatar originally raised its left hand, a smooth right-hand raise still gets the sequence wrong.
+
+In both settings, the generator must produce the next part of the motion while earlier frames are already on screen. As the session grows, a system that stores a record for every step needs progressively more space per avatar. Keeping only recent steps can discard the very gesture the user wants to repeat. A generator with a fixed amount of recurrent state can update that state throughout the session. Which details survive those updates is an empirical question.
+
+\section{Research question and objectives}
+
+\emph{How well does a fixed-state generator preserve motion quality and text alignment over long streams compared with a matched Transformer?}
+
+Our goal is to determine what an avatar can do within a given amount of persistent storage. We measure how much state each generator keeps per stream, examine foot sliding and abrupt changes in motion, and test how closely the motion follows the current text. We separately test whether the original instruction still influences the motion when a later request omits the hand or direction.
+
+\section{Method and contributions}
+
+We built a streaming system in which a recurrent Mamba generator and a Transformer predict the same discrete motion codes. A shared decoder converts the codes into motion for playback. This design lets us change how the generator handles history while keeping the motion representation and decoder fixed.
+
+We compared the generators on short clips and then followed their behaviour over ten minutes. For each generator we carried the state forward continuously, rebuilt it from a short window, or reset it periodically while retaining recent motion. We measured the storage each policy required alongside the quality of its output.
+
+Our paired recall test gives the same repeat request to two avatars whose initial instructions differ. Across eight pairs, we varied which hand to raise or which way to walk. The request recurred every minute, so the avatar could rehearse the action. The comparison covers one training seed and leaves recall after an uninterrupted ten-minute delay open.
+
+\section{Structure of the thesis}
+
+Chapter~2 reviews motion representations and text-to-motion methods. Chapter~3 describes the shared pipeline and derives the storage requirements. Chapter~4 demonstrates the studio and reports the clip and streaming experiments. Chapter~5 answers the research question and identifies the limits of the evidence.
