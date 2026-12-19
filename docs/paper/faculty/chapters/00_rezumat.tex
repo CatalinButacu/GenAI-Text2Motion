@@ -1,0 +1,12 @@
+An interactive avatar must follow changing instructions while keeping enough history to repeat an earlier action. We ask how well a generator with fixed memory preserves motion quality and text alignment as a stream grows.
+
+We built a streaming system in which a recurrent Mamba model and a matched Transformer share a motion tokenizer and decoder. We trained both models on HumanML3D with one seed and tested them on short clips and ten-minute streams. Each model either carried its history forward, rebuilt a short window or periodically reset its state.
+
+On short clips, the difference in Fr\'echet inception distance (Mamba minus Transformer) was $+0.0396$. The 95\% bootstrap interval across recordings ranged from $-0.2126$ to $+0.3002$, leaving the ranking unresolved.
+
+With continuous history, peak persistent storage per stream was 769\,984 bytes for Mamba and 123\,291\,392 bytes for the Transformer. In minute ten, the correct caption ranked first among six candidates in 6.7\% and 52.9\% of motion blocks, respectively. Mamba also showed more foot sliding.
+
+Only the continuous Transformer met both recall criteria, winning all eight paired comparisons in minute ten. Repeated requests may have allowed rehearsal. In these tests, fixed recurrent state kept storage low, but the avatar followed current instructions less reliably and evidence for recall remained inconclusive.
+
+\par\medskip
+\noindent\textbf{Keywords:} text-to-motion generation, streaming, state space models, Transformers, text alignment, motion recall
