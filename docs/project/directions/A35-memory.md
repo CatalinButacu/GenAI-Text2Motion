@@ -43,3 +43,5 @@ One extra GPU hour. Replace initial gate training with a learned projection. Eac
 T33 approved. Reproduce original T32 mixed history as an anchor. Independently vary standing-only history from zero to 4, 16 and 32 seconds. Keep projected event, query, draws and balanced shuffle fixed. Require higher strict pair counts than both controls on both cues and inspect opening agreement. Removing the opening from all four contexts isolates external access. With no history omit the standing prefix.
 
 T35 approved diagnostic before T34. Replace hidden request with explicit opposite captions without projection. Match T33 histories and draws. Verify every hidden token and shuffled pair. Compare strict successes and directional ordering by history against T33.
+
+T36 approved. Replay all T35 anchors. At 16 and 32 seconds permute earlier standing blocks across pairs by cyclic shifts drawn without replacement from 1 to 15. Four schedules seeded 2026. Preserve the final four seconds and the marginal clip set at each position. Compare mean strict count and signed separation per cue, keeping 16 pairs as the unit. No variation possible at zero or four seconds.
