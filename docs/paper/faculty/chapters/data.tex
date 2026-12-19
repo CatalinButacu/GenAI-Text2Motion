@@ -3,14 +3,105 @@
 
 \section{Data preparation}
 \label{sec:data-preparation}
-We used HumanML3D~\cite{guo2022humanml3d} alone. The 20~Hz view takes every sixth frame of the 120~Hz master and uses one second of smoothing to estimate facing direction. Each frame describes a 22-joint skeleton with 263 values. Four encode root turn rate, horizontal velocity and height. The other joints contribute 63 relative position coordinates and 126 rotation coordinates. Velocities for all joints add 66 values, and four indicators record foot contact.
+We trained both tokenizers and both generators on HumanML3D~\cite{guo2022humanml3d} alone. The comparison required two decisions about the data. First, which motions could contribute to training without exposing a recording reserved for evaluation? Second, which frames should determine the scale of the features seen by all four models? We made the first decision at the level of source recordings and the second at the level of individual training frames.
 
-We kept each original clip and its left--right reflection in the same partition. We fitted the feature means and standard deviations once, using every frame of each training clip at least 40 frames long. Both training stages used these statistics. A long clip therefore contributed to normalization even when only a short window entered a training batch. Section~\ref{sec:segments} gives the populations for fitting and evaluation. Section~\ref{sec:protocol} explains how we used the evaluation segments.
+\subsection{Separation by source recording}
+
+A recording can supply several clips. Even if two lists contain different clip identifiers, they can still contain motion from the same recording. A left--right reflection introduces another identifier for the same underlying performance. We therefore traced clips back to their recordings and kept each reflection in the partition of its original.
+
+We used the filtered training list and the strict validation and test lists. For each list we counted the original identifiers, paired them with their reflections and collected the distinct source recordings. The three pairwise intersections of recording sets were empty. This check concerns motion provenance. The same words can still describe actions in different partitions.
+
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+Partition & Recordings & Original clips & With reflections \\
+\midrule
+Training & 6,610 & 7,870 & 15,740 \\
+Validation & 430 & 595 & 1,190 \\
+Test & 2,546 & 2,996 & 5,992 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The last column counts available entries before length filtering. In particular, both orientations appear in the validation list, but only the 595 originals supplied candidates for checkpoint selection. We return to this distinction in Section~\ref{sec:segments}.
+
+\subsection{A common time scale}
+
+We sampled every sixth frame of the 120~Hz master to obtain the 20~Hz motion used throughout the comparison. Two successive samples are therefore 50~ms apart. The preprocessing step used one second of smoothing to estimate facing direction. This operation belongs to the preparation of recorded motion. The streaming experiment measures the cost of generating and decoding motion from text.
+
+At this sampling rate, a four-second instruction spans 80 frames. Both tokenizers represent two frames per step, so the same interval spans 40 motion steps. We use frames to describe the input to the tokenizer and steps to describe the history available to the generator. A history of 40 frames covers two seconds, whereas 40 motion steps cover four.
+
+\subsection{What a frame contains}
+
+Each row of the motion array contains 263 values for a 22-joint skeleton. The root has a separate description of its turn, horizontal movement and height. The other 21 joints supply positions relative to the root and six rotation coordinates each. The velocity block includes the root, which explains why it contains three more coordinates than the relative position block.
+
+\begin{center}
+\begin{tabular}{llr}
+\toprule
+Feature group & Layout & Values \\
+\midrule
+Root motion & Turn rate, two velocities, height & 4 \\
+Relative positions & $21 \times 3$ & 63 \\
+Rotations & $21 \times 6$ & 126 \\
+Joint velocities & $22 \times 3$ & 66 \\
+Foot contact & Four indicators & 4 \\
+\midrule
+Total per frame & & 263 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+This distinction matters when interpreting reconstruction. A difference in the input array can concern a rotation coordinate, a velocity or a contact indicator. The joint error reported in millimetres refers to the positions of reconstructed joints. It has a physical unit that a difference across all 263 features would lack.
+
+\subsection{Fitting the training statistics}
+
+We applied a minimum length of 40 frames to the 15,740 training entries. This removed 816 entries. The remaining 14,924 supplied 2,088,038 frames for fitting the feature means and standard deviations. We included both orientations and used every frame of each qualifying entry. Neither validation nor test motion contributed to the fit.
+
+The distinction between counting clips and counting frames affects the mean. If an entry has twice as many frames as another, it contributes twice as many observations to each feature mean. Sampling one fixed window from each entry before fitting would change this weighting. We fitted the statistics once, before sampling training windows. The recorded checksums of the mean and standard deviation arrays agree across all four training runs.
+
+\begin{center}
+\begin{tabular}{lrl}
+\toprule
+Operation & Frames & Duration at 20~Hz \\
+\midrule
+Minimum length for fitting & 40 & 2.0~s \\
+Tokenizer training window & 96 & 4.8~s \\
+Maximum generator crop & 196 & 9.8~s \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The two training stages used the same scale but drew different examples. The tokenizer trained on 96-frame windows. For generator training we selected a caption and its corresponding motion, then cropped the motion to at most 196 frames. The caption determines which interval of the recording the generator should associate with the text.
+
+Consider a training clip longer than 196 frames. All its frames contribute to normalization. A tokenizer window covers only part of it, and a generator example can cover a different part if the caption refers to a particular action. Thus the frame count for normalization cannot be recovered by multiplying the number of training entries by either training length.
 
 \section{From recordings to segments}
 \label{sec:segments}
-Several clips can come from one recording, and a caption can describe only part of a clip. We therefore checked separation by recording before counting evaluation segments. The filtered training list and strict validation and test lists contained 7,870, 595 and 2,996 original clip identifiers, respectively. Mapping each identifier and its mirror back to the source recording gave three disjoint sets. This check allows repeated caption wording across partitions.
 
-Of the 15,740 training entries including mirrors, 14,924 met the minimum length and supplied 2,088,038 frames for normalization. The tokenizer trained on 96-frame windows. Generator training selected a caption and its corresponding motion, cropping to at most 196 frames.
+\subsection{Counting captioned intervals}
 
-For checkpoint selection and test we considered whole clips and annotated subclips with tokenized captions. We retained segments of 40 through 196 frames inclusive. Validation used original clips only. Of 675 candidate segments, five were too short and 314 too long, leaving 356. Test included both orientations. Of 6,570 candidates, 250 segments fell below the lower limit and 1,818 exceeded the upper limit. The remaining 4,502 segments included 2,251 mirrors and came from 2,073 recordings.
+We evaluated the motion described by a caption. Some annotations cover the whole clip and others specify a time interval. Several descriptions of the whole clip supply alternative captions for one candidate. Each timed annotation supplies a separate candidate, even when the same clip also has a whole-clip description.
+
+For a timed annotation we multiplied each endpoint in seconds by 20 and took its integer part. We included the first indexed frame and stopped before the end index. We checked the length of the resulting slice. For example, a two-second interval entirely inside a clip corresponds to 40 frames and reaches the lower limit. A whole clip longer than 196 frames can therefore supply an eligible interval even when the whole clip is excluded.
+
+\subsection{Which segments reached evaluation?}
+
+For both checkpoint selection and the locked short-clip comparison we required a tokenized caption and a length between 40 and 196 frames, inclusive. We applied the length rule to each candidate before scoring. The counts below show how many candidates fell on each side of the allowed range.
+
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+Segment count & Validation & Test \\
+\midrule
+Candidates & 675 & 6,570 \\
+Below 40 frames & 5 & 250 \\
+Above 196 frames & 314 & 1,818 \\
+\midrule
+Retained & 356 & 4,502 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The 356 validation segments supplied the repeated checkpoint comparisons. The test comparison included both orientations. Of its 4,502 retained segments, 2,251 were reflections. Those 4,502 segments trace back to 2,073 distinct recordings. A recording can contribute several related observations through clipping, caption intervals and reflection. This is why the paired uncertainty analysis in Section~\ref{sec:protocol} resamples recordings.
+
+The upper limit places the short-clip comparison within 9.8 seconds of motion per segment. The ten-minute experiment asks a separate question about what happens as generated history accumulates. Its scheduled instructions define the evaluation intervals independently of the caption boundaries counted here.
