@@ -128,11 +128,24 @@ Figure~\ref{fig:output} illustrates the coordinates available for display. We pl
 \label{fig:output}
 \end{figure}
 
-\section{Platform choice}
-We needed to time both generators through the same transfer to host memory. We used PyTorch tensors on one RTX 4050 Laptop GPU so that both backbones could share the decoder, numerical settings and synchronization points. Batching the paired directions together kept their workloads aligned. It also made them compete for device memory. In particular, continuous attention adds cached positions throughout a session even when the displayed frame rate stays constant.
+\section{Timing a step and a playback chunk}
+We timed both generators on one RTX 4050 Laptop GPU using the same PyTorch decoder and a batch of 16 streams. Two questions determined where we read the clock. How long does the generator take to predict the next tuple once the text is ready? How long until the application can read eight new frames in host memory?
 
-Measuring only the launch of a CUDA operation could leave work outstanding at the timer boundary. We synchronized the token measurements and included the CPU copy in playback time. Synchronization limits overlap between operations. The resulting timings describe this instrumented loop and cannot predict throughput with asynchronous clients.
+\paragraph{At a prompt change.}
+Consider a chunk that begins with a new instruction. We start the playback timer before encoding the text. We project the embedding into a prefix and wait for CUDA to finish. Only then do we start the first token timer. When the instruction stays the same, we reuse the projected prefix.
+
+\paragraph{Inside each of the four steps.}
+On an ordinary update the generator embeds the preceding tuple and advances the backbone. If the prompt changed, it then inserts the new prefix into the live state. On a scheduled rebuild it instead processes the current prefix followed by the retained motion, starting with empty motion history at the first step. Both paths include the prediction heads and sampling from precomputed random draws. We append the tuple to the generator buffer and the decoder's pending list, synchronize CUDA and stop the token timer. Synchronization ensures that the measurement includes work still in progress when the GPU operations were launched.
+
+\paragraph{After the fourth prediction.}
+The playback timer continues through the window decode in Figure~\ref{fig:emit}, reversal of normalization and transfer of the selected frames to the CPU. We stop it before checking the returned tensor for shape and finite values. Each stream now has eight frames with 263 features each. Joint preparation, body fitting, transport, pacing and display lie outside this interval.
+
+The playback interval also includes the storage accounting between successive predictions. Subtracting the four step times would therefore leave several costs besides decoding. Both timers measure elapsed time for the batch. Dividing by 16 would give no estimate of the delay for a client running alone.
 \section{Studio operating procedure}
-The demonstration entry point is \texttt{scripts/demos/stream\_viewer.py}, which invokes the \texttt{studio} command. From the repository root, with the project environment active, run \texttt{python scripts/demos/stream\_viewer.py}. The client needs the configured motion service and compatible generator and tokenizer checkpoints. Select the model and use \emph{Load model}. Enter a caption such as \emph{a person walks forward}, press \emph{Generate} and inspect the skeleton as chunks arrive. Use \emph{Stop} to end generation.
+The demonstration entry point is \texttt{scripts/demos/stream\_viewer.py}, which invokes the \texttt{studio} command. From the repository root, with the project environment active, run the following command.
+\begin{verbatim}
+python scripts/demos/stream_viewer.py
+\end{verbatim}
+ The client needs the configured motion service and compatible generator and tokenizer checkpoints. Select the model and use \emph{Load model}. Enter a caption such as \emph{a person walks forward}, press \emph{Generate} and inspect the skeleton as chunks arrive. Use \emph{Stop} to end generation.
 
 This procedure illustrates the intended interaction. The cost experiment ended at CPU motion availability. It did not exercise the studio controls, network delivery, playback pacing, body fitting or rendering. End-to-end responsiveness remains unverified.
