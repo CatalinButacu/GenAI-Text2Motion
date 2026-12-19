@@ -111,3 +111,16 @@ Transformer reset & 0.146 & 0.516 & 2/8 & 739584 & 7.86 & 37.42 \\
 \end{table}
 
 We excluded a failed timing attempt. In the isolated run on an RTX 4050 Laptop GPU with a batch of 16 streams, all 9,000 local playback chunks completed within the 400~ms of motion each supplied. The slowest took 326.95~ms. These batch measurements end when motion reaches the CPU. They provide no guarantee for a single viewer or for playback beyond ten minutes.
+
+\section{Discussion}
+\subsection{Which part of the history matters?}
+For an avatar following the current instruction, the windowed Transformer gave the highest six-way retrieval and the lowest sliding and jerk in minute ten (Figure~\ref{fig:retrieval} and Table~\ref{tab:streams}). Yet it won only two of eight cue pairs. Standing occupied most of the minute, so a stream could match the current caption through much of the test while losing the distinction between an earlier left and right hand raise. The continuous Transformer won all eight pairs across both cue families at the highest storage cost and the longest median time per token.
+
+The cost of restricting history depended on the generator. Rebuilding the window reduced median token time for the Transformer but increased it for Mamba. With Mamba, the window gave higher minute-ten retrieval and less sliding than continuous recurrence, even though both policies won five pairs. A fixed state bounds the storage needed to continue generation. It gives no guarantee that the state retains the information needed to follow the current prompt or recover an earlier cue.
+
+\subsection{What the comparison can resolve}
+Different clip identifiers can hide a shared recording, as in the official validation and test lists. The strict comparison removed this overlap across partitions, although caption wording still recurred. It therefore tests held-out recordings without requiring unfamiliar language. Counting test segments and their mirrors independently would treat repeated views of one event as separate observations. Resampling whole recordings keeps those views together.
+
+The short-clip intervals in Table~\ref{tab:short} favour the Transformer on retrieval and sliding. The primary FID interval admits either ordering and cannot establish equivalence. With one training seed, even the clearer secondary differences could change after retraining.
+
+The stream test varied only eight paired timelines across two cue families. Resampling unanimous wins cannot reveal how often a new cue would fail. Each minute also offered another opportunity to rehearse the action. A win at minute ten thus leaves open whether the cue would survive ten minutes without reminders. The findings apply to the tested prompt schedule and prefix insertion procedure. Longer streams and less repetitive instructions remain untested here.
