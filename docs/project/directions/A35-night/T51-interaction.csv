@@ -1,0 +1,9 @@
+split,model,family,off_net,hidden_net,delta_pp,lo_pp,hi_pp
+replay,mamba,hand,2,4,3.125,-10.9375,14.0625
+replay,mamba,walk,3,10,10.9375,-10.9375,32.8125
+replay,transformer,hand,-5,-5,0.0,-9.375,9.375
+replay,transformer,walk,-3,1,6.25,-4.6875,17.1875
+fresh,mamba,hand,0,10,15.625,-3.125,35.9375
+fresh,mamba,walk,3,-2,-7.8125,-20.3125,7.8125
+fresh,transformer,hand,7,2,-7.8125,-26.5625,12.5
+fresh,transformer,walk,1,2,1.5625,-17.1875,18.75

@@ -1,0 +1,17 @@
+split,model,family,head,strict,reversed,ordered,hit_net,miss_net
+replay,mamba,hand,off,14,5,37,1,1
+replay,mamba,hand,hidden,19,6,45,2,2
+replay,mamba,walk,off,17,5,41,2,1
+replay,mamba,walk,hidden,22,4,45,7,3
+replay,transformer,hand,off,8,4,38,-1,-4
+replay,transformer,hand,hidden,3,9,41,-3,-2
+replay,transformer,walk,off,19,5,35,-2,-1
+replay,transformer,walk,hidden,8,3,40,1,0
+fresh,mamba,hand,off,19,9,40,3,-3
+fresh,mamba,hand,hidden,14,6,35,5,5
+fresh,mamba,walk,off,21,6,39,2,1
+fresh,mamba,walk,hidden,13,7,41,-3,1
+fresh,transformer,hand,off,11,9,36,2,5
+fresh,transformer,hand,hidden,10,13,35,3,-1
+fresh,transformer,walk,off,10,2,38,3,-2
+fresh,transformer,walk,hidden,14,10,42,1,1
