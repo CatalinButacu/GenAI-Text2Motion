@@ -171,6 +171,22 @@ def budget_message(
     return target_message(schedule, metrics) or patience_message(schedule, trainer, epoch)
 
 
+def save_epoch(
+    trainer: TokenizerTrainer,
+    schedule: TokenizerSchedule,
+    paths: tuple[Path, Path],
+    epoch: int,
+    best_fid: float,
+    outputs: RunOutputs,
+) -> None:
+    checkpoint_path, resume_path = paths
+    if schedule.keep_checks:
+        check = checkpoint_path.with_name(f"{checkpoint_path.stem}_check{epoch + 1:03d}.pt")
+        with trainer.ema_weights() as module:
+            atomic_torch_save(module.state_dict(), check)
+    atomic_torch_save(trainer.resume_state(epoch, best_fid, outputs.run_dir), resume_path)
+
+
 def train_tokenizer(
     trainer: TokenizerTrainer,
     loader,
@@ -189,12 +205,8 @@ def train_tokenizer(
         if evaluation_skipped(epoch, schedule, budget_reached(schedule, trainer)):
             return ""
         metrics = validate_epoch(trainer, evaluate, outputs, epoch)
-        if schedule.keep_checks:
-            check = checkpoint_path.with_name(f"{checkpoint_path.stem}_check{epoch + 1:03d}.pt")
-            with trainer.ema_weights() as module:
-                atomic_torch_save(module.state_dict(), check)
         best_fid = keep_best(trainer, checkpoint_path, best_fid, metrics, epoch)
-        atomic_torch_save(trainer.resume_state(epoch, best_fid, outputs.run_dir), resume_path)
+        save_epoch(trainer, schedule, (checkpoint_path, resume_path), epoch, best_fid, outputs)
         return budget_message(schedule, trainer, epoch, metrics)
 
     run_epochs(
