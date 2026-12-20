@@ -82,3 +82,33 @@ The Mamba arm result came from 31 draws that changed from an incorrect sign to a
 We also required the signed feature to exceed 0.1 to check whether a small movement just above zero explained the result. For Mamba arm movements this stricter success rate rose by 14.8 percentage points (95\% interval 2.3 to 27.3). The gain did not extend consistently to walking. In the Transformer, 30 walking draws lost the correct sign and 16 gained it. Mean jerk over the response increased by 0.15~cm per frame cubed.
 
 We required gains on both action families without higher onset jerk, sliding or jumps. Neither generator met that criterion. A repeat after correcting the sampler at its upper boundary reproduced all 34 saved outputs byte for byte. This check establishes reproducibility of the comparison. It adds no independent trials.
+
+\clearpage
+\section{Can one stream keep up with playback?}
+\label{sec:single}
+The batch experiment measured the time to serve 16 avatars together. A single viewer still needs the next eight frames every 400~ms. We therefore repeated the six conditions with one stream on the same laptop GPU. Each run generated 6,000 tokens and delivered 1,500 chunks to the CPU. We used TF32, rotated the policy order and alternated which model ran first across three passes. The GPU monitor detected no competing activity during the benchmark.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Local chunk time in milliseconds for one stream. Each minute column gives the median of three run medians, each based on 150 chunks. The maximum covers all 4,500 chunks for that condition.}
+\label{tab:single}
+\begin{tabular}{lrrrr}
+\hline
+Generator and history & Minute 1 & Minute 5 & Minute 10 & Maximum \\
+\hline
+Mamba continuous & 38.49 & 39.44 & 39.07 & 85.39 \\
+Mamba window & 55.02 & 56.62 & 56.65 & 109.84 \\
+Mamba reset & 40.12 & 39.94 & 40.91 & 89.77 \\
+Transformer continuous & 35.16 & 34.30 & 45.91 & 91.68 \\
+Transformer window & 35.11 & 36.09 & 35.80 & 73.21 \\
+Transformer reset & 36.15 & 36.27 & 36.27 & 169.57 \\
+\hline
+\end{tabular}
+\end{table}
+
+All 27,000 chunks arrived at the CPU within the playback budget. The maximum was 169.57~ms under Transformer reset. The continuous Transformer started faster than continuous Mamba. In minute ten its median chunk took 45.91~ms against 39.07~ms for Mamba. The individual Transformer medians in that minute ranged from 45.60 to 46.97~ms across the three passes.
+
+Peak persistent storage for the continuous Transformer rose from 12,330,752 bytes in minute one to 61,646,592 in minute five and 123,291,392 in minute ten. Continuous Mamba peaked at 769,984 bytes in each of those minutes. The growing cache therefore had a measurable storage cost even while both models met the local deadline. These counts exclude model weights and temporary allocations.
+
+Each condition reproduced its entire token sequence across the three passes. Repeating the same sampling draws allowed us to measure timing variation while holding motion fixed. The repetitions provide no additional independent evidence about motion quality.

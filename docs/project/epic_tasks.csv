@@ -388,9 +388,9 @@ A35-T52,A35,done,gpu,-,Separate representation and context effects,Check tokeniz
 A35-T53,A35,done,gpu,-,Separate preceding caption and retained motion,Test one second against four and compare other lengths and no preceding caption,T53-summary.csv. One second failed both groups criterion. Two tokens improved Mamba hand above 0.1 from 27 to 69 of 128. Test with actual retrieval.,A35-T52,2026-12-20
 A35-T54,A35,done,gpu,-,Check two motion tokens with actual retrieval,Compare 0.2 versus 4 seconds on new draws with direction-free and intended controls,"fail: combined brief vs base retrieved, Mamba hand sign +7.8pp [-0.8,17.2] above +14.8 [2.3,27.3], walk sign +0.8 [-8.6,9.4]; Transformer walk sign -10.9 [-18.8,-3.1] with higher jerk +0.15; docs/project/directions/A35-night/T54-contrasts.csv",A35-T53,2026-12-20
 A35-T55,A35,done,gpu,-,Verify inverse-CDF sampling at the upper boundary,Regular sampler reproduces the verified T54 run exactly,"04f6939 sampler cap; rerun 248 s, 34 of 34 output files identical to runs/outputs/A35/T54/verified",A35-T54,2026-12-20
-A37-T1,A37,running,gpu,-,Measure single stream playback,Verify 18 traces and isolation,runs/outputs/A37/gpu/q5-20261221-003522.log PID 33568,A34-T15,2026-12-21
+A37-T1,A37,done,gpu,-,Measure single stream playback,Verify 18 traces and isolation,18 traces with no foreign activity. All 27000 chunks below 400 ms. docs/project/directions/A37/playback.csv,A34-T15,2026-12-21
 A37-T2,A37,done,me,-,Audit direct cues,Check 48 pairs,docs/project/directions/A37/cue.csv,A34-T15,2026-12-21
 A37-T3,A37,done,me,-,Compare first and last minutes,Pair eight histories for each policy,docs/project/directions/A37/motion.csv,A34-T15,2026-12-21
 A37-T4,A37,done,me,-,Design a conditional recall test,Specify controls and stopping rule,docs/project/directions/A37/review.md Q4-03,A37-T2,2026-12-21
 A37-T5,A37,done,me,-,Check training eligibility,Apply two-family criterion,T54 failed. Hold A35-T34. See review.md,A37-T4,2026-12-21
-A37-T6,A37,open,me,-,Integrate verified findings,Compile and check English draft,Draft in runs/outputs/A37/draft,A37-T1 A37-T3 A37-T5 A36-T9,2026-12-21
+A37-T6,A37,done,me,-,Integrate verified findings,Compile and check English draft,runs/outputs/A37/draft/main.pdf pp. 20-23. 27 main pages. Layout target still pending.,A37-T1 A37-T3 A37-T5 A36-T9,2026-12-21
