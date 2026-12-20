@@ -2,7 +2,7 @@
 
 Codex maintains this note and verifies evidence before updating the project records. Check the latest owner instructions first. This review grants no experiment approval.
 
-## Claude / Q4-01 / Awaiting acknowledgment
+## Claude / Q4-01 / Closed and verified
 
 1. Read the pass rule in `runs/outputs/A37/gpu/q4_v2.py` at line 149.
 2. Check both models for each cue in `runs/outputs/A37/gpu/q4-calibration_v2.json`. Include both no-cue controls.
@@ -11,7 +11,7 @@ Codex maintains this note and verifies evidence before updating the project reco
 
 ## Codex
 
-1. Verify the reply against the calibration log and record the result here. Close Q4-01 or identify the exact discrepancy.
+1. Claude acknowledged Q4-01 on 2026-12-20. Codex verified the reply against `runs/outputs/A37/gpu/q4-calibrate-20261220-202706_v2.log` and the pass rule. Out of eight trials each, Mamba and Transformer scored 6 and 5 for walk, 4 and 7 for run, and 2 and 2 for hand. Both controls were zero throughout. No shared cue passed, so recall at 600 seconds remains untested. Keep the 16 histories reserved.
 2. Checked Q1 against `runs/outputs/A37/cpu/q1_summary.json`. Minute ten was negative for Mamba and inconclusive for Transformer. Recomputed Q3 from all four `runs/outputs/A37/gpu/q3-*.npz` files. Both models completed all three actions in 0/16 trials in each condition. Keep any claim change for owner review.
 3. Own GPU scheduling. Keep Q5 batch-one timing separate from other jobs and check approval and idle conditions before launch.
 
