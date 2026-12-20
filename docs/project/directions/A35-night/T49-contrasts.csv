@@ -1,0 +1,13 @@
+model,family,branch,reference,gained,lost,delta_pp,lo_pp,hi_pp
+mamba,hand,retrieved,generic,7,9,-3.125,-12.5,7.8125
+mamba,hand,retrieved,other,12,9,4.6875,-6.25,15.625
+mamba,hand,oracle,opposite,11,6,7.8125,-3.125,18.75
+mamba,walk,retrieved,generic,7,7,0.0,-7.8125,9.375
+mamba,walk,retrieved,other,12,8,6.25,-4.6875,17.1875
+mamba,walk,oracle,opposite,8,10,-3.125,-18.75,14.0625
+transformer,hand,retrieved,generic,4,7,-4.6875,-12.5,1.5625
+transformer,hand,retrieved,other,10,7,4.6875,-9.375,20.3125
+transformer,hand,oracle,opposite,9,6,4.6875,-3.125,12.5
+transformer,walk,retrieved,generic,5,5,0.0,-7.8125,7.8125
+transformer,walk,retrieved,other,7,6,1.5625,-10.9375,12.5
+transformer,walk,oracle,opposite,6,4,3.125,-7.8125,15.625
