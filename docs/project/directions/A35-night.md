@@ -1,0 +1,25 @@
+# A35 | Overnight validation plan, 20 December
+
+Autonomous continuation within the approved A35 GPU ceiling. Preserve locked weights, seed 2026 and validation-only status. Do not edit the submitted thesis. No ten-minute run while controls are blocked. Allow at most 3,200 additional logged GPU seconds including failures. Stop on the owner STOP file and retain at least 190 seconds in reserve.
+
+1. T37. Replace earlier four-second blocks in T36 with walking-prompt or alternating hand and walking samples from T29. Hold the original standing prefix and last four seconds fixed. Balance earlier signs and match T36 offsets and draws. Verify every standing reference. Check whether the purported walking and standing samples actually differ in root speed. This is forced context with possible seams.
+2. T38. Test unstitched, model-generated histories with explicit opposing queries. Check whether the apparent long-context failure survives natural continuation. Measure the motion through the query boundary.
+3. T39. Compare practical delivery options on paired validation histories. Record response and motion costs, including the boundary. Preserve the baseline.
+4. T40. Verify the most informative contrast on fresh validation prompts or draws. Freeze selection and evaluation rules before scoring. Report disagreement.
+5. T41. Prepare a compact English research brief with measured results, tracked data, reproducibility notes and limitations for owner review. Keep submission claims unchanged.
+
+## Frozen diagnostic settings
+
+T38. Continue each original four-second T29 stand to 32 seconds from its own tokens without text refresh, using disjoint future draws at timeline indices 1034 to 1065. Rebuild the generator state from the complete token history at 0, 4, 16 and 32 seconds, matching T35 prefill. Require exact T35 0 and 4 second response tokens. Score after joint decoding of history plus response and separately for comparison. No standing purity assumption.
+
+T39. Reuse 32-second T38 histories and identical sampling uniforms. Cross full versus final four seconds of state reconstruction with one prefix versus prefix repeated every second without reset. Also test clearing generator history entirely. Keep the full motion in decoding even after a reset. Require identical baseline tokens and cold-start tokens. Record strict sign pairs, sign separation, response foot slide, response jerk, mean all-joint jerk over the three differences straddling each boundary, and any horizontal root step above 25 cm from onset. Replaying only four seconds is a diagnostic of retained state. No changes to the production runtime.
+
+T40. Prioritize a contrast that improves both hand and walk paired successes for Mamba. Break ties by lower onset jerk and then lower slide. If none improves both, inspect the strongest total gain as an exploratory tradeoff. Report both backbones with identical policies, validate against fresh uniforms and multiple cue wordings. A candidate for further study must improve both cue counts without higher mean walking slide, onset jerk or additional jumps. Do not select on the replication.
+
+## T40 replication manifest frozen before scoring
+
+Select four-second retained history and one prefix as the primary comparison with full history. Both short policies improved both Mamba cues in T39. Their onset jerk tied and walking slide favored one prefix. Keep one-second refresh as secondary and clearing as a diagnostic. Report all five. Use eight validation captions per family outside earlier prompt manifests, with a single directional word edited, eight draws each. Simple and compound commands are included. First generate 32 continuous seconds from a stand prompt. Repeat separately with a walk-forward prompt using the same uniforms. Each model produces its own history. Reuse that history across policies. Keep the final 4 seconds for short, feed the initial activity prefix before retained tokens, then supply the target caption. Preserve the history while decoding through the switch even for clear. Timeline indices 1066 through 1193. No tuning on this set. Primary endpoint is strict sign pairs in jointly decoded motion. Report paired percentile intervals over prompts with all eight draws kept together. Intervals describe caption variation conditional on this model and these draws.
+
+T41 verification. Replay the cached T40 tokens through the established streaming decoder using four-token chunks, eight history tokens and no lookahead. Check physical sign decisions and boundary quality against joint decoding. Separately audit A34 minute scores and preceding windows on cached motion only. No new ten-minute generation.
+
+T41 numeric check. Replay the cached 32-second inputs for both primary arms one token at a time instead of parallel prefill. Keep the same captions and uniforms. Report first-step probability differences, sampled token changes, directions and costs. This checks sensitivity to the state-construction path without introducing another policy.
