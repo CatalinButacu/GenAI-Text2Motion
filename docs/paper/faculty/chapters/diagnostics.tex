@@ -1,0 +1,84 @@
+\clearpage
+\section{When did movement become less smooth?}
+\label{sec:diagnostics}
+We revisited the saved trajectories to separate two explanations for the gap in minute ten. A model could already produce rougher motion in the first minute, or the gap could develop as the stream grows. For each of eight timelines we subtracted mean jerk in minute one from mean jerk in minute ten. We kept each pair together in 20,000 bootstrap resamples of the eight timelines. Table~\ref{tab:jerkchange} reports exploratory percentile intervals. They describe variation across these timelines with the trained weights fixed.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Mean jerk in cm per frame cubed. The last column counts timelines with higher jerk in minute ten.}
+\label{tab:jerkchange}
+\begin{tabular}{lrrrr}
+\hline
+Generator and history & First & Tenth & Change [95\% interval] & Higher \\
+\hline
+Mamba continuous & 1.978 & 2.185 & $+0.207\ [0.130,0.281]$ & 8/8 \\
+Mamba window & 0.785 & 0.917 & $+0.132\ [-0.328,0.719]$ & 4/8 \\
+Mamba reset & 0.804 & 0.980 & $+0.177\ [-0.117,0.450]$ & 5/8 \\
+Transformer continuous & 0.526 & 0.602 & $+0.077\ [-0.003,0.160]$ & 5/8 \\
+Transformer window & 0.526 & 0.490 & $-0.036\ [-0.198,0.146]$ & 2/8 \\
+Transformer reset & 0.498 & 0.518 & $+0.020\ [-0.151,0.075]$ & 5/8 \\
+\hline
+\end{tabular}
+\end{table}
+
+Continuous Mamba already produced nearly four times the mean jerk of the continuous Transformer in minute one. Its average rose to 2.290 in minute two, the highest value across the ten minutes, then fluctuated below that peak. All eight streams ended above their first-minute means. The trajectory gives little support to a steady accumulation of error over ten minutes. The opening period also differs in prompt content from later minutes, so the comparison cannot isolate elapsed time as the cause.
+
+For this analysis we assigned each frame difference to the minute containing its final frame. This includes differences across minute boundaries and can produce small discrepancies with the block summaries in Table~\ref{tab:streams}. Foot sliding showed a less consistent change. With continuous Mamba the mean rose from 0.394 to 0.406~m/s, with increases on five timelines. The paired interval for the change ranged from $-0.003$ to $+0.030$~m/s.
+
+\clearpage
+\section{Can the avatar perform the requested action?}
+At 588 seconds we forked each of 16 histories per model. In one branch we requested an arm movement, a walking direction and the opposite arm movement in three consecutive four-second blocks. The other branch continued without those updates. Both used the same sampling draws. We required two adjacent observations above the direction threshold for each action.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Successful responses out of 16 histories at each position. The last column requires all three on the same history.}
+\label{tab:lateactions}
+\begin{tabular}{lrrrr}
+\hline
+Condition & First arm & Walk & Opposite arm & All three \\
+\hline
+Mamba with updates & 8 & 1 & 7 & 0 \\
+Mamba without updates & 7 & 1 & 9 & 0 \\
+Transformer with updates & 2 & 0 & 3 & 0 \\
+Transformer without updates & 1 & 1 & 2 & 0 \\
+\hline
+\end{tabular}
+\end{table}
+
+Walking was a frequent point of failure. Even the one Mamba stream that passed the first two requests missed the final arm reversal. Counting isolated successes would obscure this failure to follow a sequence.
+
+\subsection{Checking the cue before testing memory}
+Two motions can have the expected ordering while both move in the same direction. Before testing delayed recall we therefore asked each model to perform each action directly on eight calibration draws. Both members of a pair had to clear their respective thresholds. We required at least six successes for each model on the same cue, zero successes on matched neutral pairs and at most one on independently paired neutral motions.
+
+Mamba and the Transformer passed 6 and 5 walk versus stand pairs, 4 and 7 run versus stand pairs, and 2 each for left versus right arm. Every neutral count was zero. In all ten failed walking or running pairs the moving branch missed its threshold. One also missed the standing threshold. Neither generator reliably distinguished the two arm requests by this criterion.
+
+No cue qualified for both models. We left the 16 reserved histories unused. The earlier eight paired wins for the continuous Transformer establish an ordering under repeated prompts. They cannot establish that the avatar can reproduce an action after ten minutes without reminders.
+
+\clearpage
+\section{Does a shorter motion history help retrieval?}
+We tested whether a retrieved caption could steer the generator more easily when less of the preceding movement remained in context. We held the previous caption fixed and supplied either 40 motion tokens (four seconds) or two (0.2 seconds). Both branches decoded the full motion. The frozen generators received the same histories and sampling draws. We evaluated 32 captions with eight new draws each, using 16 caption clusters per action family.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Change in the percentage of movements with the requested sign when shortening context from 40 tokens to two. Each row combines 128 draws. Intervals account for clustering by caption.}
+\label{tab:shortcontext}
+\begin{tabular}{llrr}
+\hline
+Generator & Action & Percentage points & 95\% interval \\
+\hline
+Mamba & Arm & $+7.8$ & $[-0.8,17.2]$ \\
+Mamba & Walk & $+0.8$ & $[-8.6,9.4]$ \\
+Transformer & Arm & $+3.9$ & $[-6.3,14.1]$ \\
+Transformer & Walk & $-10.9$ & $[-18.8,-3.1]$ \\
+\hline
+\end{tabular}
+\end{table}
+
+The Mamba arm result came from 31 draws that changed from an incorrect sign to a correct one and 21 that changed the other way. The net increase was ten out of 128. For walking the corresponding counts were 24 and 23. The apparent benefit therefore depended on which movement we tested.
+
+We also required the signed feature to exceed 0.1 to check whether a small movement just above zero explained the result. For Mamba arm movements this stricter success rate rose by 14.8 percentage points (95\% interval 2.3 to 27.3). The gain did not extend consistently to walking. In the Transformer, 30 walking draws lost the correct sign and 16 gained it. Mean jerk over the response increased by 0.15~cm per frame cubed.
+
+We required gains on both action families without higher onset jerk, sliding or jumps. Neither generator met that criterion. A repeat after correcting the sampler at its upper boundary reproduced all 34 saved outputs byte for byte. This check establishes reproducibility of the comparison. It adds no independent trials.

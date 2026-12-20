@@ -91,3 +91,5 @@ Figure~\ref{fig:cost} separates the storage required to carry history from the t
 We excluded a failed timing attempt. In the isolated run on an RTX 4050 Laptop GPU with a batch of 16 streams, all 9,000 local playback chunks completed within the 400~ms of motion each supplied. The slowest took 326.95~ms. These batch measurements end when motion reaches the CPU. They provide no guarantee for a single viewer or for playback beyond ten minutes.
 
 The isolated run reproduced the saved token sequences for all six conditions. For every playback chunk the harness also checked for finite values and a shape of \(16\times8\times263\). A finite tensor can still describe a sliding foot or a missed instruction. We therefore kept numerical checks separate from the motion and response measures. Annex~2 gives the paired checks and the timing audit procedure.
+
+\input{chapters/diagnostics}
