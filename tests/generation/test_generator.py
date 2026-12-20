@@ -3,6 +3,13 @@ import torch
 from text2motion.generation.contracts import Backbone, GeneratorConfig
 from text2motion.generation.losses import token_ce_loss
 from text2motion.generation.model.generator import MotionTokenGenerator
+from text2motion.generation.model.sampling import sample_logits
+
+
+def test_uniform_above_rounded_cumulative_mass_stays_in_support():
+    logits = torch.tensor([[0.41, 2.16, 0.17, -torch.inf]]).expand(3, -1)
+    draws = torch.tensor([[0.1], [0.8], [1 - 2**-24]])
+    assert sample_logits(logits, 1.0, 0.9, draws).tolist() == [1, 0, 2]
 
 
 def small_cfg(backbone: str) -> GeneratorConfig:

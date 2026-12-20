@@ -36,6 +36,6 @@ def sample_logits(
         choice = torch.multinomial(sorted_probs.flatten(0, 1), 1).view(*logits.shape[:-1], 1)
     else:
         cdf = sorted_probs.cumsum(-1)
-        choice = torch.searchsorted(cdf.contiguous(), uniform.contiguous())
-        choice = choice.clamp_(max=cdf.size(-1) - 1)
+        draw = torch.minimum(uniform, cdf[..., -1:])
+        choice = torch.searchsorted(cdf.contiguous(), draw.contiguous())
     return sorted_idx.gather(-1, choice).squeeze(-1)
