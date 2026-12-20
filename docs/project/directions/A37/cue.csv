@@ -1,0 +1,7 @@
+cue,model,pass,first_only_failed,second_only_failed,both_failed
+walk,mamba,6,2,0,0
+walk,transformer,5,3,0,0
+run,mamba,4,3,0,1
+run,transformer,7,1,0,0
+hand,mamba,2,1,4,1
+hand,transformer,2,4,1,1

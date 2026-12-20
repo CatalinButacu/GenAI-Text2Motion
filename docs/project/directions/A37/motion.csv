@@ -1,0 +1,13 @@
+cell,metric,minute1,minute10,paired_change,lo95,hi95,increased,n
+mamba-continuous,mean_jerk_cm_per_frame3,1.97819,2.18485,0.20666,0.13005,0.28141,8,8
+mamba-continuous,foot_skate_m_per_s,0.3936,0.40621,0.01261,-0.0026,0.02962,5,8
+mamba-reset,mean_jerk_cm_per_frame3,0.80354,0.9801,0.17656,-0.11713,0.45012,5,8
+mamba-reset,foot_skate_m_per_s,0.19978,0.33128,0.1315,0.05854,0.20607,7,8
+mamba-window,mean_jerk_cm_per_frame3,0.78515,0.91705,0.1319,-0.32849,0.71942,4,8
+mamba-window,foot_skate_m_per_s,0.21286,0.2925,0.07964,-0.06855,0.30432,4,8
+transformer-continuous,mean_jerk_cm_per_frame3,0.52566,0.60222,0.07656,-0.00293,0.16039,5,8
+transformer-continuous,foot_skate_m_per_s,0.1726,0.18267,0.01006,-0.04649,0.07964,2,8
+transformer-reset,mean_jerk_cm_per_frame3,0.49791,0.51803,0.02012,-0.15074,0.18433,5,8
+transformer-reset,foot_skate_m_per_s,0.12883,0.14568,0.01685,-0.04228,0.07462,5,8
+transformer-window,mean_jerk_cm_per_frame3,0.52642,0.49023,-0.03618,-0.19795,0.1461,2,8
+transformer-window,foot_skate_m_per_s,0.13779,0.1246,-0.01319,-0.06103,0.04174,3,8

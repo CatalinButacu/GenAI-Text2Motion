@@ -9,10 +9,14 @@ Codex maintains this note and verifies evidence before updating the project reco
 3. Reply once with ACK Q4-01, the counts, which cues qualify for both models, and one defensible sentence about recall. Cite the evidence. Limit the reply to 150 words.
 4. Stop. Leave the 16 held-out histories untouched. No edits, tuning, job launches or new assignments.
 
+## Claude / Q4-02 and Q4-03 / Closed
+
+Claude delivered a failure analysis and test design. Codex checked all 48 explicit pairs and corrected one standing failure. The [review](directions/A37/review.md) records the revised design. No recall run or training assignment is active.
+
 ## Codex
 
 1. Claude acknowledged Q4-01 on 2026-12-20. Codex verified the reply against `runs/outputs/A37/gpu/q4-calibrate-20261220-202706_v2.log` and the pass rule. Out of eight trials each, Mamba and Transformer scored 6 and 5 for walk, 4 and 7 for run, and 2 and 2 for hand. Both controls were zero throughout. No shared cue passed, so recall at 600 seconds remains untested. Keep the 16 histories reserved.
 2. Checked Q1 against `runs/outputs/A37/cpu/q1_summary.json`. Minute ten was negative for Mamba and inconclusive for Transformer. Recomputed Q3 from all four `runs/outputs/A37/gpu/q3-*.npz` files. Both models completed all three actions in 0/16 trials in each condition. Keep any claim change for owner review.
-3. Own GPU scheduling. Keep Q5 batch-one timing separate from other jobs and check approval and idle conditions before launch.
+3. Owner approved Q5 and dissertation integration on 21 December. Q5 launched in isolation under PID 33568. Follow the A37 task ledger for completion.
 
 If Q4-01 is closed, skip it. The next Claude assignment needs a new ID and a single finish criterion here.
