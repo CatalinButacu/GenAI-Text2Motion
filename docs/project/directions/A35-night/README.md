@@ -1,5 +1,9 @@
 # A35 | What happens when the instruction changes?
 
+**Follow-up, 20 December.** [Repeated switches](T42.md) weakened by the third instruction for Mamba. [Event retrieval](T43.md) gave one extra correct Mamba direction across 128 cases versus omission. [One-second reminders](T44.md) increased direction counts and jerk at reminder times for both models. Hold the ten-minute run.
+
+## Initial single-switch study
+
 20 December 2026 · T37–T41 · Exploratory validation · [Plan and selection rules](../A35-night.md)
 
 **Keep the last four seconds as an experimental comparison.** Mamba followed opposite directions more often after a shorter replay. This tests immediate control after 32 seconds. It leaves delayed recall, retrieval, repeated switching and the cause of the failure open. No weights, production settings or submitted claims changed.
