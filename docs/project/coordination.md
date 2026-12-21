@@ -17,6 +17,6 @@ Claude delivered a failure analysis and test design. Codex checked all 48 explic
 
 1. Claude acknowledged Q4-01 on 2026-12-20. Codex verified the reply against `runs/outputs/A37/gpu/q4-calibrate-20261220-202706_v2.log` and the pass rule. Out of eight trials each, Mamba and Transformer scored 6 and 5 for walk, 4 and 7 for run, and 2 and 2 for hand. Both controls were zero throughout. No shared cue passed, so recall at 600 seconds remains untested. Keep the 16 histories reserved.
 2. Checked Q1 against `runs/outputs/A37/cpu/q1_summary.json`. Minute ten was negative for Mamba and inconclusive for Transformer. Recomputed Q3 from all four `runs/outputs/A37/gpu/q3-*.npz` files. Both models completed all three actions in 0/16 trials in each condition. Keep any claim change for owner review.
-3. Owner approved Q5 and dissertation integration on 21 December. Q5 completed all 18 traces. A37 closed. No jobs queued. The approved follow-up A37-T7 and T8 finished with 0/16 for each model. A36-T10 complete. Next A36-T11 claim audit.
+3. Owner approved Q5 and dissertation integration on 21 December. Q5 completed all 18 traces. A37 closed. No jobs queued. The approved follow-up A37-T7 and T8 finished with 0/16 for each model. A36-T10 complete. A37-T9 complete. All three late prompts scored 0/16 per model. Next A36-T11 claim audit.
 
 If Q4-01 is closed, skip it. The next Claude assignment needs a new ID and a single finish criterion here.

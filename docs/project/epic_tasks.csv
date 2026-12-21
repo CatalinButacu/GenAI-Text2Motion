@@ -396,3 +396,4 @@ A37-T5,A37,done,me,-,Check training eligibility,Apply two-family criterion,T54 f
 A37-T6,A37,done,me,-,Integrate verified findings,Compile and check English draft,runs/outputs/A37/draft/main.pdf pp. 20-23. 27 main pages. Layout target still pending.,A37-T1 A37-T3 A37-T5 A36-T9,2026-12-21
 A37-T7,A37,done,me,-,Screen fresh draws,Freeze 64 seeds and retain first 16 joint passes,ea6bb21 Mamba 40 Transformer 34 joint 24. See conditional-screen.csv,A37-T4,2026-12-21
 A37-T8,A37,done,gpu,-,Test conditional recall at 600 seconds,Verify 16 matched pairs against both controls per model,709.9 s. Both 0/16. All four lower bounds -0.27181. See conditional-contrasts.csv,A37-T7,2026-12-21
+A37-T9,A37,done,gpu,-,Compare direct and opening-reference requests at 600 s,Verify 16 matched pairs per model and identical replay tokens,cbc9f07 676.5 s. Both models 0/16 on all prompts. Replay identical. See late-scores.csv,A37-T8,2026-12-21

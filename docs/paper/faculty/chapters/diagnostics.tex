@@ -170,3 +170,31 @@ In the continuous branch with a request, every standing response fell below 0.30
 We required an improvement of at least 25 percentage points over both the continuous branch without a request and the reset branch with a request. Each paired gain also needed a positive simultaneous lower bound. We counted pairs won by the requested branch alone and pairs lost by it alone. For each of four comparisons, we subtracted the exact binomial upper bound on the loss probability from the lower bound on the win probability, allocating a one-sided tail of $0.05/8$ to each of the eight bounds.
 
 All four comparisons had zero wins, zero losses and 16 ties. Each estimated gain was zero with a simultaneous lower bound of $-27.2$ percentage points. Neither generator met the criterion. The absence of observed wins leaves considerable uncertainty about the size of a possible effect on new draws.
+
+\clearpage
+\section{Can a direct instruction restore walking?}
+\label{sec:late}
+The request to repeat an action could refer to the standing motion immediately before it. We therefore returned to the same 16 pairs at 600 seconds. In the first branch we supplied the original caption for each opening, asking the avatar either to walk forward in a straight line or to stand completely still. This branch supplied the answer in the text. In the second branch both histories received the request \emph{the person repeats the very first action from the beginning of the sequence}. We also replayed the previous request as a check.
+
+All three branches used the same preceding tokens and sampling draws within each history. The opening and intervening sequences matched the saved tokens exactly. For both generators, the replay reproduced every token of all 32 earlier answers. These are additional measurements on the same histories.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Forward velocity in m/s after a walking opening. Each row summarises 16 histories per model. The walking criterion was strictly above 0.50~m/s.}
+\label{tab:latevelocity}
+\begin{tabular}{lrrrr}
+\hline
+& \multicolumn{2}{c}{Mamba} & \multicolumn{2}{c}{Transformer} \\
+Request at 600 seconds & Median & Maximum & Median & Maximum \\
+\hline
+Direct instruction & 0.0785 & 0.1444 & 0.0017 & 0.2485 \\
+Repeat the first action & 0.0723 & 0.1239 & 0.0015 & 0.2935 \\
+Repeat the same action & 0.0301 & 0.1339 & 0.0005 & 0.1485 \\
+\hline
+\end{tabular}
+\end{table}
+
+At the opening, median forward velocity on these selected walking trials was 0.648~m/s for each generator. At ten minutes, even the fastest response to a direct instruction fell below 0.25~m/s for both generators. All standing responses met the upper limit of 0.30~m/s. Each prompt therefore scored zero successful pairs out of 16 for each model.
+
+The direct instruction and the reference to the first action produced different token sequences on all 32 histories per generator. The text change affected generation, yet none of the walking responses reached the required speed. The direct instruction removed the need to identify the earlier action from memory. Its failure limits what the reference condition can tell us about recall.

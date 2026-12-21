@@ -39,7 +39,7 @@ The screening step also changes the population. Both generators had already demo
 \subsection{Which change deserves another training run?}
 The experiments isolate two difficulties. At 588 seconds, an explicit walking instruction rarely produced the requested response in the three-action sequence (Table~\ref{tab:lateactions}). In a separate retrieval experiment, shortening the preceding motion improved one measure of arm movement for Mamba while leaving the direction of walking nearly unchanged (Table~\ref{tab:shortcontext}). Improving the availability of the caption alone therefore offers no assurance that the avatar will execute it.
 
-A useful next comparison would put an explicit walking instruction and an unambiguous reference to the opening action at the same late position, with identical recent motion and shared sampling draws. If the explicit instruction succeeds but the reference fails, the gap would motivate work on retrieval. If both fail, the more immediate question is how the generator responds to a change in text after a long stationary interval. This distinction matters before committing to another pair of training runs.
+The direct instruction in Section~\ref{sec:late} supplied the missing action explicitly. It still yielded no successful walking responses. Ambiguous wording alone cannot explain this result. The test combined a long delay with repeated playback of the same stationary motion. It cannot separate elapsed time from the influence of that repetition. A shorter replay with the same final standing frames would help distinguish these explanations before another training run.
 
 \section{Limits of the system test}
 \subsection{Two interrupted runs}
