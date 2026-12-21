@@ -11,15 +11,14 @@ def reset_stream_progress(state) -> None:
 
 
 def request_settings(state, prompt: str, live: bool) -> tuple[int, float, bool]:
+    fit_body = state.fit_body and bool(state.model_dir)
     if live:
         steps = live_step_budget(state.steps, state.config.live.steps)
         cfg_scale = 1.0
-        fit_body = False
         state.status = f'live: "{prompt}"'
         return steps, cfg_scale, fit_body
     steps = state.steps
     cfg_scale = state.cfg_scale
-    fit_body = state.fit_body and bool(state.model_dir)
     state.status = (
         f'generating forever: "{prompt}" -- press Stop to end'
         if steps == 0

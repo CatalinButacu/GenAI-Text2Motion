@@ -469,3 +469,15 @@ def test_a_prompt_change_without_a_stream_starts_a_generation_and_sends_no_steer
     controller.tick_live()
     assert steered == []
     assert started == ["a person jumps"]
+
+
+@pytest.mark.parametrize(
+    "enabled,directory,expected",
+    [(True, "models", True), (False, "models", False), (True, "", False)],
+)
+def test_live_body_setting(enabled, directory, expected):
+    from text2motion.studio.live.request_setup import request_settings
+
+    config = SimpleNamespace(live=SimpleNamespace(steps=0))
+    state = SimpleNamespace(fit_body=enabled, model_dir=directory, steps=80, config=config)
+    assert request_settings(state, "walk", True) == (80, 1.0, expected)
