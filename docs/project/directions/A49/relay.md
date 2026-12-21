@@ -1,0 +1,5 @@
+# A49 | Optional retrieval demo only
+
+Owner requested a side experiment. Keep separate from dissertation, service, registry and training. CPU budget 35 minutes, four short Claude Code replies cached by role. Compare walking and stopping on the A48 validation prefixes with identical action requests. Build four-second movement windows only from train_legal nonmirrored IDs excluding every validation ID and mirror. Rank by requested speed, heading, prior pose and velocity. Align yaw, blend in local pose space, preserve bone lengths. Compare existing A48 outputs, retrieval alone and retrieval with generated arm motion from A48 on the same initial conditions. Never use future validation frames to retrieve. Check alternating steps, grounded foot sliding, root speed, seam jerk and bone consistency. Limit conclusions to a constrained two-command prototype.
+
+Closed 21 December. Claude Pro replies in runs/outputs/A49 are design.json, blend.json, eval.json and review.json. The review preceded the floor correction. Use the final summary and the before/after note in README.md. No live jobs. This stays outside the dissertation and Studio.
