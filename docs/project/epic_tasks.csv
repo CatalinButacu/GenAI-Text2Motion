@@ -408,3 +408,7 @@ A38-T6,A38,done,gpu,-,Compare six history lengths and prompt positions,Verify en
 A38-T7,A38,done,gpu,-,Repeat four-token placement,32 fresh draws per model on three paired cues,Mamba 4 to 21 and Transformer 3 to 4. See conditioning-tests.csv,A38-T6,2026-12-21
 A38-T8,A38,done,gpu,-,Measure instruction sensitivity,Compare next-code distributions at eight distances,Walk TV at four tokens 0.175 and 0.101. See conditioning-tv.csv,A38-T6,2026-12-21
 A38-T9,A38,done,gpu,-,Test prompt reinforcement,Score periodic and additive conditioning against response and motion criteria,Repeated request 27 and 6 with higher slide and jerk. Additive hand 23 and 17 but walk 0 and 1. Hold defaults.,A38-T6,2026-12-21
+A39-T1,A39,done,data,-,Build switch windows,Verify split membership and balance,192 train and 32 validation in docs/project/directions/A39/windows.csv. Test passed.,,2026-12-21
+A39-T2,A39,done,gpu,-,Train both Studio generators,Pass overfit and compare validation FID,Both gates 100%. Mamba 8.36 to 9.66 and Transformer 12.56 to 15.94. Keep originals. runs/outputs/A39/train-result.json,A39-T1,2026-12-21
+A39-T3,A39,done,gpu,-,Measure paired switches,Score both prompts and costs on 32 seeds,Best paired 16/32 with higher jerk and sliding. docs/project/directions/A39/results.csv,A39-T2,2026-12-21
+A39-T4,A39,done,architect,-,Repair Studio launch,Resolve both entries and accept steering after 20 tokens,0c7dd47 and 60 Studio tests. Both accepted at 24 and produced 64 frames. runs/outputs/A39/evaluate-20261221-161458_v2.log,A39-T3,2026-12-21
