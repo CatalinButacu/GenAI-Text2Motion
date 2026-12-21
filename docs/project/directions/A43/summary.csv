@@ -1,0 +1,9 @@
+model,supplied,mode,walk_forward_gt_050,stand_speed_lt_030,both_success,walk_v0_gt_050,walk_v1_gt_050,walk_v2_gt_050,walk_v3_gt_050,walk_v4_gt_050
+mamba,0,continuous,1,29,1,15,16,6,2,2
+mamba,0,rebuild,1,29,1,15,15,3,2,0
+mamba,16,continuous,11,15,2,,30,19,7,4
+mamba,16,rebuild,11,15,3,,30,19,6,4
+transformer,0,continuous,2,29,1,6,4,3,5,3
+transformer,0,rebuild,1,27,1,6,3,3,2,3
+transformer,16,continuous,7,13,1,,25,12,9,5
+transformer,16,rebuild,10,13,2,,25,14,11,4
