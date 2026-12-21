@@ -1,0 +1,7 @@
+# A47 | Independent speed control
+
+Owner approved 21 December. Frozen A46 velocity checkpoints, no training or deployment. Budget 16 GPU minutes, 35 elapsed minutes, three short Claude Code reviews. Cache replies under runs/outputs/A47. Use 32 validation prefixes outside A39, A42, A45 and FID selection, balanced by starting movement. Repeat identical draws at target forward velocities 0, 0.5 and 1 m/s on each caption. Primary neutral caption "a person", secondary movement cue "a person moves", positive reference "a person walks forward in a straight line". Seed 2026.
+
+Measure forward velocity on the final 64 of 80 generated frames at 20 fps. Count strict increases across all three targets, endpoint speed gain, and both endpoints achieved on a single prefix (horizontal speed below 0.30 at zero and forward velocity above 0.50 at one). Report error versus target and comparisons within each caption. Absent speed is equivalent to 0.5 for this adapter. No claim of caption-independent control from endpoint direction alone.
+
+Closed 21 December. Claude Code Pro supplied three cached replies under runs/outputs/A47 (input.json, metrics.json and interpret.json). Checked actual split membership and reported the starting-state breakdown. The primary caption contains no action. The phrase "a person moves" cues movement. The direction of a matched speed change alone does not demonstrate control. No pending questions or live jobs.
