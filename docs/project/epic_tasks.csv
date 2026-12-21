@@ -404,3 +404,4 @@ A38-T2,A38,done,gpu,-,Compare reset and continuation,Verify shared motion and no
 A38-T3,A38,done,gpu,-,Train matched short pilots,Pass real gates and run both four-pass arms,Four overfit checks passed. Timed live Mamba 1 and Transformer 0 of 32. No weights saved.,A38-T2,2026-12-21
 A38-T4,A38,done,me,-,Audit motion quality,Count walk and standing plus slide jerk and jumps,A38/contrasts.csv and cases.csv. CPU decoding matched all 960 threshold classifications.,A38-T3,2026-12-21
 A38-T5,A38,done,me,-,Decide length extension,Apply joint criterion before extending,No extension. Both models missed the paired improvement gate. See A38/report.md.,A38-T4,2026-12-21
+A38-T6,A38,done,gpu,-,Compare six history lengths and prompt positions,Verify endpoints and compare paired response and motion costs,9211663. Matched endpoints. Four tokens before request Mamba 21/32 Transformer 4/32. No shared pass. See A38/history.md,A38-T5,2026-12-21

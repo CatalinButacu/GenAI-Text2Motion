@@ -79,3 +79,63 @@ With the state retained, timed training lost one Mamba success and gained none a
 Clearing the state increased movement at a cost. With frozen weights, mean sliding under the walking request rose from 0.179 to 0.327~m/s for Mamba and from 0.123 to 0.377~m/s for the Transformer. A nearly stationary response can achieve a low sliding score while failing the instruction. We therefore interpret sliding alongside the response counts.
 
 The pilot did not meet the criterion for extending training to longer sequences. The four overfit checks establish that the models can fit one example. They cannot establish that the models learned a general rule for changing actions.
+
+\clearpage
+\section{How much motion should cross an instruction change?}
+\label{sec:history}
+Clearing the generator state removed both the old caption and the motion that followed it. To separate these inputs, we returned to the original frozen generators and the same 32 standing histories. We rebuilt each state from a suffix of the previous motion. At ten tokens per second, the six lengths in Table~\ref{tab:suffix} span zero to four seconds. The decoder retained its usual eight tokens in every condition.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Successful walk and stand pairs out of 32. The input order runs from left to right. Motion denotes the retained tokens. Old and new denote the standing caption and the requested action.}
+\label{tab:suffix}
+\begin{tabular}{lrrrrrr}
+\hline
+Order & 0 & 2 & 4 & 8 & 16 & 40 \\
+\hline
+\multicolumn{7}{l}{Mamba} \\
+Old, motion, new & 15 & 13 & 9 & 9 & 12 & 2 \\
+Motion, new & 16 & 20 & 21 & 13 & 8 & 6 \\
+New, motion & 16 & 5 & 1 & 1 & 0 & 0 \\
+\hline
+\multicolumn{7}{l}{Transformer} \\
+Old, motion, new & 3 & 1 & 1 & 2 & 1 & 0 \\
+Motion, new & 18 & 9 & 4 & 2 & 1 & 0 \\
+New, motion & 18 & 4 & 4 & 1 & 3 & 0 \\
+\hline
+\end{tabular}
+\end{table}
+
+At zero tokens the first order retains the old caption. The other two orders reduce to the same full reset. Both reproduced the saved reset answers exactly. Keeping the old caption and all 40 tokens before inserting the new request also reproduced every continuous answer. These endpoints check that the reconstruction used the intended histories and draws.
+
+The Transformer was sensitive to the preceding caption even without motion. Asking it to process the standing caption immediately before the new instruction reduced paired success from 18 to 3. Mamba changed from 16 to 15. The extra caption also shifts the position of the new instruction. This comparison cannot isolate the meaning of the old text from the effect of inserting another position.
+
+\clearpage
+\subsection{The same four tokens in two positions}
+With four retained tokens and no old caption, Mamba produced 21 successful pairs when the new request came last and one when it came first. All 21 successes with the request last were losses with the request first. One other draw changed in the opposite direction. For the Transformer both orders produced four successes, but no draw succeeded in both orders.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Walking responses with four retained tokens and no old caption, compared with a full reset. Velocity is the median forward speed and slide is the mean foot sliding speed, both in m/s. Jerk is the mean at the transition in cm per frame cubed.}
+\label{tab:placement}
+\begin{tabular}{llrrr}
+\hline
+Generator & Input order & Velocity & Jerk & Slide \\
+\hline
+Mamba & Full reset & 0.482 & 1.374 & 0.327 \\
+ & Motion, new & 0.663 & 2.159 & 0.384 \\
+ & New, motion & $-0.001$ & 0.242 & 0.144 \\
+Transformer & Full reset & 0.564 & 1.375 & 0.377 \\
+ & Motion, new & 0.002 & 1.641 & 0.240 \\
+ & New, motion & 0.001 & 0.278 & 0.118 \\
+\hline
+\end{tabular}
+\end{table}
+
+Against a full reset, placing the request after four tokens gained ten Mamba pairs and lost five. The higher response count came with more sliding and greater onset jerk. The same change lost 14 Transformer pairs and gained none. These differences concern the same draws across many settings. The largest observed count needs an independent check before it can guide a deployment choice.
+
+We required one shared setting to improve paired success over continuous generation for both models without increasing standing misses, onset jerk, sliding or jumps. Only placing the request before two tokens met the criterion for Mamba alone. The Transformer qualified with the old caption and two tokens before the request, or the request before four tokens with no old caption. No setting met the criterion for both models.
+
+Starting a sequence with motion also departs from the caption-first training format. The order comparison identifies a sensitivity to the input sequence. It leaves open whether deliberate training on that sequence would preserve the response advantage while reducing the motion cost.
