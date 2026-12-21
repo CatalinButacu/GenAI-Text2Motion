@@ -1,0 +1,7 @@
+model,supplied,n,onset,later,both_windows,median_forward,stand,walk_under_stand,both_prompts
+raw,0,37,37,37,37,0.8146957797763738,,,
+reconstructed,0,37,37,37,37,0.7745650993614815,,,
+mamba,0,37,15,1,1,0.2202073847440318,29,0,1
+mamba,16,37,,11,,0.4089742183689673,15,4,3
+transformer,0,37,6,1,1,0.1377351192777246,27,0,1
+transformer,16,37,,10,,0.32603319713264794,13,4,2
