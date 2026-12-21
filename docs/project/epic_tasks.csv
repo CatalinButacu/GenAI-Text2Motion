@@ -416,3 +416,6 @@ A40-T1,A40,done,gpu,-,Compare short histories,Measure four history lengths on bo
 A40-T2,A40,done,gpu,-,Train paired caption scores,Pass both gates and measure validation FID,100% gates. FID 8.36 to 9.57 and 12.56 to 18.30. runs/outputs/A40/adapt-result.json,A40-T1,2026-12-21
 A40-T3,A40,done,gpu,-,Replay matched prefixes,Verify native replay and measure 32 fresh pairs per setting,Exact replay. Best adapted paired 6 Mamba and 0 Transformer. docs/project/directions/A40/held.csv,A40-T2,2026-12-21
 A40-T4,A40,done,architect,-,Gate integration,Deploy only if all quality and steering gates pass,No eligible candidate. Keep Studio registry. docs/project/directions/A40/results.md,A40-T3,2026-12-21
+A41-T1,A41,done,gpu,-,Sample frozen continuations,Verify four branches per action on 32 seeds for both models and contexts,1024 outcomes. Prefix audit passed. runs/outputs/A41/complete,A40-T4,2026-12-21
+A41-T2,A41,done,eval,-,Rank before suffix generation,Compare first draw and chosen and available outcomes,Zero chosen walks. Only Mamba at four tokens had walks on 4 seeds. docs/project/directions/A41/summary.csv,A41-T1,2026-12-21
+A41-T3,A41,done,architect,-,Gate integration,Check p95 below 800 ms and steering and physical costs,360 to 572 ms. No steering gain. Keep default. docs/project/directions/A41/results.md,A41-T2,2026-12-21
