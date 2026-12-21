@@ -1,5 +1,12 @@
 # Parallel thesis work
 
+## Owner priority | 21 December 2026
+
+Develop the strongest validated English text-to-motion generator for the existing Studio presentation app. The same trained model must drive the existing neutral, male and female SMPL-X bodies. Assess prompt following, motion quality, continuity and streaming performance on matched examples. Track generator errors separately from avatar fitting errors. Document the checkpoint, tokenizer and settings shown in Studio and how they relate to the dissertation evidence.
+
+A49 is closed and isolated. Do not spend further training or demo effort on retrieval, playback or separate viewers unless the owner explicitly reopens them. Keep historical evidence intact. The next model work should reconcile the Studio A1/FSQ registry with the A34/RVQ submission evidence and check the actual live avatar path before selecting a training baseline.
+
+
 Codex maintains this note and verifies evidence before updating the project records. Check the latest owner instructions first. This review grants no experiment approval.
 
 ## Claude / Q4-01 / Closed and verified
