@@ -399,3 +399,8 @@ A37-T8,A37,done,gpu,-,Test conditional recall at 600 seconds,Verify 16 matched p
 A37-T9,A37,done,gpu,-,Compare direct and opening-reference requests at 600 s,Verify 16 matched pairs per model and identical replay tokens,cbc9f07 676.5 s. Both models 0/16 on all prompts. Replay identical. See late-scores.csv,A37-T8,2026-12-21
 A37-T10,A37,done,gpu,-,Compare delays and motion histories,Verify all seven delays and matched 594 s replay for both models,1051213 elapsed 1460.4 s. Standing 4 s Mamba 1/16 Transformer 4/16. Replay matched. See delay-summary.csv,A37-T9,2026-12-21
 A37-T11,A37,done,me,-,Audit the training strategy,Compare both training manifests and input paths with streaming conditions,Both 196 frames and one prefix. All 100 order hashes matched. docs/project/directions/A37/training-audit.md,A37-T9,2026-12-21
+A38-T1,A38,done,gpu,-,Test short switches,32 matched fresh draws per model,7350583. Frozen strict paired Mamba 2 and Transformer 0 of 32,A37-T11,2026-12-21
+A38-T2,A38,done,gpu,-,Compare reset and continuation,Verify shared motion and no-request controls,Reset 16 and 18 of 32. No spontaneous walking. A38/summary.csv,A38-T1,2026-12-21
+A38-T3,A38,done,gpu,-,Train matched short pilots,Pass real gates and run both four-pass arms,Four overfit checks passed. Timed live Mamba 1 and Transformer 0 of 32. No weights saved.,A38-T2,2026-12-21
+A38-T4,A38,done,me,-,Audit motion quality,Count walk and standing plus slide jerk and jumps,A38/contrasts.csv and cases.csv. CPU decoding matched all 960 threshold classifications.,A38-T3,2026-12-21
+A38-T5,A38,done,me,-,Decide length extension,Apply joint criterion before extending,No extension. Both models missed the paired improvement gate. See A38/report.md.,A38-T4,2026-12-21

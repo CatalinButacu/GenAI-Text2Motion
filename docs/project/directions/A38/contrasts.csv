@@ -1,0 +1,7 @@
+model,arm,state,control,control_state,wins,losses,paired_delta,stand_delta,jerk_delta,slide_delta,jump_delta,pass
+mamba,frozen,reset,frozen,live,14,0,14,0,-1.0796102173626423,0.14768102656663615,0.0,False
+mamba,timed,live,independent,live,0,1,-1,0,-0.7166439220309258,-0.045408804826238075,0.0,False
+mamba,timed,live,frozen,live,0,1,-1,0,-0.6273277029395103,-0.021287547840369708,0.0,False
+transformer,frozen,reset,frozen,live,18,0,18,-1,-0.4662784496322274,0.25325738464366865,0.0,False
+transformer,timed,live,independent,live,0,0,0,0,-0.43646923545747995,0.004528314095098129,0.0,False
+transformer,timed,live,frozen,live,0,0,0,-1,-0.41401983704417944,0.017178085863533532,0.0,False

@@ -1,0 +1,81 @@
+\clearpage
+\section{Can the avatar switch within eight seconds?}
+\label{sec:shortswitch}
+The first request in the delay experiment came after ten seconds. Both generators had trained on clips of at most 9.8 seconds. To test switching inside that duration we shortened the entire trial to eight seconds. We drew 32 new sampling seeds without screening for successful openings. For each seed and model we generated four seconds under a standing caption and saved the motion tokens.
+
+At the midpoint we compared three ways to continue. The first inserted a new instruction into the running generator. The second cleared the generator state and started from the new instruction. In both cases the decoder received the same last eight motion tokens. The third continued from the original state without adding text. All branches used the same sampling draws for the remaining four seconds.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Direct instructions at four seconds, with 32 paired draws per generator. Walking requires forward velocity above 0.50~m/s and standing below 0.30~m/s. The last column requires both on the same draw.}
+\label{tab:shortswitch}
+\begin{tabular}{llrrr}
+\hline
+Generator & State at request & Walk & Stand & Both \\
+\hline
+Mamba & Retained & 2 & 32 & 2 \\
+Mamba & Cleared & 16 & 32 & 16 \\
+Transformer & Retained & 0 & 32 & 0 \\
+Transformer & Cleared & 19 & 31 & 18 \\
+\hline
+\end{tabular}
+\end{table}
+
+Neither generator crossed the walking threshold on any of the 32 continuations without a request. Clearing the state gained 14 successful pairs for Mamba and 18 for the Transformer. No previously successful pair was lost. The comparison also held below the threshold. On the walking branch, clearing the state increased forward velocity on 29 Mamba draws and 31 Transformer draws.
+
+Median forward velocity under the walking instruction rose from 0.002 to 0.482~m/s for Mamba and from 0.001 to 0.564~m/s for the Transformer. A generator could therefore respond more strongly after a reset even when its movement still fell short of the walking criterion.
+
+\clearpage
+\subsection{Training on a change of instruction}
+We next tested whether the models could learn the switch by seeing a second caption during training. We used 32 eight-second crops from distinct training clip identifiers, excluding mirrored copies. In the first half, mean horizontal root speed was below 0.16~m/s. The second half contained 16 examples of forward movement and 16 examples of low root motion. The labels describe the root. A person can still gesture or turn while remaining in place.
+
+We encoded each full crop once with the frozen tokenizer. Both training conditions used the same 80 motion tuples and two text prefixes. The first caption described standing. The second requested walking forward or standing still according to the measured movement. The two conditions differed in what the model could use to predict the second half.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Training inputs for the second half of a crop. Both conditions also predict the first 40 motion tuples from the standing prefix.}
+\label{tab:switchtraining}
+\begin{tabular}{p{.22\linewidth}p{.64\linewidth}}
+\hline
+Condition & Information available at the second instruction \\
+\hline
+Independent & The generator starts a new sequence with the second text prefix. It receives no earlier generator state. \\
+Timed & The generator receives the second text prefix immediately after the first 40 motion tuples and retains the preceding state. \\
+\hline
+\end{tabular}
+\end{table}
+
+The second prefix predicted the first tuple of the response. The loss covered motion indices only. We first checked that each generator could fit one recorded transition under each condition. All four checks reached at least 99\% index accuracy and cross-entropy below 0.05. We restored the original weights after each check.
+
+We then updated the generator with AdamW at a learning rate of 0.00002 for four passes over the 32 crops, with eight crops per batch. These 16 updates used the same example order in both conditions. We kept the text encoder and tokenizer fixed. We evaluated the final weights directly without choosing among intermediate checkpoints. The small sample and single training seed limit this comparison to a development pilot.
+
+\clearpage
+\subsection{Did the trained models respond more reliably?}
+For each model we replayed its 32 original standing histories under the frozen and updated weights. This kept the movement before the request fixed. We required the timed update to improve paired success over both alternatives in each generator without more standing misses, greater onset jerk, greater sliding or additional root jumps.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Successful pairs out of 32 with retained and cleared state. The final two columns describe the walking branch with retained state. Onset jerk is measured in cm per frame cubed and foot sliding in m/s.}
+\label{tab:switchpilot}
+\begin{tabular}{llrrrr}
+\hline
+Generator & Training & Retained & Cleared & Jerk & Slide \\
+\hline
+Mamba & Frozen & 2 & 16 & 2.454 & 0.179 \\
+Mamba & Independent & 2 & 17 & 2.543 & 0.203 \\
+Mamba & Timed & 1 & 21 & 1.826 & 0.158 \\
+Transformer & Frozen & 0 & 18 & 1.841 & 0.123 \\
+Transformer & Independent & 0 & 19 & 1.863 & 0.136 \\
+Transformer & Timed & 0 & 19 & 1.427 & 0.140 \\
+\hline
+\end{tabular}
+\end{table}
+
+With the state retained, timed training lost one Mamba success and gained none against either comparison. For the Transformer, one walking response passed after timed training, but the corresponding standing response failed. The number of successful pairs remained zero. Both generators showed lower onset jerk after timed training. The Transformer also showed more sliding. We observed no horizontal root step above 0.25~m on the walking branches.
+
+Clearing the state increased movement at a cost. With frozen weights, mean sliding under the walking request rose from 0.179 to 0.327~m/s for Mamba and from 0.123 to 0.377~m/s for the Transformer. A nearly stationary response can achieve a low sliding score while failing the instruction. We therefore interpret sliding alongside the response counts.
+
+The pilot did not meet the criterion for extending training to longer sequences. The four overfit checks establish that the models can fit one example. They cannot establish that the models learned a general rule for changing actions.

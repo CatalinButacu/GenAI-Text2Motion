@@ -65,7 +65,9 @@ A training caption can describe several actions. The generator still receives th
 
 At two frames per motion token the longest training crop covers 98 motion steps. Even the earliest delayed request follows 100 motion steps. The first measured loss of control could therefore reflect the switch itself, the position of the request, or the preceding motion. The present data cannot assign a causal effect to any one of these factors.
 
-One way to separate them is to fit a complete switch inside 9.8 seconds. Four seconds of standing followed by a four-second walking response would leave the full trial inside the training duration. A matched continuation without a request would measure spontaneous walking. A second comparison could present the same final standing tokens after a long history and after rebuilding a short state. These controls would guide the choice between training on timed changes and extending the context.
+The eight-second comparison in Section~\ref{sec:shortswitch} shows that the difficulty can arise within the training duration. Clearing the state changes both the available history and the position at which the new text enters the generator. It restores the familiar pattern of a caption at the start of a sequence. The experiment cannot distinguish the effect of removing the standing history from the effect of restoring that familiar position.
+
+In the training pilot, the timed examples came from recorded motion while the evaluation histories came from the generators. The low-motion labels also cover different poses and gestures. These differences, together with the small update budget, limit the conclusion. The result applies to this particular adaptation procedure. It leaves open how well a larger set of annotated changes would transfer to generated histories.
 
 \section{Limits of the system test}
 \subsection{Two interrupted runs}
