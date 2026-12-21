@@ -425,3 +425,6 @@ A42-T3,A42,done,eval,-,Separate onset from sustained response,Count late success
 A43-T1,A43,done,architect,-,Prepare isolated uninterrupted arm,Review prefill and cache external proposals,Four tool-disabled replies cached. docs/project/directions/A43/relay.md,A42-T3,2026-12-21
 A43-T2,A43,done,gpu,-,Compare rebuilds against continuous decoding,Match first eight tokens and reproduce A42 controls,592 cases including 296 matched controls. runs/outputs/A43/measures.csv,A43-T1,2026-12-21
 A43-T3,A43,done,eval,-,Trace onset decay,Compare blocks and paired gains against losses,Continuous late counts 1 and 2 or 11 and 7 with supplied steps. Keep defaults. docs/project/directions/A43/results.md,A43-T2,2026-12-21
+A44-T1,A44,done,architect,-,Design matched history controls,Isolate prefixes and reuse identical draws,Four Claude replies cached. docs/project/directions/A44/relay.md,A43-T3,2026-12-21
+A44-T2,A44,done,gpu,-,Compare three histories,Score all blocks and reproduce A43,2072 rows and 296 replay matches. runs/outputs/A44/measures.csv,A44-T1,2026-12-21
+A44-T3,A44,done,eval,-,Design corrective trial,Check response under both prompts and specify controls,Last refreshed walk 27 and 20 but paired zero each. docs/project/directions/A44/results.md,A44-T2,2026-12-21
