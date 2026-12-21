@@ -1,0 +1,7 @@
+model,context,body,error_cm
+mamba,1,neutral,6.3
+mamba,1,male,6.4
+mamba,1,female,5.8
+transformer,1,neutral,4.5
+transformer,1,male,3.8
+transformer,1,female,5.4

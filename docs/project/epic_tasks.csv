@@ -450,3 +450,7 @@ A50-T4,A50,done,data,-,Audit examples and context,Disjoint train and validation,
 A50-T5,A50,done,training,-,Train paired pilots,Pass overfit and validate after five epochs,Gates at updates 9 and 20. Both checkpoints reloaded. runs/outputs/A50/paired-result.json,A50-T4,2026-12-21
 A50-T6,A50,done,eval,-,Compare steering and full strict scores,670 segments per RVQ model and 32 paired switches,Reset increased walking and jerk across all four. docs/project/directions/A50/results.csv,A50-T5,2026-12-21
 A50-T7,A50,done,render,-,Check three SMPL-X bodies,Six finite streams and 18 finite moving mesh samples,1280 frames each. Eight-frame samples on neutral male and female. runs/outputs/A50/avatars-result.json,A50-T3 A50-T6,2026-12-21
+A51-T1,A51,done,eval,-,Screen retention,Seven settings per pilot on 32 draws,Both selected one token. docs/project/directions/A51/scores.csv,A50-T7,2026-12-21
+A51-T2,A51,done,eval,-,Confirm switching,64 disjoint paired draws per pilot,Both cues passed 25 and 18 versus 3 each at 16 tokens. docs/project/directions/A51/trials.csv,A51-T1,2026-12-21
+A51-T3,A51,done,eval,-,Quantify trade-offs,Paired intervals and model contrasts,Jerk lower than reset in both. Mamba sliding uncertain. docs/project/directions/A51/contrasts.csv and models.csv,A51-T2,2026-12-21
+A51-T4,A51,done,render,-,Fit transition samples,Six finite moving SMPL-X meshes,All passed. docs/project/directions/A51/fits.csv,A51-T2,2026-12-21
