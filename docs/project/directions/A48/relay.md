@@ -1,0 +1,11 @@
+# A48 | Separate root trajectory and body
+
+Approved exploratory prototype. Predict a straight root path independently using initial heading and speed from history, requested 0 or 1 m/s and bounded acceleration. Feed each predicted 0.8 s mean forward velocity to frozen A46 through its learned speed input. Compare frozen original Studio, A46 constant, planned input alone, trajectory substitution, and planned input with a contact-constrained root solver. Use identical motion prefixes, prompts and draws. No training, no deployment, no held-out test. Budget 20 GPU minutes, 35 elapsed minutes, four short Claude Code reviews. Use only this brief and supplied excerpts. No tools. Cache by role in runs/outputs/A48.
+
+## Evaluation before inspecting results
+
+Use four seconds of free generation, A45 start/stop thresholds after the first 0.8 seconds and the recorded A42 forward-travel clips as a reference check. Each independently predicted velocity profile ramps toward the request at up to 1.5 m/s². Feed the block mean into A46 before predicting the next eight tokens. Compare the original model and constant A46 with planned input alone and two alternative root translations of the same planned poses. Preserve the observed frames. The solver minimizes per-frame squared path velocity error plus a weight of six on mean squared grounded foot velocity and 1.5 on squared change in root velocity. Estimate stance at low foot height and low vertical speed. This is a soft contact constraint.
+
+Count both requests passing on the same prefix. Require a walk with at least two alternations of the leading ankle beyond ±0.10 m and mean grounded foot sliding no more than 0.25 m/s as an additional diagnostic. Report the component counts and reference performance. This heuristic does not certify realistic gait. Root-only correction cannot create step cycles. No turn commands, test access or model changes.
+
+Closed 21 December. Claude Code Pro reviews are cached in runs/outputs/A48 as contact.json, design.json, eval.json and interpret.json. The latter understated Transformer walk-only gait passes and misstated alternation counts. Use the verified summary tables. No pending clarifications. No live jobs.

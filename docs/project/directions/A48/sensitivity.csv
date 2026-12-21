@@ -1,0 +1,11 @@
+model,arm,limit,speed_and_alternation,reference_slide_pass,paired_reference_pass
+mamba,original,0.5331945419311522,5,5,4
+mamba,constant,0.5331945419311522,12,11,8
+mamba,planned,0.5331945419311522,8,8,5
+mamba,path,0.5331945419311522,11,1,1
+mamba,contact,0.5331945419311522,6,4,4
+transformer,original,0.5331945419311522,0,0,0
+transformer,constant,0.5331945419311522,4,3,2
+transformer,planned,0.5331945419311522,7,6,5
+transformer,path,0.5331945419311522,10,0,0
+transformer,contact,0.5331945419311522,5,5,4
