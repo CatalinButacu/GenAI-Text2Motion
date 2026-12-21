@@ -62,4 +62,4 @@ theme:
     plot_lines: [0.42, 0.66, 1.0, 1.0]
     plot_histogram: [0.42, 0.66, 1.0, 1.0]
 
-model_registry: configs/studio_models.yaml
+model_registry: configs/studio_thesis.yaml

@@ -29,10 +29,10 @@ The two models are different only in the sequence mixer.
 The studio shows the motion while the model generates it. Type a caption in the prompt bar.
 
 ```bash
-text2motion studio --config configs/generator/a1/long_a1_120.yaml --model mamba
+text2motion studio --config configs/generator/studio_a34/rvq.yaml --model mamba
 ```
 
-Use `--model transformer` to try the other entry in `configs/studio_models.yaml`.
+The short names `mamba` and `transformer` select the locked A34 generators with their RVQ tokenizer and A34 normalization files. Use the exact versioned keys in `configs/studio_thesis.yaml` for older A1 models. Leave avatar skin enabled to fit live motion to the selected neutral, male or female SMPL-X body.
 Studio starts the generation service in a second process. Motion runs at 20 frames per
 second and the viewer caps display at 30 FPS. In live mode, change the prompt while
 the stream is running. Set `live.steps` in `configs/studio.yml` to 20 for a two-second preview.
