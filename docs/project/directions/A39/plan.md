@@ -1,0 +1,8 @@
+# A39 | Studio training pilot
+
+The owner requested a training run for the working demo. Keep this exploratory adaptation separate from the dissertation experiments. Budget 30 GPU minutes, 45 minutes total, zero external calls. Keep the existing Studio registry and checkpoints intact.
+
+1. Use both A1 entries in configs/studio_models.yaml, the registered FSQ tokenizer, seed 2026, TF32, and the live service cadence. Train on 192 crops from train_legal and log validation cross-entropy on 32 disjoint validation crops. Balance starts, stops, continued movement and low motion. Labels reflect root speed, not whole-body pose.
+2. Verify each model can overfit one real example before adapting either. Restore the original weights, then fine-tune the generator with the text encoder and tokenizer frozen. Feed the new text plus 16 recent tokens and supervise only the next eight motion tokens. Run five epochs, AdamW at 0.00002, batch 16. Check validation FID at epoch five against the original on the same validation sample. Patience ten checks, CE patience zero. No test access, selection by validation FID only. Save experimental weights separately.
+3. Use the actual stream generator and shared random draws to test four seconds of standing followed by a walk or stand request. Compare original and adapted weights with default context and context cleared only at the switch. Score walking above 0.50 m/s and standing below 0.30 m/s on frames 10 through 69 after the change. Compare transition jerk and sliding. Do not promote a candidate with worse validation FID or physical costs. Keep all demo alternatives opt-in.
+4. Repair stale launch instructions and test the working local launch path. No GUI takeover, public action or thesis claim change.
