@@ -11,7 +11,7 @@ Neither frozen A46 model reliably followed the requested speeds. Under "a person
 | Transformer | a person moves | 0.098 / 0.135 / 0.070 | 13 | 4 | 0 |
 | Transformer | explicit forward walk | 0.114 / 0.175 / 0.248 | 21 | 10 | 3 |
 
-Each count is out of 32 matched prefixes. Under the primary caption, Mamba passed both thresholds on 1/16 low-motion starts and 4/16 moving starts. Transformer passed on 0/16 and 2/16. The corresponding changes in mean forward velocity were +0.043 and +0.233 m/s for Mamba, and -0.061 and +0.104 m/s for Transformer. These are exploratory subgroups with one draw per clip.
+Each count is out of 32 matched prefixes. Under the primary caption, Mamba passed both thresholds on 1/16 low-motion starts and 4/16 moving starts. Transformer passed on 0/16 and 2/16. The corresponding changes in mean forward velocity were +0.043 and +0.234 m/s for Mamba, and -0.061 and +0.104 m/s for Transformer. These are exploratory subgroups with one draw per clip.
 
 The [summary](summary.csv) uses state 0 for mean horizontal root speed at most 0.24 m/s during the preceding second and 1 for at least 0.55 m/s. Endpoint gain is the mean within-prefix difference in achieved forward velocity between targets 1 and 0. Strict increases require both successive differences to be positive on that prefix. Passing both thresholds requires horizontal speed below 0.30 at zero and forward velocity above 0.50 at one. This is less demanding than reaching the requested speed. The model maps absent speed to the midpoint. The three captions and repeated draws do not constitute independent samples.
 

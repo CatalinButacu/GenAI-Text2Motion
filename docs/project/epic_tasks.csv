@@ -434,3 +434,6 @@ A45-T3,A45,done,eval,-,Check free generation and deployment,Compare paired respo
 A46-T1,A46,done,architect,-,Add experimental velocity projection,Verify neutral equivalence and command shapes,Two tests passed. docs/project/directions/A46/control.py,A45-T3,2026-12-21
 A46-T2,A46,done,gpu,-,Train matched generator pairs,Pass gates and compare epoch five validation against originals,Four gates passed. Six generic FID and CE results in runs/outputs/A46/velocity-result.json,A46-T1,2026-12-21
 A46-T3,A46,done,eval,-,Isolate speed response,Compare fixed-caption draws and check integration criteria,24 of 32 faster under walk each. Paired 10 and 3. No promotion. docs/project/directions/A46/results.md,A46-T2,2026-12-21
+A47-T1,A47,done,data,-,Build independent steering set,Exclude earlier windows and FID cases,16 low and 16 moving prefixes. docs/project/directions/A47/fresh.csv,A46-T3,2026-12-21
+A47-T2,A47,done,gpu,-,Replay frozen checkpoints,Verify matched draws at 0 and 0.5 and 1 m/s,576 outputs. runs/outputs/A47/replay-result.json,A47-T1,2026-12-21
+A47-T3,A47,done,eval,-,Check response by starting state,Measure both thresholds and monotonic response,Primary caption paired 5 and 2. Strict increases 9 and 5. docs/project/directions/A47/results.md,A47-T2,2026-12-21
