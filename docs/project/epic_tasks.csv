@@ -428,3 +428,6 @@ A43-T3,A43,done,eval,-,Trace onset decay,Compare blocks and paired gains against
 A44-T1,A44,done,architect,-,Design matched history controls,Isolate prefixes and reuse identical draws,Four Claude replies cached. docs/project/directions/A44/relay.md,A43-T3,2026-12-21
 A44-T2,A44,done,gpu,-,Compare three histories,Score all blocks and reproduce A43,2072 rows and 296 replay matches. runs/outputs/A44/measures.csv,A44-T1,2026-12-21
 A44-T3,A44,done,eval,-,Design corrective trial,Check response under both prompts and specify controls,Last refreshed walk 27 and 20 but paired zero each. docs/project/directions/A44/results.md,A44-T2,2026-12-21
+A45-T1,A45,done,data,-,Match transitions and audit compatible histories,Verify balanced train windows and fresh steering set,128 training and 32 steering. Used 28 and 25 mixed histories. runs/outputs/A45,A44-T3,2026-12-21
+A45-T2,A45,done,gpu,-,Train real and mixed twins,Pass gates and compare epoch five validation against originals,Four gates passed. Six FID and CE results in runs/outputs/A45,A45-T1,2026-12-21
+A45-T3,A45,done,eval,-,Check free generation and deployment,Compare paired responses and motion criteria,Paired Mamba 2 8 9 and Transformer 0 5 3. No promotion. docs/project/directions/A45/results.md,A45-T2,2026-12-21

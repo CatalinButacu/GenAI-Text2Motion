@@ -15,3 +15,5 @@ Train both arms with identical order, AdamW at 0.000002 and 40 steps from the or
 Fresh validation consists of 16 low-motion and 16 moving prefixes outside A39 windows, A42 starts and the first 128 FID clip IDs. Score matched draws under both captions on the final 64 of 80 generated frames after 16 frames of braking time. Walk needs mean forward velocity above 0.50 m/s. Stand needs horizontal speed below 0.30 m/s. Paired requires both on the same prefix. Require a strict increase against both controls and zero regression for starts, stops, FID, seam jerk and sliding. No test access.
 
 Claude Code Pro reviewers supplied data.json, training.json and eval.json in runs/outputs/A45. Numeric tolerances, separation and counts verified locally. Preserve approved braking time and patience rules. Cache role replies and request clarification only for missing evidence.
+
+Closed 21 December. interpret.json suggested checking both initial states separately. Verified from the per-clip outputs and recorded in results.md. All four replies are cached and no clarification is pending. The two jobs exited. Retain the original Studio registry.
