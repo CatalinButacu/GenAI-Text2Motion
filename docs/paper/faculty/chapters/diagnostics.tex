@@ -112,3 +112,61 @@ All 27,000 chunks arrived at the CPU within the playback budget. The maximum was
 Peak persistent storage for the continuous Transformer rose from 12,330,752 bytes in minute one to 61,646,592 in minute five and 123,291,392 in minute ten. Continuous Mamba peaked at 769,984 bytes in each of those minutes. The growing cache therefore had a measurable storage cost even while both models met the local deadline. These counts exclude model weights and temporary allocations.
 
 Each condition reproduced its entire token sequence across the three passes. Repeating the same sampling draws allowed us to measure timing variation while holding motion fixed. The repetitions provide no additional independent evidence about motion quality.
+
+\clearpage
+\section{A single request after ten minutes}
+\label{sec:conditional}
+The first calibration left a narrower question open. If both generators can walk and stand on request for a given draw, can they reproduce that difference after the same intervening motion? We kept the original 16 histories in reserve. Before observing any new outputs, we fixed an ordered list of 64 fresh sampling seeds, the selection rule and the decision thresholds.
+
+\subsection{Which histories entered the test?}
+For each seed we generated a six-second opening for each instruction, using identical sampling draws for the two instructions. We measured forward velocity over frames 10 through 69, counting from zero. The walking branch had to exceed 0.50~m/s and the standing branch had to fall below 0.30~m/s. The latter threshold alone cannot distinguish standing from walking backwards.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Joint eligibility on 64 new draws. Each entry counts seeds. A pass requires both opening instructions to meet their respective thresholds.}
+\label{tab:entry}
+\begin{tabular}{lrrr}
+\hline
+& Transformer passed & Transformer failed & Total \\
+\hline
+Mamba passed & 24 & 16 & 40 \\
+Mamba failed & 10 & 14 & 24 \\
+\hline
+Total & 34 & 30 & 64 \\
+\hline
+\end{tabular}
+\end{table}
+
+Using each model's successful openings separately would have compared different sets of histories. We took the first 16 joint successes in the fixed order. The other eight eligible draws did not enter the delayed comparison. Eligibility depended only on the opening. The experiment would have stopped if fewer than 16 draws had qualified.
+
+\subsection{Separating the opening from recent motion}
+Within each pair we replayed identical tokens from a four-second standing sequence until the stream reached 600 seconds. We then asked the generator to repeat the action once and scored the next four seconds using the opening thresholds. One control continued without a request. Another reconstructed the state from the recent neutral context and received the same request. The first control tests whether a difference appears spontaneously. The second tests whether the visible recent motion alone suffices.
+
+\clearpage
+\subsection{Which part of the contrast disappeared?}
+All 16 selected pairs passed at the opening for both generators. Reversing the order of the opening captions and restoring the original labels reproduced the scores. Within each pair, the reset branches produced identical token sequences. These checks reduce the risk of a label error or residual history in the reset control.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Successful walk versus stand pairs out of 16 selected histories. The opening row reflects selection. The remaining rows use the same draws after ten minutes.}
+\label{tab:delayed}
+\begin{tabular}{lrr}
+\hline
+Condition & Mamba & Transformer \\
+\hline
+Explicit opening & 16 & 16 \\
+Continuous history with request & 0 & 0 \\
+Continuous history without request & 0 & 0 \\
+Reset with request & 0 & 0 \\
+Reset without request & 0 & 0 \\
+\hline
+\end{tabular}
+\end{table}
+
+In the continuous branch with a request, every standing response fell below 0.30~m/s. No walking response exceeded 0.50~m/s. The median forward velocity after a walking opening was 0.030~m/s for Mamba and less than 0.001~m/s for the Transformer. The two branches could still differ slightly. The walking branch had higher forward velocity in three Mamba pairs and seven Transformer pairs. An ordering alone would have counted these as wins.
+
+We required an improvement of at least 25 percentage points over both the continuous branch without a request and the reset branch with a request. Each paired gain also needed a positive simultaneous lower bound. We counted pairs won by the requested branch alone and pairs lost by it alone. For each of four comparisons, we subtracted the exact binomial upper bound on the loss probability from the lower bound on the win probability, allocating a one-sided tail of $0.05/8$ to each of the eight bounds.
+
+All four comparisons had zero wins, zero losses and 16 ties. Each estimated gain was zero with a simultaneous lower bound of $-27.2$ percentage points. Neither generator met the criterion. The absence of observed wins leaves considerable uncertainty about the size of a possible effect on new draws.

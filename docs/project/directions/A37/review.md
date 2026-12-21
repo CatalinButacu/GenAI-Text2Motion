@@ -10,7 +10,7 @@ Continuous Mamba mean jerk by minute was 1.978, 2.290, 2.287, 2.220, 2.203, 2.26
 
 [Cue failures](cue.csv) classify raw explicit pairs from `gpu/q4-calibration_v2.json`. The first fails at or below center plus margin and the second at or above center minus margin. All ten failed locomotion pairs missed the first threshold. One Mamba run pair also failed the second, correcting Claude's claim that standing never failed. Matched neutral inputs are identical by construction. The shifted neutral pairs also scored zero here. This does not establish a population false-positive rate of zero.
 
-## Q4-03 | Proposed conditional recall test, awaiting a separate decision
+## Q4-03 | Conditional recall protocol approved on 21 December
 
 The original shared gate failed. Preserve that outcome and the 16 reserved histories. This proposal asks a narrower question about trials where both generators reproduced the opening cue. It cannot establish recall across arbitrary prompts.
 
@@ -21,4 +21,10 @@ The original shared gate failed. Preserve that outcome and the 16 reserved histo
 
 ## Training decision
 
-Keep A35-T34 on hold. The [T54 comparison](../A35-night/T54-contrasts.csv) failed its two-family criterion. In Transformer walking, response jerk increased by 0.147 while onset jerk changed by -0.063. For Mamba walking, onset jerk and slide changed by +0.050 and +0.006 with intervals spanning zero. Use the measured estimates in place of a blanket statement that costs never increased. The replay verifies implementation consistency. It supplies no additional independent cases. No new training budget or recall launch is requested.
+Keep A35-T34 on hold. The [T54 comparison](../A35-night/T54-contrasts.csv) failed its two-family criterion. In Transformer walking, response jerk increased by 0.147 while onset jerk changed by -0.063. For Mamba walking, onset jerk and slide changed by +0.050 and +0.006 with intervals spanning zero. Use the measured estimates in place of a blanket statement that costs never increased. The replay verifies implementation consistency. It supplies no additional independent cases. No additional training is justified by this comparison.
+
+## Conditional follow-up completed
+
+The protocol and runner were frozen at ea6bb21 before screening. The runner imports the archived A37 GPU helpers and A34 models. The hashes in conditional-plan.json identify the probe files. Keep those local archives with the project. Original guard log prefix was runs/outputs/A37/gpu/conditional-20261221-110110_v2. Elapsed time was 709.9 seconds.
+
+[Screen](conditional-screen.csv) yielded 40 and 34 direct passes with 24 joint successes. The first 16 passed the opening and swapped label checks again. All matched motifs and reset answers were identical within pairs. [Scores](conditional-scores.csv) show zero strict delayed successes for either generator. [Contrasts](conditional-contrasts.csv) show no paired advantage. The original held-out set remains unused. A reference to the same action may elicit the most recent standing motion. The test leaves internal retention unresolved.

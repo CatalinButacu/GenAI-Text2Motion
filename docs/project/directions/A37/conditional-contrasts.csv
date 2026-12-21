@@ -1,0 +1,5 @@
+model,control,n,wins,losses,gain,simultaneous_lower
+mamba,continuous_no_query,16,0,0,0.0,-0.2718137047489127
+mamba,reset_query,16,0,0,0.0,-0.2718137047489127
+transformer,continuous_no_query,16,0,0,0.0,-0.2718137047489127
+transformer,reset_query,16,0,0,0.0,-0.2718137047489127

@@ -29,6 +29,18 @@ Standing also dominates the minute average. For the windowed Transformer, the hi
 
 The visible-cue and shuffled-caption controls address only part of this ambiguity. Six or seven wins in eight visible pairs show that the feature can separate the two directions even though it sometimes fails with the cue in view. The smaller mean distance for matched validation captions checks alignment on ordinary clips. Neither control establishes that the evaluator can resolve what \emph{again} means in a particular stream. The repeated opportunities for rehearsal and the possibility of persistent motion therefore limit the interpretation of even eight unanimous wins.
 
+\section{What does a request to repeat refer to?}
+Consider a stream that starts with six seconds of walking and continues with 594 seconds of standing. The final request says \emph{the person does the same action again}. Both the opening walk and the more recent standing motion offer possible referents. The scoring rule rewards the walk. A generator that continues standing can therefore miss the target even if its internal state still distinguishes the two openings.
+
+The paired design in Section~\ref{sec:conditional} addresses one part of this ambiguity. Within each pair, the recent motion tokens and the final text are identical. A systematic difference in the two answers would require some influence from earlier in the stream. Requiring a gain over the branch without a request further separates a response to the text from a difference that persisted throughout generation. Neither comparison directly measures which information remains encoded in the hidden state.
+
+The screening step also changes the population. Both generators had already demonstrated the requested contrast on the selected draws. Only 24 of the 64 candidates met that requirement. A success rate in the selected group would therefore describe a subset with unusually reliable opening motion. It would be inappropriate to apply that rate to a new viewer issuing an arbitrary instruction.
+
+\subsection{Which change deserves another training run?}
+The experiments isolate two difficulties. At 588 seconds, an explicit walking instruction rarely produced the requested response in the three-action sequence (Table~\ref{tab:lateactions}). In a separate retrieval experiment, shortening the preceding motion improved one measure of arm movement for Mamba while leaving the direction of walking nearly unchanged (Table~\ref{tab:shortcontext}). Improving the availability of the caption alone therefore offers no assurance that the avatar will execute it.
+
+A useful next comparison would put an explicit walking instruction and an unambiguous reference to the opening action at the same late position, with identical recent motion and shared sampling draws. If the explicit instruction succeeds but the reference fails, the gap would motivate work on retrieval. If both fail, the more immediate question is how the generator responds to a change in text after a long stationary interval. This distinction matters before committing to another pair of training runs.
+
 \section{Limits of the system test}
 \subsection{Two interrupted runs}
 The first generation run exhausted device memory while extending the continuous Transformer's key cache. The recovery log distinguishes the completed Mamba streams from the interrupted Transformer work. We retained the Mamba outputs and reran only the Transformer. This matters for the comparison because the recovery completed the scheduled pairs without adding independent draws.
