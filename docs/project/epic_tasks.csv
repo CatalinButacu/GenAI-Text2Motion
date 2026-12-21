@@ -405,3 +405,6 @@ A38-T3,A38,done,gpu,-,Train matched short pilots,Pass real gates and run both fo
 A38-T4,A38,done,me,-,Audit motion quality,Count walk and standing plus slide jerk and jumps,A38/contrasts.csv and cases.csv. CPU decoding matched all 960 threshold classifications.,A38-T3,2026-12-21
 A38-T5,A38,done,me,-,Decide length extension,Apply joint criterion before extending,No extension. Both models missed the paired improvement gate. See A38/report.md.,A38-T4,2026-12-21
 A38-T6,A38,done,gpu,-,Compare six history lengths and prompt positions,Verify endpoints and compare paired response and motion costs,9211663. Matched endpoints. Four tokens before request Mamba 21/32 Transformer 4/32. No shared pass. See A38/history.md,A38-T5,2026-12-21
+A38-T7,A38,done,gpu,-,Repeat four-token placement,32 fresh draws per model on three paired cues,Mamba 4 to 21 and Transformer 3 to 4. See conditioning-tests.csv,A38-T6,2026-12-21
+A38-T8,A38,done,gpu,-,Measure instruction sensitivity,Compare next-code distributions at eight distances,Walk TV at four tokens 0.175 and 0.101. See conditioning-tv.csv,A38-T6,2026-12-21
+A38-T9,A38,done,gpu,-,Test prompt reinforcement,Score periodic and additive conditioning against response and motion criteria,Repeated request 27 and 6 with higher slide and jerk. Additive hand 23 and 17 but walk 0 and 1. Hold defaults.,A38-T6,2026-12-21

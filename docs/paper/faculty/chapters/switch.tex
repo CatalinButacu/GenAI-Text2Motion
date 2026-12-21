@@ -139,3 +139,60 @@ Against a full reset, placing the request after four tokens gained ten Mamba pai
 We required one shared setting to improve paired success over continuous generation for both models without increasing standing misses, onset jerk, sliding or jumps. Only placing the request before two tokens met the criterion for Mamba alone. The Transformer qualified with the old caption and two tokens before the request, or the request before four tokens with no old caption. No setting met the criterion for both models.
 
 Starting a sequence with motion also departs from the caption-first training format. The order comparison identifies a sensitivity to the input sequence. It leaves open whether deliberate training on that sequence would preserve the response advantage while reducing the motion cost.
+
+\clearpage
+\section{Does the order effect repeat on new draws?}
+\label{sec:replication}
+We fixed the four-token comparison before generating 32 new standing histories per model. The checkpoints and captions were unchanged. We compared the same request immediately before and immediately after the retained tokens. We omitted the earlier caption in both orders. The primary outcome was a successful walk and stand pair. For each generator we used a two-sided exact binomial test on the draws where the two orders disagreed, with a threshold of 0.025 for each of the two tests.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Successful pairs out of 32 on fresh draws. First and last describe the position of the new instruction relative to four motion tokens. Wins and losses refer to placing the instruction last.}
+\label{tab:orderrepeat}
+\begin{tabular}{llrrrr}
+\hline
+Generator & Cue pair & First & Last & Wins & Losses \\
+\hline
+Mamba & Walk and stand & 4 & 21 & 18 & 1 \\
+Transformer & Walk and stand & 3 & 4 & 4 & 3 \\
+\hline
+Mamba & Run and stand & 5 & 18 & 15 & 2 \\
+Transformer & Run and stand & 3 & 7 & 5 & 1 \\
+Mamba & Left and right arm & 1 & 6 & 5 & 0 \\
+Transformer & Left and right arm & 0 & 5 & 5 & 0 \\
+\hline
+\end{tabular}
+\end{table}
+
+Mamba gained 17 walking pairs on balance ($p=0.000076$). The Transformer gained one ($p=1.00$). The Mamba result reproduced the direction of the earlier comparison on new sampling draws. The two tests do not establish an interaction between model and order. The training seed remained fixed.
+
+We also scored two exploratory cue pairs. For running we required horizontal root displacement per second above 0.60~m/s and below 0.40~m/s for the standing alternative. A fast walk could satisfy this measure. For the arm requests we required the requested wrist to exceed the other by more than 6~cm on average over the first two seconds. Placing the instruction last increased the counts in all four comparisons, although neither generator passed more than six arm pairs in this condition.
+
+\clearpage
+\subsection{How long does text affect the next prediction?}
+We presented the two captions separately and then supplied identical standing tokens to both branches. Before sampling, we excluded the end symbol and measured total variation, half the sum of absolute differences between the two next-code probabilities across the vocabulary. We averaged over the eight codebooks and 32 histories. The first four supplied tokens matched the suffix in the order comparison.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Mean total variation between walk and stand predictions after identical motion inputs. Zero indicates identical distributions.}
+\label{tab:promptdistance}
+\begin{tabular}{lrrrrrrrr}
+\hline
+Tokens & 0 & 1 & 2 & 4 & 8 & 16 & 32 & 40 \\
+\hline
+Mamba & .529 & .496 & .323 & .175 & .157 & .054 & .039 & .032 \\
+Transformer & .412 & .254 & .176 & .101 & .106 & .071 & .055 & .059 \\
+\hline
+\end{tabular}
+\end{table}
+
+After four motion tokens, or 0.4 seconds, the distributions were already much closer. This measures sensitivity of the next prediction under forced inputs. It cannot determine whether earlier information remains accessible elsewhere in the state.
+
+\subsection{Can repeated instructions restore control?}
+Starting with the request last, we inserted it again after one, two and three seconds. Mamba passed 27 walking pairs, gaining seven and losing one against a single request (exploratory $p=0.070$). The Transformer passed six, up from four. Inserting a standing caption at the same three positions produced 17 and four successes respectively. The extra positions alone do not account for the observed Mamba count.
+
+Mean sliding on walking requests rose from 0.362 to 0.513~m/s for Mamba and from 0.185 to 0.350~m/s for the Transformer. Mean jerk also rose, from 0.845 to 1.033 and from 0.520 to 0.859~cm per frame cubed respectively. Neither model met the motion criteria.
+
+We also added the projected request to every motion embedding during the answer, without retraining. Successful arm pairs rose from six to 23 for Mamba and from five to 17 for the Transformer. Walking fell to zero and one respectively. This intervention tests a change at inference. The models had never trained with this additional input.

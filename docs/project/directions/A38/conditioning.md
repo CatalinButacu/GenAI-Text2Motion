@@ -8,3 +8,15 @@ Freeze before generation. Reuse the two locked A34 generators with seed 2026, TF
 4. Evaluate adding the projected request to each answer motion embedding at unit weight, as in the repository's per-step conditioning formula. This is an inference intervention on weights trained without that input. No training or claim about a trained conditioning architecture.
 
 Report both components, paired counts, onset jerk, mean answer jerk, foot sliding and jumps. Score quality on both response branches separately. Recommend no replacement unless a strategy improves paired walk success on both generators over motion-first without losing standing hits, increasing mean walking jerk, onset jerk, slide or jumps, or losing paired success on either additional task. Check periodic requests against the insertion control too. No tuning on these draws.
+
+## Verified results
+
+Frozen at 6561cfd. Local log runs/outputs/A37/gpu/conditioning-20261221-125006_v2.log. Wall time 134.4 seconds. The 24 local archives in runs/outputs/A38 contain [1152 pairs](conditioning-cases.csv) on 32 draws per model. The same seeds recur across cues and conditions. No trained weights changed.
+
+The [paired comparisons](conditioning-tests.csv) show 18 Mamba gains and one loss for walking with the request last, versus four gains and three losses for Transformer. Only the two walking order tests were primary. Other p-values are exploratory. [Full counts and physical metrics](conditioning-summary.csv) label the two branches a and b in the order walk/stand, run/stand and left/right. First and last refer to request position. Repeat and filler insert the requested and standing captions at the same three points. Add uses the full projected prompt vector at every step after the first response prediction. Reset keeps decoder context only.
+
+[Mean total variation](conditioning-tv.csv) and [per-draw values](conditioning-signals.csv) concern next-code distributions under matched tokens. They do not measure forgetting directly. Input positions 1 through 4 replay the final four standing tokens. Positions 5 through 40 replay the preceding 36 in order. Interpreting the curve must account for the cycle boundary.
+
+All reminder and filler outputs matched the single-request tokens for the first 10 steps. Additive outputs matched at the first step. CPU redecoding agreed on all 2304 threshold classifications. Maximum absolute differences were 0.000206 for cue scores, 0.00646 for onset jerk, 0.000755 for mean jerk, 0.02490 for slide and zero jumps. Six focused tests, Ruff and Pyright passed. The repository maintenance checker skips docs. The full suite was not run.
+
+No strategy met the shared acceptance rule. Mamba walking improved with reminders, but mean slide and jerk increased on both generators. Unit additive conditioning helped arm responses and hurt locomotion. A jointly trained conditioning module would be a separate experiment requiring a new plan.
