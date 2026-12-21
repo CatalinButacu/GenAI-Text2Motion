@@ -155,7 +155,7 @@ serve:
 	$(CLI) --log_level $(LEVEL) serve --config $(CFG) --backbone $(B) --ckpt $(CKPT) --tokenizer_ckpt $(TOK)
 
 studio:
-	$(CLI) --log_level $(LEVEL) studio --config $(CFG) --backbone $(B) --ckpt $(CKPT) --tokenizer_ckpt $(TOK)
+	$(CLI) --log_level $(LEVEL) studio $(if $(filter file,$(origin CKPT)),--config configs/generator/a1/long_a1_120.yaml --model $(B),--config $(CFG) --backbone $(B) --ckpt $(CKPT) --tokenizer_ckpt $(TOK))
 
 health:
 	$(CLI) health

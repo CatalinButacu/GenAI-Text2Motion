@@ -29,14 +29,13 @@ The two models are different only in the sequence mixer.
 The studio shows the motion while the model generates it. Type a caption in the prompt bar.
 
 ```bash
-text2motion studio --config configs/generator/gen_pilot_fsq8x1024.yaml --backbone mamba \
-                   --ckpt runs/checkpoints/generator/generator_mamba_bs8_e60.pt \
-                   --tokenizer_ckpt runs/checkpoints/tokenizer/fsq_g8_v1024.pt
+text2motion studio --config configs/generator/a1/long_a1_120.yaml --model mamba
 ```
 
-The studio starts the generation service in a second process. The viewer paces the stream, so the
-service generates 20 frames for each second of playback. The display interpolates to 60 frames
-per second.
+Use `--model transformer` to try the other entry in `configs/studio_models.yaml`.
+Studio starts the generation service in a second process. Motion runs at 20 frames per
+second and the viewer caps display at 30 FPS. In live mode, change the prompt while
+the stream is running. Set `live.steps` in `configs/studio.yml` to 20 for a two-second preview.
 
 ## Features
 

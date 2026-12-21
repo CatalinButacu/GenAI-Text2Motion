@@ -16,7 +16,7 @@ display:
   idle_fps: 10
 
 live:
-  steps: 20
+  steps: 0
   debounce_seconds: 0.35
 
 appearance:
