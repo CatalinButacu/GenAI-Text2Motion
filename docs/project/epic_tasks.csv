@@ -431,3 +431,6 @@ A44-T3,A44,done,eval,-,Design corrective trial,Check response under both prompts
 A45-T1,A45,done,data,-,Match transitions and audit compatible histories,Verify balanced train windows and fresh steering set,128 training and 32 steering. Used 28 and 25 mixed histories. runs/outputs/A45,A44-T3,2026-12-21
 A45-T2,A45,done,gpu,-,Train real and mixed twins,Pass gates and compare epoch five validation against originals,Four gates passed. Six FID and CE results in runs/outputs/A45,A45-T1,2026-12-21
 A45-T3,A45,done,eval,-,Check free generation and deployment,Compare paired responses and motion criteria,Paired Mamba 2 8 9 and Transformer 0 5 3. No promotion. docs/project/directions/A45/results.md,A45-T2,2026-12-21
+A46-T1,A46,done,architect,-,Add experimental velocity projection,Verify neutral equivalence and command shapes,Two tests passed. docs/project/directions/A46/control.py,A45-T3,2026-12-21
+A46-T2,A46,done,gpu,-,Train matched generator pairs,Pass gates and compare epoch five validation against originals,Four gates passed. Six generic FID and CE results in runs/outputs/A46/velocity-result.json,A46-T1,2026-12-21
+A46-T3,A46,done,eval,-,Isolate speed response,Compare fixed-caption draws and check integration criteria,24 of 32 faster under walk each. Paired 10 and 3. No promotion. docs/project/directions/A46/results.md,A46-T2,2026-12-21
