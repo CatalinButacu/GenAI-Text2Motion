@@ -437,3 +437,6 @@ A46-T3,A46,done,eval,-,Isolate speed response,Compare fixed-caption draws and ch
 A47-T1,A47,done,data,-,Build independent steering set,Exclude earlier windows and FID cases,16 low and 16 moving prefixes. docs/project/directions/A47/fresh.csv,A46-T3,2026-12-21
 A47-T2,A47,done,gpu,-,Replay frozen checkpoints,Verify matched draws at 0 and 0.5 and 1 m/s,576 outputs. runs/outputs/A47/replay-result.json,A47-T1,2026-12-21
 A47-T3,A47,done,eval,-,Check response by starting state,Measure both thresholds and monotonic response,Primary caption paired 5 and 2. Strict increases 9 and 5. docs/project/directions/A47/results.md,A47-T2,2026-12-21
+A48-T1,A48,done,architect,-,Plan independent root velocity,Verify bounded ramps from isolated prefixes,32 new balanced validation IDs. docs/project/directions/A48/fresh.csv,A47-T3,2026-12-21
+A48-T2,A48,done,gpu,-,Condition frozen generators,Compare matched draws for original constant and planned arms,384 sequences. runs/outputs/A48/paths-result.json,A48-T1,2026-12-21
+A48-T3,A48,done,eval,-,Test contact correction,Measure speed and foot sliding against recorded reference,Forced path 25 and 24 speed pairs but zero strict gait pairs. Contact 2 each. docs/project/directions/A48/results.md,A48-T2,2026-12-21
