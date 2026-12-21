@@ -443,3 +443,10 @@ A48-T3,A48,done,eval,-,Test contact correction,Measure speed and foot sliding ag
 A49-T1,A49,done,data,-,Index movement library,Exclude validation and verify four balanced classes,256 windows from 230 training clips. docs/project/directions/A49/library.csv,A48-T3,2026-12-21
 A49-T2,A49,done,eval,-,Compare retrieval and replayed hybrids,Check strict pairs and random control,27 of 32 after floor fix versus random mean 25.2. docs/project/directions/A49/README.md,A49-T1,2026-12-21
 A49-T3,A49,done,render,-,Build isolated viewer,Verify commands and modes,Three tests and six-mode hidden canvas smoke passed. docs/project/directions/A49/demo.py,A49-T2,2026-12-21
+A50-T1,A50,done,eval,-,Align Studio with the thesis models,Verify hashes and loaders,Locked A34 check080 twins and RVQ check100 with A34 statistics. 88710bc,,2026-12-21
+A50-T2,A50,done,eval,-,Screen both systems,Equal strict validation counts,142 segments each. A34 FID 1.875 and 2.244 versus A1 8.715 and 9.189. docs/project/directions/A50/results.csv,A50-T1,2026-12-21
+A50-T3,A50,done,render,-,Restore live body fitting,Honor avatar toggle and model availability,fcd0df9 and 63 Studio tests passed,A50-T1,2026-12-21
+A50-T4,A50,done,data,-,Audit examples and context,Disjoint train and validation,256 train and 32 CE validation clips. Speed proxies and prefix conditioning limit interpretation.,A50-T2,2026-12-21
+A50-T5,A50,done,training,-,Train paired pilots,Pass overfit and validate after five epochs,Gates at updates 9 and 20. Both checkpoints reloaded. runs/outputs/A50/paired-result.json,A50-T4,2026-12-21
+A50-T6,A50,done,eval,-,Compare steering and full strict scores,670 segments per RVQ model and 32 paired switches,Reset increased walking and jerk across all four. docs/project/directions/A50/results.csv,A50-T5,2026-12-21
+A50-T7,A50,done,render,-,Check three SMPL-X bodies,Six finite streams and 18 finite moving mesh samples,1280 frames each. Eight-frame samples on neutral male and female. runs/outputs/A50/avatars-result.json,A50-T3 A50-T6,2026-12-21
