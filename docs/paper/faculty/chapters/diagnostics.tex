@@ -198,3 +198,51 @@ Repeat the same action & 0.0301 & 0.1339 & 0.0005 & 0.1485 \\
 At the opening, median forward velocity on these selected walking trials was 0.648~m/s for each generator. At ten minutes, even the fastest response to a direct instruction fell below 0.25~m/s for both generators. All standing responses met the upper limit of 0.30~m/s. Each prompt therefore scored zero successful pairs out of 16 for each model.
 
 The direct instruction and the reference to the first action produced different token sequences on all 32 histories per generator. The text change affected generation, yet none of the walking responses reached the required speed. The direct instruction removed the need to identify the earlier action from memory. Its failure limits what the reference condition can tell us about recall.
+
+\clearpage
+\section{How early does walking become difficult?}
+\label{sec:delays}
+The ten-minute experiment left two explanations open. The generators might lose responsiveness gradually, or they might already struggle to start walking after a short standing interval. We kept the 16 paired openings and issued direct instructions after delays of 4, 10, 30, 60, 120, 300 and 600 seconds. We measured delay from the end of the six-second opening. The first request therefore came ten seconds into the stream.
+
+At each delay we copied the running state before asking for the next action. We generated a four-second answer from the copy and continued the original trajectory without that answer. Later measurements thus contained no rehearsal of the earlier requests. The delays share histories and sampling draws. They are repeated measurements on 16 pairs.
+
+\subsection{Changing the motion before the request}
+One condition replayed the same four-second standing sequence throughout. In the other, we replaced the first 12 of every 20 tokens in that sequence with tokens from the successful walking opening. We supplied the same walking tokens to both members of a pair. This prevented the mixed history from identifying which opening the generator had received.
+
+The final eight tokens before each request were identical across conditions. These are the tokens supplied to the decoder as recent context. Both branches also received the same standing caption before the replay. The mixed sequence therefore tests the influence of forced motion under a fixed text schedule. It contains artificial transitions and cannot represent the full range of naturally generated activity.
+
+We checked the intervention by decoding one cycle with the preceding eight tokens as context. For each draw we averaged the horizontal speed of the root over the cycle. Across draws, median speed rose from 0.023 to 0.409~m/s for Mamba and from 0.016 to 0.401~m/s for the Transformer. This measure counts movement in any horizontal direction. The response criterion still required forward motion.
+
+\subsection{A comparison without previous motion}
+We also issued the same direct instructions from a fresh state using the response draws. The original openings had been selected for success with different draws. Using their perfect score as a baseline would therefore exaggerate the evidence for a decline. The fresh comparison removes that selection advantage from the answer draws while also removing the need to switch actions.
+
+\clearpage
+\subsection{Walking after four seconds of standing}
+With a fresh state, ten Mamba draws and eleven Transformer draws passed the walking criterion. After four seconds of standing, nine of those ten Mamba successes disappeared. The Transformer lost eight of its eleven successes and gained one on a different draw. Most of the observed difference from a fresh start was already present at the earliest delay.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Walking successes out of 16 for each delay after the opening. The last two columns check whether the Transformer also respected the standing instruction in the mixed condition. The final column requires both successes on the same pair.}
+\label{tab:delays}
+\begin{tabular}{rrrrrrr}
+\hline
+& \multicolumn{2}{c}{Mamba walks} & \multicolumn{2}{c}{Transformer walks} & \multicolumn{2}{c}{Transformer mixed} \\
+Delay (s) & Still & Mixed & Still & Mixed & Stands & Both \\
+\hline
+4   & 1 & 0 & 4 & 4 & 16 & 4 \\
+10  & 0 & 0 & 1 & 3 & 16 & 3 \\
+30  & 0 & 0 & 0 & 4 & 11 & 3 \\
+60  & 0 & 0 & 0 & 3 & 16 & 3 \\
+120 & 0 & 0 & 0 & 5 & 8 & 1 \\
+300 & 0 & 0 & 0 & 5 & 8 & 1 \\
+600 & 0 & 0 & 0 & 3 & 8 & 0 \\
+\hline
+\end{tabular}
+\end{table}
+
+Mamba never reached the walking threshold after the mixed sequence. The Transformer did so on five draws at both 120 and 300 seconds. At each of these delays only one of the five also satisfied the standing threshold in the paired branch. At 600 seconds none of the three walking successes did. More motion in the answer therefore did not consistently translate into better separation of the two instructions.
+
+The Transformer met the standing threshold on all 16 draws at every delay after the still sequence. Mamba missed it once at 60 seconds after the still sequence and otherwise passed every standing check. At four seconds the Transformer walking counts were equal across histories, but two draws succeeded only after standing and two only after mixed motion.
+
+As a replay check, we also branched 594 seconds after the opening. This placed the request exactly 600 seconds from the start, as in Section~\ref{sec:late}. For both generators every direct answer after standing matched the previous token sequence exactly. The last row of Table~\ref{tab:delays} instead corresponds to 606 seconds from the start.

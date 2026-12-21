@@ -1,0 +1,17 @@
+model,delay_s,mixed_only,standing_only,net_walk_successes
+mamba,4,0,1,-1
+mamba,10,0,0,0
+mamba,30,0,0,0
+mamba,60,0,0,0
+mamba,120,0,0,0
+mamba,300,0,0,0
+mamba,594,0,0,0
+mamba,600,0,0,0
+transformer,4,2,2,0
+transformer,10,2,0,2
+transformer,30,4,0,4
+transformer,60,3,0,3
+transformer,120,5,0,5
+transformer,300,5,0,5
+transformer,594,2,0,2
+transformer,600,3,0,3

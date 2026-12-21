@@ -1,0 +1,3 @@
+model,run,git_commit,epochs,order_hashes_matched,clip_ids,fps,max_frames,frames_per_token,text_prefix_len,per_step_text,timeline_text,long_window_seconds,pkeep,pkeep_whole_step,end_token
+mamba,20261218T165138Z_generator_mamba,234d96b26441dc13953ce34a740710f2c0bf4ca6,100,100,14924,20,196,2,1,False,False,0.0,0.8,False,True
+transformer,20261218T203837Z_generator_transformer,234d96b26441dc13953ce34a740710f2c0bf4ca6,100,100,14924,20,196,2,1,False,False,0.0,0.8,False,True
