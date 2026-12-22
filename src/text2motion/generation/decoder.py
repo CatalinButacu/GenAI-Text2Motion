@@ -93,8 +93,12 @@ class StreamingMotionDecoder:
         chunk_tokens: int = 4,
         left_context: int | None = None,
         lookahead: int | None = None,
+        correct_heading: bool = False,
     ) -> None:
         self.tokenizer = tokenizer.eval()
+        if correct_heading and self.tokenizer.heading_head is None:
+            raise ValueError("stream heading correction requires a tokenizer heading head")
+        self.correct_heading = correct_heading
         self.downsample = downsample
         self.mean = mean
         self.std = std
@@ -117,7 +121,11 @@ class StreamingMotionDecoder:
 
     @torch.no_grad()
     def decode_tokens(self, token_seq: torch.Tensor) -> torch.Tensor:
-        return self.tokenizer.decode(token_seq) * self.std + self.mean
+        if self.correct_heading:
+            decoded = self.tokenizer.decode_with_heading(token_seq)
+        else:
+            decoded = self.tokenizer.decode(token_seq)
+        return decoded * self.std + self.mean
 
     @torch.no_grad()
     def emit(self, history: deque, pending: list[torch.Tensor], emit_tokens: int) -> torch.Tensor:

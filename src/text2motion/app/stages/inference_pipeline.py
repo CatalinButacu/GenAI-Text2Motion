@@ -47,6 +47,7 @@ def build_decoder(
         downsample=app.config.tokenizer.downsample,
         mean=torch.from_numpy(scaler.mean).to(app.device),
         std=torch.from_numpy(scaler.std).to(app.device),
+        correct_heading=app.config.tokenizer.stream_heading_correction,
     )
 
 

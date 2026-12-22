@@ -90,7 +90,11 @@ def load_model_registry(
         return entries, 0
     launch_ckpt = Path(launch.ckpt).resolve()
     for i, e in enumerate(entries):
-        if Path(e.ckpt).resolve() == launch_ckpt:
+        if (
+            Path(e.ckpt).resolve() == launch_ckpt
+            and Path(e.config).resolve() == Path(launch.config).resolve()
+            and Path(e.tokenizer_ckpt).resolve() == Path(launch.tokenizer_ckpt).resolve()
+        ):
             return entries, i
     entries.insert(0, launch)
     return entries, 0

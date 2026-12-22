@@ -68,6 +68,12 @@ class TokenizerNetwork(nn.Module):
         code_vectors = self.quantizer_stack().indices_to_codes(indices)
         return self.decoder(self.post_q(code_vectors))
 
+    def decode_with_heading(self, indices: torch.Tensor) -> torch.Tensor:
+        if self.heading_head is None:
+            raise ValueError("heading decoding requires a trained heading head")
+        latent = self.post_q(self.quantizer_stack().indices_to_codes(indices))
+        return self.correct_heading(self.decoder(latent), latent)
+
     def forward(self, motion: torch.Tensor) -> TokenizerReconstruction:
         latent = self.pre_q(self.encoder(self.checked_frame_count(motion)))
         quantized, indices, commitment_loss = self.quantizer_stack()(latent)

@@ -70,3 +70,29 @@ def test_missing_model_selection_fails_loudly():
         _ = paths.tokenizer_checkpoint
     with pytest.raises(ValueError, match="generator_checkpoint_paths.transformer"):
         paths.generator_checkpoint("transformer")
+
+
+def test_studio_heading_variant_is_distinct_with_the_same_weights(tmp_path):
+    import yaml
+
+    from text2motion.studio.session.model_registry import load_model_registry
+
+    folder = Path("configs/generator/studio_a34")
+    legacy = yaml.safe_load((folder / "rvq.yaml").read_text())
+    corrected = yaml.safe_load((folder / "heading.yaml").read_text())
+    assert corrected["tokenizer"].pop("stream_heading_correction") is True
+    assert corrected == legacy
+
+    registry = yaml.safe_load(Path("configs/studio_thesis.yaml").read_text())
+    for item in registry["models"]:
+        weights = tmp_path / (item["name"] + ".pt")
+        weights.touch()
+        item["ckpt"] = item["tokenizer_ckpt"] = str(weights)
+    path = tmp_path / "models.yaml"
+    path.write_text(yaml.safe_dump(registry))
+    models, _ = load_model_registry(None, path)
+    for name in ("mamba", "transformer"):
+        target = next(e for e in models if e.key == name + ":a34-heading")
+        _, index = load_model_registry(target, path)
+        assert models[index] == target
+        assert load_config(target.config).tokenizer.stream_heading_correction

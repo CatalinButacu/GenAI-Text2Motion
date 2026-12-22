@@ -19,3 +19,13 @@ models:
   - name: transformer
     version: "2026-12-15-a1-check120"
     ckpt: runs/checkpoints/generator/long_a1_120_transformer_check120.pt
+  - name: mamba
+    version: "a34-heading"
+    config: configs/generator/studio_a34/heading.yaml
+    ckpt: runs/checkpoints/generator/a34_mamba_check080.pt
+    tokenizer_ckpt: runs/checkpoints/tokenizer/a34_rvq_check100.pt
+  - name: transformer
+    version: "a34-heading"
+    config: configs/generator/studio_a34/heading.yaml
+    ckpt: runs/checkpoints/generator/a34_transformer_check080.pt
+    tokenizer_ckpt: runs/checkpoints/tokenizer/a34_rvq_check100.pt

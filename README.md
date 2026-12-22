@@ -33,6 +33,8 @@ text2motion studio --config configs/generator/studio_a34/rvq.yaml --model mamba
 ```
 
 The short names `mamba` and `transformer` select the locked A34 generators with their RVQ tokenizer and A34 normalization files. Use the exact versioned keys in `configs/studio_thesis.yaml` for older A1 models. Leave avatar skin enabled to fit live motion to the selected neutral, male or female SMPL-X body.
+Use `--model mamba:a34-heading` or `--model transformer:a34-heading` to apply the trained heading correction in Studio. These versions preserve more rotation when decoding turns. In A54 they also increased heading drift on generated walking and standing controls. The short names keep the historical decoder.
+
 Studio starts the generation service in a second process. Motion runs at 20 frames per
 second and the viewer caps display at 30 FPS. In live mode, change the prompt while
 the stream is running. Set `live.steps` in `configs/studio.yml` to 20 for a two-second preview.

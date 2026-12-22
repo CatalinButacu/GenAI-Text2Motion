@@ -68,6 +68,7 @@ class TokenizerConfig:
     causal: bool = False
     heading_correction: bool = False
     heading_weight: float = 0.1
+    stream_heading_correction: bool = False
 
     def __post_init__(self) -> None:
         check_network_ranges(self.in_dim, self.width, self.downsample, self.num_quantizers)
