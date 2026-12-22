@@ -5,31 +5,70 @@ from pathlib import Path
 
 TOOL = Path("C:/Users/ic.butacu/.codex/tools/paper-orchestra")
 HERE = Path(__file__).parent
+SERP_MONTHLY = 250
+HARD_CODED = "gemini-3-flash-preview"
 
 sys.path.insert(0, str(TOOL))
 sys.path.insert(0, str(HERE))
 os.chdir(TOOL)
 
 
-def main():
-    import utils.scholar_utils as scholar
-    from dotenv import load_dotenv
+def pick_model():
     from run_outline import MODELS, answers
 
-    load_dotenv(TOOL / ".env")
-    from s2_pacing import install
-
-    if not os.environ.get("SEMANTIC_SCHOLAR_API_KEY"):
-        raise SystemExit("SEMANTIC_SCHOLAR_API_KEY is empty")
-    install(scholar)
-    from methods.agents.literature_review_agent import HybridLiteratureAgent
-
-    run = Path(sys.argv[1])
     model = next((m for m in MODELS if answers(m)), None)
     if model is None:
         raise SystemExit("no model in the list answers now")
+    return model
+
+
+def swap_model(function, model):
+    def call(*args, **kwargs):
+        if kwargs.get("model_name") == HARD_CODED:
+            kwargs["model_name"] = model
+        return function(*args, **kwargs)
+
+    return call
+
+
+def install_discovery(agent_module, scholar, model):
+    from discovery import SERP_MAX_PER_RUN, HybridDiscovery, serp_key, serp_used_this_month
+
+    used = serp_used_this_month()
+    if used + SERP_MAX_PER_RUN > SERP_MONTHLY:
+        raise SystemExit(
+            f"SerpAPI used {used} of {SERP_MONTHLY} this month; a run may need {SERP_MAX_PER_RUN}"
+        )
+    finder = HybridDiscovery(
+        agent_module.call_gemini_with_contents, scholar.requests.get, model, serp_key()
+    )
+    agent_module.HybridLiteratureAgent._discover_candidates = lambda self, task, outline, cutoff: (
+        finder.discover(task, cutoff)
+    )
+    return finder
+
+
+def main():
+    from dotenv import load_dotenv
+
+    load_dotenv(TOOL / ".env")
+    if not os.environ.get("SEMANTIC_SCHOLAR_API_KEY"):
+        raise SystemExit("SEMANTIC_SCHOLAR_API_KEY is empty")
+    import methods.agents.literature_review_agent as agent_module
+    import utils.content_parsing_utils as parsing
+    import utils.scholar_utils as scholar
+    from s2_pacing import install
+
+    install(scholar)
+    model = pick_model()
     print("model", model, flush=True)
-    HybridLiteratureAgent(
+    agent_module.call_gemini_with_contents = swap_model(
+        agent_module.call_gemini_with_contents, model
+    )
+    parsing.call_gemini_with_text_prompt = swap_model(parsing.call_gemini_with_text_prompt, model)
+    finder = install_discovery(agent_module, scholar, model)
+    run = Path(sys.argv[1])
+    agent_module.HybridLiteratureAgent(
         idea_path=str(HERE / "idea_sparse.md"),
         experimental_log_path=str(HERE / "experimental_log.md"),
         latex_template_path=str(HERE / "template" / "template.tex"),
@@ -38,6 +77,7 @@ def main():
         model_name=model,
         max_workers=3,
     ).run(outline_path=str(run / "outline.json"), cutoff_date="2026-12")
+    print("serp calls this run", finder.serp_calls, flush=True)
 
 
 if __name__ == "__main__":
