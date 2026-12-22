@@ -24,10 +24,11 @@ For a task that names one specific paper, give exactly that paper as the only ca
 
 
 class HybridDiscovery:
-    def __init__(self, llm, get, model_name, serp_key, ledger=SERP_LEDGER):
+    def __init__(self, llm, get, model_name, serp_key, ledger=SERP_LEDGER, s2_key=""):
         self.llm, self.get, self.model_name = llm, get, model_name
         self.serp_key, self.ledger = serp_key, ledger
         self.serp_calls = 0
+        self.s2_headers = {"X-API-KEY": s2_key} if s2_key else {}
 
     def discover(self, task, cutoff_date):
         plan = self.plan(task, cutoff_date)
@@ -55,6 +56,7 @@ class HybridDiscovery:
         rsp = self.get(
             S2_SEARCH,
             params={"query": query, "limit": S2_PER_QUERY, "fields": "title,year"},
+            headers=self.s2_headers,
             timeout=10,
         )
         if rsp.status_code != 200:

@@ -1,6 +1,8 @@
 # imported by the PaperOrchestra runners in docs/paper/orchestra
 import csv
 import datetime
+import json
+import re
 import threading
 import time
 from pathlib import Path
@@ -45,7 +47,7 @@ class DeepSeekBackend:
         raw = self.complete(
             messages(contents, configs.pop("system_instruction", None)), configs.get("temperature")
         )
-        parsed = result_parsing_func(raw) if result_parsing_func else raw
+        parsed = (result_parsing_func or parse_json)(raw)
         if check_parsed_response_not_none and parsed is None:
             raise ValueError(f"DeepSeek reply could not be parsed: {raw[:300]}")
         return {"raw_response": raw, "parsed_response": parsed}
@@ -122,3 +124,15 @@ def messages(contents, system):
     texts = [part if isinstance(part, str) else part.text for part in contents]
     chat = [{"role": "system", "content": system}] if system else []
     return [*chat, {"role": "user", "content": "\n\n".join(texts)}]
+
+
+def parse_json(raw):
+    blocks = re.findall(r"```json(.*?)```", raw or "", re.DOTALL) or re.findall(
+        r"(\{.*\}|\[.*\])", raw or "", re.DOTALL
+    )
+    for block in blocks:
+        try:
+            return json.loads(block.strip())
+        except json.JSONDecodeError:
+            continue
+    return None

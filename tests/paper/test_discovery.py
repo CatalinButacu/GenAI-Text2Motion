@@ -26,7 +26,7 @@ def reply(status, body):
 def make(s2_rows, serp_rows=(), serp_key="k", tmp_path=None):
     calls = []
 
-    def get(url, params, timeout):
+    def get(url, params, timeout, headers=None):
         calls.append(url)
         if "semanticscholar" in url:
             return reply(200, {"data": s2_rows})
@@ -87,7 +87,7 @@ def test_duplicate_titles_are_merged(tmp_path):
 def test_failed_search_is_loud(tmp_path):
     finder = discovery.HybridDiscovery(
         lambda **kw: {"parsed_response": PLAN},
-        lambda url, params, timeout: reply(500, {}),
+        lambda url, params, timeout, headers=None: reply(500, {}),
         "m",
         "",
         tmp_path / "s.csv",

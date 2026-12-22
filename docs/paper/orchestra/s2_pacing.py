@@ -5,9 +5,9 @@ import time
 import requests
 
 S2_HOST = "api.semanticscholar.org"
-MIN_GAP_S = 1.1
+MIN_GAP_S = 3.0
 RETRY_CODES = frozenset({429, 500, 502, 503, 504})
-MAX_TRIES = 6
+MAX_TRIES = 8
 
 
 class PacedRequests:
@@ -31,7 +31,7 @@ class PacedRequests:
             rsp = self.raw_get(url, **kwargs)
             if rsp.status_code not in RETRY_CODES:
                 return rsp
-            self.sleep(2**attempt)
+            self.sleep(min(60, 2 ** (attempt + 1)))
         raise RuntimeError(
             f"Semantic Scholar kept refusing after {MAX_TRIES} tries: {rsp.status_code}"
         )

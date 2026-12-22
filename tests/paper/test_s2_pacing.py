@@ -43,7 +43,7 @@ def test_requests_are_spaced_by_minimum_gap():
 def test_refused_request_is_retried_with_backoff():
     session, clock = paced([429, 503, 200])
     assert session.get(URL).status_code == 200
-    assert [s for s in clock.sleeps if s >= 1] == [1, 2]
+    assert [s for s in clock.sleeps if s >= 1] == [2, pytest.approx(1.0), 4]
 
 
 def test_persistent_refusal_fails_loud():

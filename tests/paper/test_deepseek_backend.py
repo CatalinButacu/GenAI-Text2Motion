@@ -55,7 +55,7 @@ def test_reply_is_parsed_and_charged_at_peak_price(tmp_path):
 
 def test_budget_stops_further_calls(tmp_path):
     ds, _ = make([answer("x", prompt=10_000_000)], tmp_path, budget=1.0)
-    ds.call_text("first")
+    ds.call_text("first", check_parsed_response_not_none=False)
     with pytest.raises(backend.BudgetExceeded):
         ds.call_text("second")
 
@@ -77,3 +77,8 @@ def test_busy_server_is_retried(tmp_path):
     ds, sent = make([busy, answer("ok")], tmp_path)
     assert ds.call_text("q", check_parsed_response_not_none=False)["raw_response"] == "ok"
     assert len(sent) == 2
+
+
+def test_default_parser_reads_a_json_block_like_the_gemini_path(tmp_path):
+    ds, _ = make([answer('plan:\n```json\n{"queries": ["a"]}\n```')], tmp_path)
+    assert ds.call_contents(["q"])["parsed_response"] == {"queries": ["a"]}

@@ -1,4 +1,4 @@
-# C:/Users/ic.butacu/.codex/tools/paper-orchestra/.venv/Scripts/python.exe D:/thesis/docs/paper/orchestra/run_literature.py <outline run folder> [deepseek-flash]
+# C:/Users/ic.butacu/.codex/tools/paper-orchestra/.venv/Scripts/python.exe D:/thesis/docs/paper/orchestra/run_literature.py <outline run folder>
 import os
 import sys
 import threading
@@ -10,6 +10,7 @@ HERE = Path(__file__).parent
 SERP_MONTHLY = 250
 HARD_CODED = "gemini-3-flash-preview"
 DEEPSEEK_BUDGET_USD = 1.50
+DEEPSEEK_MODEL = "deepseek-flash"
 GEMINI_GAP_S = 13.0
 GEMINI_TURN = threading.Lock()
 GEMINI_LAST = [0.0]
@@ -22,10 +23,7 @@ os.chdir(TOOL)
 def pick_model():
     from run_outline import MODELS, answers
 
-    model = next((m for m in MODELS if answers(m)), None)
-    if model is None:
-        raise SystemExit("no model in the list answers now")
-    return model
+    return next((m for m in MODELS if answers(m)), None)
 
 
 def wait_gemini_turn():
@@ -55,7 +53,11 @@ def install_discovery(agent_module, scholar, model):
             f"SerpAPI used {used} of {SERP_MONTHLY} this month; a run may need {SERP_MAX_PER_RUN}"
         )
     finder = HybridDiscovery(
-        agent_module.call_gemini_with_contents, scholar.requests.get, model, serp_key()
+        agent_module.call_gemini_with_contents,
+        scholar.requests.get,
+        model,
+        serp_key(),
+        s2_key=os.environ["SEMANTIC_SCHOLAR_API_KEY"],
     )
     agent_module.HybridLiteratureAgent._discover_candidates = lambda self, task, outline, cutoff: (
         finder.discover(task, cutoff)
@@ -63,20 +65,41 @@ def install_discovery(agent_module, scholar, model):
     return finder
 
 
-def route_models(agent_module, parsing):
-    if len(sys.argv) > 2:
-        from deepseek_backend import DeepSeekBackend
+class GeminiFirst:
+    def __init__(self, gemini_call, deepseek_call):
+        self.gemini_call, self.deepseek_call = gemini_call, deepseek_call
+        self.on_deepseek = False
 
-        deepseek = DeepSeekBackend(os.environ["DEEPSEEK_API_KEY"], sys.argv[2], DEEPSEEK_BUDGET_USD)
+    def __call__(self, *args, **kwargs):
+        if not self.on_deepseek:
+            try:
+                return self.gemini_call(*args, **{**kwargs, "max_retries": 2})
+            except Exception as error:
+                if not any(
+                    code in str(error)
+                    for code in ("RESOURCE_EXHAUSTED", "UNAVAILABLE", "429", "503")
+                ):
+                    raise
+                print("gemini unavailable, switching to deepseek:", str(error)[:120], flush=True)
+                self.on_deepseek = True
+        return self.deepseek_call(*args, **kwargs)
+
+
+def route_models(agent_module, parsing):
+    from deepseek_backend import DeepSeekBackend
+
+    deepseek = DeepSeekBackend(os.environ["DEEPSEEK_API_KEY"], DEEPSEEK_MODEL, DEEPSEEK_BUDGET_USD)
+    model = pick_model()
+    if model is None:
         agent_module.call_gemini_with_contents = deepseek.call_contents
         parsing.call_gemini_with_text_prompt = deepseek.call_text
-        return sys.argv[2], deepseek
-    model = pick_model()
-    agent_module.call_gemini_with_contents = swap_model(
-        agent_module.call_gemini_with_contents, model
+        return DEEPSEEK_MODEL, deepseek
+    contents = GeminiFirst(
+        swap_model(agent_module.call_gemini_with_contents, model), deepseek.call_contents
     )
-    parsing.call_gemini_with_text_prompt = swap_model(parsing.call_gemini_with_text_prompt, model)
-    return model, None
+    text = GeminiFirst(swap_model(parsing.call_gemini_with_text_prompt, model), deepseek.call_text)
+    agent_module.call_gemini_with_contents, parsing.call_gemini_with_text_prompt = contents, text
+    return model, deepseek
 
 
 def main():
@@ -105,8 +128,7 @@ def main():
         max_workers=3,
     ).run(outline_path=str(run / "outline.json"), cutoff_date="2026-12")
     print("serp calls this run", finder.serp_calls, flush=True)
-    if deepseek is not None:
-        print(f"deepseek spend this run {deepseek.spent:.4f} USD at peak prices", flush=True)
+    print(f"deepseek spend this run {deepseek.spent:.4f} USD at peak prices", flush=True)
 
 
 if __name__ == "__main__":
