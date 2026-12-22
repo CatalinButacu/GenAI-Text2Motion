@@ -103,7 +103,8 @@ class StudioGenerationController:
                 "inference",
                 f"{stats['realtime_factor']:.1f}x realtime, {stats['ms_per_step']:.1f} ms/step, "
                 f"encode {stats['text_encode_ms']:.0f}ms generate {stats['generate_ms']:.0f}ms "
-                f"detokenize {stats['detokenize_ms']:.0f}ms, peak gpu {stats['peak_gpu_gb']:.2f}GB",
+                f"detokenize {stats['detokenize_ms']:.0f}ms, peak gpu {stats['peak_gpu_gb']:.2f}GB, "
+                f"peak model state {stats['peak_state_bytes'] / 1e6:.2f} MB",
             )
         suffix = "" if params["fit_body"] else ", skeleton"
         if fit_died:
@@ -167,9 +168,16 @@ class StudioGenerationController:
         if fit_queue is not None and fit_thread is not None:
             self.fitter.feed_fitter(fit_queue, fit_thread, chunk)
             if fit_thread.is_alive():
-                self.state.status = f"streaming... {emitted} frames"
+                self.state.status = (
+                    f"streaming... {emitted} frames | {state_text(self.state.client)}"
+                )
         else:
             self.state.status = (
-                f"streaming... {emitted} frames (skeleton only -- tick 'avatar skin' for the body)"
+                f"streaming... {emitted} frames | {state_text(self.state.client)} "
+                "(skeleton only -- tick 'avatar skin' for the body)"
             )
         return len(joints)
+
+
+def state_text(client) -> str:
+    return f"model state {client.last_state_bytes / 1e6:.2f} MB"

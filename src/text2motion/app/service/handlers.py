@@ -18,6 +18,7 @@ from text2motion.app.service.stream import (
     StreamRun,
     inference_record,
     pending_request,
+    placement_message,
     reject_missing_release,
     send_failure,
     send_no_model_error,
@@ -85,7 +86,7 @@ class MotionInferenceServer:
             run.frames += len(joints)
             send_started = time.perf_counter()
             MotionStreamProtocol.send_array(io, "chunk", joints)
-            MotionStreamProtocol.send_json(io, {"type": "placement", "yaw": carried_yaw})
+            MotionStreamProtocol.send_json(io, placement_message(carried_yaw, run))
             MotionStreamProtocol.send_array(io, "features", features)
             run.timing.setdefault("first_chunk", time.perf_counter() - run.started)
             for report in steering.observe(joints):
@@ -111,7 +112,7 @@ class MotionInferenceServer:
             f"[service] {'cancelled' if run.cancelled else 'done'} {run.frames} frames in {elapsed:.2f}s "
             f"({request['prompt']!r})"
         )
-        stats = self.inference_stats(
+        stats = run.state_report() | self.inference_stats(
             elapsed, run.encode_seconds, run.timing, run.frames, run.on_cuda, self.pipeline.fps
         )
         logger.info(f"[perf] {format_stats(stats)}")

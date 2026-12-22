@@ -9,7 +9,13 @@ from subprocess import Popen
 
 import numpy as np
 
-from text2motion.app.service.protocol import MotionStreamProtocol, Release, ServiceAddress
+from text2motion.app.service.protocol import (
+    MotionStreamProtocol,
+    Release,
+    ServiceAddress,
+    changed_identity_fields,
+    check_served_policy,
+)
 from text2motion.app.service.spawn import (
     motion_server_command,
     motion_server_env,
@@ -32,6 +38,7 @@ class MotionInferenceClient:
         self.lock = threading.Lock()
         self.hello = MotionStreamProtocol.recv_json(self.io)
         self.last_stats: dict | None = None
+        self.last_state_bytes = 0
         self.steer_events: list[dict] = []
         self.send_lock = threading.Lock()
 
@@ -123,6 +130,7 @@ class MotionInferenceClient:
     def receive_chunk_frames(self, msg: dict) -> tuple[np.ndarray, dict, np.ndarray]:
         joints = MotionStreamProtocol.recv_array(self.io, msg)
         placement = MotionStreamProtocol.recv_json(self.io)
+        self.last_state_bytes = int(placement["state_bytes"])
         features = MotionStreamProtocol.recv_array(self.io, MotionStreamProtocol.recv_json(self.io))
         return joints, placement, features
 
@@ -181,12 +189,6 @@ def await_motion_server(
     )
 
 
-def changed_identity_fields(served: object, expected: dict[str, str]) -> list[str]:
-    if not isinstance(served, dict):
-        return sorted(expected)
-    return sorted(key for key in expected if served.get(key) != expected[key])
-
-
 def connect_or_spawn_motion_server(
     release: Release,
     address: ServiceAddress,
@@ -201,22 +203,6 @@ def connect_or_spawn_motion_server(
         process = start_motion_server(release, address, log_path, service_config)
         client = await_motion_server(address, spawn_wait_seconds, log_path, process)
     return client
-
-
-def check_served_policy(
-    client: MotionInferenceClient,
-    address: ServiceAddress,
-    service_config: str | Path,
-    policy: dict[str, object],
-) -> None:
-    served_policy = client.hello.get("policy")
-    if served_policy != policy:
-        client.close()
-        raise RuntimeError(
-            f"the warm service on {address.host}:{address.port} runs the policy {served_policy}, "
-            f"but {service_config} asks for {policy}; a load cannot change it. "
-            "Stop the warm service, then start again."
-        )
 
 
 def switch_release_if_changed(

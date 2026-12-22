@@ -11,6 +11,7 @@ import torch
 from text2motion.app.service.pipeline import LoadedInferencePipeline
 from text2motion.app.service.protocol import MotionStreamProtocol
 from text2motion.app.service.steering import StreamSteering
+from text2motion.evaluation.benchmark import streaming_state_size_bytes
 from text2motion.generation.contracts import SamplingConfig, StreamAnchors
 from text2motion.motion.recovery import StreamingSkeletonRecovery
 
@@ -30,6 +31,15 @@ class StreamRun:
     frames: int = 0
     cancelled: bool = False
     encode_seconds: float = 0.0
+    state_bytes: int = 0
+    peak_state_bytes: int = 0
+
+    def note_state(self, state: list) -> None:
+        self.state_bytes = streaming_state_size_bytes(state)
+        self.peak_state_bytes = max(self.peak_state_bytes, self.state_bytes)
+
+    def state_report(self) -> dict[str, int]:
+        return {"state_bytes": self.state_bytes, "peak_state_bytes": self.peak_state_bytes}
 
 
 def pending_request(sock: socket.socket, io) -> dict | None:
@@ -79,6 +89,7 @@ def start_stream(pipeline: LoadedInferencePipeline, run: StreamRun, request: dic
             context=pipeline.anchor_context,
             text_at=steering.text_at if pipeline.anchor_every else None,
         ),
+        on_state=run.note_state,
     )
     return steering, token_source
 
@@ -143,3 +154,7 @@ def wait_for_token_slot(run: StreamRun, policy: dict, token_seconds: float) -> N
     if wait > 0:
         time.sleep(wait)
         run.timing["paced"] += wait
+
+
+def placement_message(yaw: float, run: StreamRun) -> dict:
+    return {"type": "placement", "yaw": yaw, "state_bytes": run.state_bytes}

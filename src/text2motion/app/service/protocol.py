@@ -4,10 +4,14 @@ import json
 import logging
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 
 from text2motion.motion.storage import sha256_file
+
+if TYPE_CHECKING:
+    from text2motion.app.service.client import MotionInferenceClient
 
 logger = logging.getLogger(__name__)
 
@@ -73,3 +77,25 @@ class Release:
 class ServiceAddress:
     host: str
     port: int
+
+
+def changed_identity_fields(served: object, expected: dict[str, str]) -> list[str]:
+    if not isinstance(served, dict):
+        return sorted(expected)
+    return sorted(key for key in expected if served.get(key) != expected[key])
+
+
+def check_served_policy(
+    client: MotionInferenceClient,
+    address: ServiceAddress,
+    service_config: str | Path,
+    policy: dict[str, object],
+) -> None:
+    served_policy = client.hello.get("policy")
+    if served_policy != policy:
+        client.close()
+        raise RuntimeError(
+            f"the warm service on {address.host}:{address.port} runs the policy {served_policy}, "
+            f"but {service_config} asks for {policy}; a load cannot change it. "
+            "Stop the warm service, then start again."
+        )

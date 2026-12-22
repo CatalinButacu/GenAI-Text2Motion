@@ -16,6 +16,8 @@ from text2motion.generation.model.streaming.decoding import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from text2motion.generation.model.generator import MotionTokenGenerator
 
 
@@ -65,6 +67,7 @@ def stream_indices(
     sampling: SamplingConfig,
     uniforms: torch.Tensor | None,
     anchors: StreamAnchors,
+    on_state: Callable[[list], None] | None = None,
 ):
     guided = sampling.cfg_scale != 1.0
     check_anchor_request(anchors, model.cfg.per_step_text)
@@ -73,6 +76,7 @@ def stream_indices(
     model.check_stream_budget(steps, prefix.size(1), uniforms, anchors.every, window.capacity)
     batch = prefix.size(0)
     logits, decode_step = start_decoding(model, [], prefix, text_vector, batch, text_emb.device)
+    report_state(on_state, decode_step)
     for index in range(steps) if steps else count():
         tokens = sample_step(model, logits, sampling, uniforms, index)
         if reached_end(model.end_id, sampling, tokens):
@@ -82,8 +86,19 @@ def stream_indices(
         if following == steps:
             return
         feed = torch.cat([tokens, tokens], dim=0) if guided else tokens
-        if window.record(feed):
-            logits, decode_step = window.restart(model, following, anchors, text_emb, guided, batch)
-        else:
-            follow_text(model, decode_step, anchors, following, guided)
-            logits = decode_step(feed)
+        logits, decode_step = advance(
+            model, window, decode_step, feed, following, anchors, text_emb, guided, batch
+        )
+        report_state(on_state, decode_step)
+
+
+def advance(model, window, decode_step, feed, following, anchors, text_emb, guided, batch):
+    if window.record(feed):
+        return window.restart(model, following, anchors, text_emb, guided, batch)
+    follow_text(model, decode_step, anchors, following, guided)
+    return decode_step(feed), decode_step
+
+
+def report_state(on_state, decode_step) -> None:
+    if on_state is not None:
+        on_state(decode_step.state)

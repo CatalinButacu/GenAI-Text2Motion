@@ -99,7 +99,9 @@ def test_every_streamed_chunk_reaches_the_body_fitter_after_a_normal_finish(upsa
         )
         for _ in range(6)
     ]
-    client = SimpleNamespace(generate=lambda *args, **kwargs: iter(chunks), last_stats=None)
+    client = SimpleNamespace(
+        generate=lambda *args, **kwargs: iter(chunks), last_stats=None, last_state_bytes=0
+    )
     buffers = StudioStreamBuffers()
     state = SimpleNamespace(
         stream_buffers=buffers,
@@ -150,7 +152,9 @@ def test_a_dead_fit_thread_does_not_block_the_stream():
         raise RuntimeError("fitter crashed")
 
     chunks = [SimpleNamespace(joints=np.zeros((16, 22, 3), np.float32), yaw=0.0) for _ in range(6)]
-    client = SimpleNamespace(generate=lambda *args, **kwargs: iter(chunks), last_stats=None)
+    client = SimpleNamespace(
+        generate=lambda *args, **kwargs: iter(chunks), last_stats=None, last_state_bytes=0
+    )
     buffers = StudioStreamBuffers()
     buffers.take = 1
     state = SimpleNamespace(

@@ -126,8 +126,9 @@ class MotionTokenGenerator(nn.Module):
         sampling: SamplingConfig = DEFAULT_SAMPLING,
         uniforms: torch.Tensor | None = None,
         anchors: StreamAnchors = NO_ANCHORS,
+        on_state: Callable[[list], None] | None = None,
     ):
-        return stream_indices(self, text_emb, steps, sampling, uniforms, anchors)
+        return stream_indices(self, text_emb, steps, sampling, uniforms, anchors, on_state)
 
     def reset_context(
         self,

@@ -31,6 +31,7 @@ def format_stats(stats: dict) -> str:
         f"generate {stats['generate_ms']:.0f}ms ({stats['ms_per_step']:.1f} ms/step) "
         f"detokenize {stats['detokenize_ms']:.0f}ms "
         f"send+client-wait {stats['send_ms']:.0f}ms | "
+        f"model state {stats['state_bytes'] / 1e6:.2f} MB (peak {stats['peak_state_bytes'] / 1e6:.2f} MB) | "
         f"peak gpu {stats['peak_gpu_gb']:.2f} GB  host rss {stats['host_rss_gb']:.2f} GB "
         f"(peak {stats['host_peak_gb']:.2f} GB)"
     )

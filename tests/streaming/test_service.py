@@ -28,7 +28,9 @@ def stub_server(server: socket.socket, script: str, chunks: list[np.ndarray]) ->
     if script == "ok":
         for index, chunk in enumerate(chunks):
             MotionStreamProtocol.send_array(io, "chunk", chunk)
-            MotionStreamProtocol.send_json(io, {"type": "placement", "yaw": 0.25 * index})
+            MotionStreamProtocol.send_json(
+                io, {"type": "placement", "yaw": 0.25 * index, "state_bytes": 1000 * index}
+            )
             MotionStreamProtocol.send_array(
                 io, "features", np.zeros((len(chunk), 263), dtype=np.float32)
             )
@@ -56,6 +58,7 @@ def test_client_streams_chunks_and_done():
     assert client.hello["trained_steps"] == 49
     received = list(client.generate("walk", steps=3, temperature=1.0, top_p=0.9, cfg_scale=1.0))
     assert len(received) == 3
+    assert client.last_state_bytes == 2000
     for index, (got, sent) in enumerate(zip(received, chunks, strict=True)):
         np.testing.assert_allclose(got.joints, sent)
         assert got.joints.dtype == np.float32
@@ -193,7 +196,7 @@ def abandon_server(server: socket.socket) -> None:
         cancelled = False
         for _ in range(50):
             MotionStreamProtocol.send_array(io, "chunk", np.zeros((4, 22, 3), np.float32))
-            MotionStreamProtocol.send_json(io, {"type": "placement", "yaw": 0.0})
+            MotionStreamProtocol.send_json(io, {"type": "placement", "yaw": 0.0, "state_bytes": 0})
             MotionStreamProtocol.send_array(io, "features", np.zeros((4, 263), np.float32))
             conn.setblocking(False)
             try:
@@ -243,6 +246,21 @@ def test_inference_stats_report_the_time_to_the_first_chunk():
     assert stats["realtime_factor"] == at_60_fps["realtime_factor"] == 2.0
 
 
+def test_stream_run_reports_last_and_peak_model_state():
+    from types import SimpleNamespace
+
+    import torch
+
+    from text2motion.app.service.pipeline import LoadedInferencePipeline
+    from text2motion.app.service.stream import StreamRun, placement_message
+
+    run = StreamRun(cast(LoadedInferencePipeline, SimpleNamespace()), False, 0.0)
+    for tokens in (3, 5, 2):
+        run.note_state([(torch.zeros(tokens, 10), torch.zeros(tokens, 10))])
+    assert run.state_report() == {"state_bytes": 160, "peak_state_bytes": 400}
+    assert placement_message(0.5, run) == {"type": "placement", "yaw": 0.5, "state_bytes": 160}
+
+
 class _SteerablePipeline(_EndlessPipeline):
     anchor_every = 4
 
@@ -255,7 +273,7 @@ class _SteerablePipeline(_EndlessPipeline):
         def text_encoder(prompts):
             return torch.full((1, 512), 5.0 if prompts[0] == "run" else 0.0)
 
-        def tokens(text, steps, sampling, anchors):
+        def tokens(text, steps, sampling, anchors, on_state=None):
             index = 0
             while index < steps:
                 if index and index % anchors.every == 0:
