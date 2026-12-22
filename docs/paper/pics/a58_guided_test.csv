@@ -1,0 +1,5 @@
+setting,twin,fid,r_top1_pct,slide_m_s,jerk_cm_per_frame3
+unguided,mamba,2.0106,21.14,0.2962,
+unguided,transformer,1.9711,23.86,0.2829,
+guidance6_topp1,mamba,0.8910,39.75,0.3439,1.1430
+guidance6_topp1,transformer,0.7542,43.68,0.3579,1.1692
