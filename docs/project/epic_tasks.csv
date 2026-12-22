@@ -458,3 +458,6 @@ A52-T1,A52,done,eval,-,Test five cues,64 draws per cue and checkpoint under thre
 A52-T2,A52,done,eval,-,Measure generalization,Compare with unchanged prompt and both history endpoints,Walk and stop improved. Turns failed both fresh and switched. docs/project/directions/A52/scores.csv,A52-T1,2026-12-21
 A52-T3,A52,done,data,-,Audit action proxies and training coverage,Screen legal clips and exclude pilot and validation IDs,261 turns and 37 waves. Fast speed proxy weak. docs/project/directions/A52/candidates.csv,A52-T2,2026-12-21
 A52-T4,A52,done,render,-,Check three bodies,30 finite moving samples,3.7 to 5.5 cm. docs/project/directions/A52/fits.csv,A52-T1,2026-12-21
+A53-T1,A53,done,training,-,Train both pilots,Overfit gates and five matched epochs,Gates at updates 9 and 19. docs/project/directions/A53/validation.csv,A52-T4,2026-12-22
+A53-T2,A53,done,eval,-,Compare against parents,670 strict segments and 64 paired draws per cue,Both regress on caption matching and sliding. 0 turns after adaptation. docs/project/directions/A53/scores.csv,A53-T1,2026-12-22
+A53-T3,A53,done,render,-,Verify body fits and reconstruction,24 mesh checks and 64 training round trips,24 fits passed. RVQ retained 0/32 turns and 25/32 waves. docs/project/directions/A53/reconstruction.csv,A53-T2,2026-12-22
