@@ -461,3 +461,6 @@ A52-T4,A52,done,render,-,Check three bodies,30 finite moving samples,3.7 to 5.5 
 A53-T1,A53,done,training,-,Train both pilots,Overfit gates and five matched epochs,Gates at updates 9 and 19. docs/project/directions/A53/validation.csv,A52-T4,2026-12-22
 A53-T2,A53,done,eval,-,Compare against parents,670 strict segments and 64 paired draws per cue,Both regress on caption matching and sliding. 0 turns after adaptation. docs/project/directions/A53/scores.csv,A53-T1,2026-12-22
 A53-T3,A53,done,render,-,Verify body fits and reconstruction,24 mesh checks and 64 training round trips,24 fits passed. RVQ retained 0/32 turns and 25/32 waves. docs/project/directions/A53/reconstruction.csv,A53-T2,2026-12-22
+A54-T1,A54,done,eval,-,Trace yaw loss,Compare fixed token paths and forward,Bypassed heading head. Corrected decode matches forward. docs/project/directions/A54/probe.py,A53-T3,2026-12-22
+A54-T2,A54,done,eval,-,Verify disjoint reconstruction,Measure turns and straight controls,7 to 72 of 88 turns. Straight error 9.03 to 1.40 degrees. docs/project/directions/A54/yaw.csv,A54-T1,2026-12-22
+A54-T3,A54,done,render,-,Test streaming and integrate,Compare paired streams and preserve historical settings,768 paired generations. More generated drift. Opt-in entries 89c4e78. docs/project/directions/A54/generated.csv,A54-T2,2026-12-22
