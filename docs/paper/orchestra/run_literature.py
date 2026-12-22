@@ -1,12 +1,17 @@
 # C:/Users/ic.butacu/.codex/tools/paper-orchestra/.venv/Scripts/python.exe D:/thesis/docs/paper/orchestra/run_literature.py <outline run folder>
 import os
 import sys
+import threading
+import time
 from pathlib import Path
 
 TOOL = Path("C:/Users/ic.butacu/.codex/tools/paper-orchestra")
 HERE = Path(__file__).parent
 SERP_MONTHLY = 250
 HARD_CODED = "gemini-3-flash-preview"
+GEMINI_GAP_S = 13.0
+GEMINI_TURN = threading.Lock()
+GEMINI_LAST = [0.0]
 
 sys.path.insert(0, str(TOOL))
 sys.path.insert(0, str(HERE))
@@ -22,10 +27,19 @@ def pick_model():
     return model
 
 
+def wait_gemini_turn():
+    with GEMINI_TURN:
+        gap = GEMINI_LAST[0] + GEMINI_GAP_S - time.monotonic()
+        if gap > 0:
+            time.sleep(gap)
+        GEMINI_LAST[0] = time.monotonic()
+
+
 def swap_model(function, model):
     def call(*args, **kwargs):
         if kwargs.get("model_name") == HARD_CODED:
             kwargs["model_name"] = model
+        wait_gemini_turn()
         return function(*args, **kwargs)
 
     return call
