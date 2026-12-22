@@ -36,6 +36,23 @@ class LoadedInferencePipeline:
             "trained_steps": self.trained_steps,
             "max_steps": self.max_steps,
             "device": self.device,
+            "model": self.model_facts(),
+        }
+
+    def model_facts(self) -> dict:
+        tokens = self.generator.token_generator
+        cfg = tokens.cfg
+        mamba = self.backbone.lower() == "mamba"
+        return {
+            "parameters": sum(p.numel() for p in tokens.parameters()),
+            "layers": cfg.mamba_n_layers if mamba else cfg.n_layers,
+            "d_model": cfg.d_model,
+            "position": str(cfg.position.value),
+            "codebooks": cfg.num_codebooks,
+            "codebook_size": cfg.codebook_size,
+            "anchor_every": self.anchor_every,
+            "anchor_context": self.anchor_context,
+            "fps": self.fps,
         }
 
 

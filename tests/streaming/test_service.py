@@ -3,6 +3,7 @@ import threading
 from typing import cast
 
 import numpy as np
+import pytest
 
 from text2motion.app.service.client import MotionInferenceClient
 from text2motion.app.service.protocol import MotionStreamProtocol, ServiceAddress
@@ -29,7 +30,8 @@ def stub_server(server: socket.socket, script: str, chunks: list[np.ndarray]) ->
         for index, chunk in enumerate(chunks):
             MotionStreamProtocol.send_array(io, "chunk", chunk)
             MotionStreamProtocol.send_json(
-                io, {"type": "placement", "yaw": 0.25 * index, "state_bytes": 1000 * index}
+                io,
+                {"type": "placement", "yaw": 0.25 * index, "live": {"state_bytes": 1000 * index}},
             )
             MotionStreamProtocol.send_array(
                 io, "features", np.zeros((len(chunk), 263), dtype=np.float32)
@@ -58,7 +60,7 @@ def test_client_streams_chunks_and_done():
     assert client.hello["trained_steps"] == 49
     received = list(client.generate("walk", steps=3, temperature=1.0, top_p=0.9, cfg_scale=1.0))
     assert len(received) == 3
-    assert client.last_state_bytes == 2000
+    assert client.last_live == {"state_bytes": 2000}
     for index, (got, sent) in enumerate(zip(received, chunks, strict=True)):
         np.testing.assert_allclose(got.joints, sent)
         assert got.joints.dtype == np.float32
@@ -196,7 +198,9 @@ def abandon_server(server: socket.socket) -> None:
         cancelled = False
         for _ in range(50):
             MotionStreamProtocol.send_array(io, "chunk", np.zeros((4, 22, 3), np.float32))
-            MotionStreamProtocol.send_json(io, {"type": "placement", "yaw": 0.0, "state_bytes": 0})
+            MotionStreamProtocol.send_json(
+                io, {"type": "placement", "yaw": 0.0, "live": {"state_bytes": 0}}
+            )
             MotionStreamProtocol.send_array(io, "features", np.zeros((4, 263), np.float32))
             conn.setblocking(False)
             try:
@@ -252,13 +256,36 @@ def test_stream_run_reports_last_and_peak_model_state():
     import torch
 
     from text2motion.app.service.pipeline import LoadedInferencePipeline
-    from text2motion.app.service.stream import StreamRun, placement_message
+    from text2motion.app.service.stream import StreamRun, live_stats
 
-    run = StreamRun(cast(LoadedInferencePipeline, SimpleNamespace()), False, 0.0)
+    pipeline = cast(LoadedInferencePipeline, SimpleNamespace(fps=20))
+    run = StreamRun(pipeline, False, 10.0)
     for tokens in (3, 5, 2):
-        run.note_state([(torch.zeros(tokens, 10), torch.zeros(tokens, 10))])
-    assert run.state_report() == {"state_bytes": 160, "peak_state_bytes": 400}
-    assert placement_message(0.5, run) == {"type": "placement", "yaw": 0.5, "state_bytes": 160}
+        run.note_state([(torch.zeros(1, 4, tokens, 8), torch.zeros(1, 4, tokens, 8))])
+    assert run.state_report() == {"state_bytes": 512, "peak_state_bytes": 1280}
+    assert run.cache_tokens == 2
+    run.frames, run.timing["tokens"], run.timing["generate"] = 8, 4, 0.2
+    first = live_stats(run, 10.5)
+    run.frames, run.timing["tokens"], run.timing["generate"] = 16, 8, 0.3
+    second = live_stats(run, 11.0)
+    assert first["chunk_ms"] == pytest.approx(500.0)
+    assert first["ms_per_token"] == pytest.approx(50.0)
+    assert second["chunk_ms"] == pytest.approx(500.0)
+    assert second["chunk_generate_ms"] == pytest.approx(100.0)
+    assert second["ms_per_token"] == pytest.approx(25.0)
+    assert second["chunk_budget_ms"] == pytest.approx(400.0)
+    assert second["stream_s"] == pytest.approx(0.8)
+    assert second["realtime_factor"] == pytest.approx(0.8)
+    assert second["cache_tokens"] == 2
+
+
+def test_mamba_state_reports_no_cached_tokens():
+    import torch
+
+    from text2motion.app.service.stream import cached_tokens
+
+    assert cached_tokens([(torch.zeros(1, 640, 16), torch.zeros(1, 640, 4))]) == 0
+    assert cached_tokens([None]) == 0
 
 
 class _SteerablePipeline(_EndlessPipeline):

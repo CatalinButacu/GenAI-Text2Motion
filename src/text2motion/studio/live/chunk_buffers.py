@@ -14,6 +14,7 @@ def prepare_joints(state, chunk):
 
 
 def publish_chunk(state, joints, emitted: int, total_frames: int) -> None:
+    state.live_stats.record(state.client.last_live)
     state.stream_buffers.frames_emitted = emitted
     state.stream_buffers.gen_progress = (
         0.0 if total_frames == 0 else min(1.0, emitted / total_frames)

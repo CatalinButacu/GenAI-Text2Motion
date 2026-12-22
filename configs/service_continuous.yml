@@ -1,0 +1,11 @@
+bind_host: 127.0.0.1
+connect_host: 127.0.0.1
+port: 8766
+idle_seconds: 600
+connect_timeout_seconds: 5.0
+startup_timeout_seconds: 240
+cuda_graph_decode: true
+anchor_every_tokens: 0
+anchor_context_tokens: 16
+max_realtime_factor: 1.25
+lead_seconds: 2.0

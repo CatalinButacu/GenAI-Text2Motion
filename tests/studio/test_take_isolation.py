@@ -11,6 +11,7 @@ from text2motion.studio.gui.prompt import PromptPanel
 from text2motion.studio.live.controller import StudioGenerationController
 from text2motion.studio.session.buffers import StudioStreamBuffers
 from text2motion.studio.session.fit_state import SmplxFitState
+from text2motion.studio.session.live_stats import LiveStatsHistory
 
 
 def test_a_fit_that_finishes_after_a_new_take_writes_nothing(monkeypatch):
@@ -66,6 +67,7 @@ def test_a_stream_error_runs_the_same_cleanup_as_a_finish():
     buffers.fit_progress = 0.5
     state = SimpleNamespace(
         stream_buffers=buffers,
+        live_stats=LiveStatsHistory(),
         smplx_fit=SmplxFitState(),
         client=SimpleNamespace(generate=failing_generate),
         generating=True,

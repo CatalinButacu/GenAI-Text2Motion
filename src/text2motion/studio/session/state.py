@@ -13,6 +13,7 @@ from text2motion.studio.scene import StudioSceneNodes
 from text2motion.studio.session.buffers import StudioStreamBuffers
 from text2motion.studio.session.debounce import LiveGenerationDebouncer
 from text2motion.studio.session.fit_state import SmplxFitState
+from text2motion.studio.session.live_stats import LiveStatsHistory
 from text2motion.studio.session.model_registry import (
     StudioModelEntry,
     load_model_registry,
@@ -98,6 +99,7 @@ class StudioSession:
         self.live = LiveGenerationDebouncer()
         self.live.signature = (self.temperature, self.top_p, self.steps)
         self.stream_buffers = StudioStreamBuffers()
+        self.live_stats = LiveStatsHistory()
         self.smplx_fit = SmplxFitState()
         self.nodes = StudioSceneNodes(scene)
 

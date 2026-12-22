@@ -126,6 +126,7 @@ class StudioGenerationController:
         n_frames = 0
         total_frames = params["steps"] * params["downsample"] * params["upsample"]
         fit_queue, fit_thread = self.fitter.start_fit_thread(params["fit_body"])
+        self.state.live_stats.clear()
         try:
             logger.info(
                 f"[GEN] request prompt={prompt!r} steps={params['steps']} "
@@ -180,4 +181,4 @@ class StudioGenerationController:
 
 
 def state_text(client) -> str:
-    return f"model state {client.last_state_bytes / 1e6:.2f} MB"
+    return f"model state {client.last_live['state_bytes'] / 1e6:.2f} MB"

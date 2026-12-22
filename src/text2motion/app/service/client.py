@@ -38,7 +38,7 @@ class MotionInferenceClient:
         self.lock = threading.Lock()
         self.hello = MotionStreamProtocol.recv_json(self.io)
         self.last_stats: dict | None = None
-        self.last_state_bytes = 0
+        self.last_live: dict | None = None
         self.steer_events: list[dict] = []
         self.send_lock = threading.Lock()
 
@@ -130,7 +130,7 @@ class MotionInferenceClient:
     def receive_chunk_frames(self, msg: dict) -> tuple[np.ndarray, dict, np.ndarray]:
         joints = MotionStreamProtocol.recv_array(self.io, msg)
         placement = MotionStreamProtocol.recv_json(self.io)
-        self.last_state_bytes = int(placement["state_bytes"])
+        self.last_live = placement["live"]
         features = MotionStreamProtocol.recv_array(self.io, MotionStreamProtocol.recv_json(self.io))
         return joints, placement, features
 

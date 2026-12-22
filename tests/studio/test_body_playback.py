@@ -12,6 +12,7 @@ from text2motion.studio.live.controller import StudioGenerationController
 from text2motion.studio.scene import StreamSceneUpdater, StudioSceneNodes
 from text2motion.studio.session.buffers import StudioStreamBuffers
 from text2motion.studio.session.fit_state import SmplxFitState
+from text2motion.studio.session.live_stats import LiveStatsHistory
 from text2motion.studio.session.model_registry import live_step_budget
 
 
@@ -100,11 +101,19 @@ def test_every_streamed_chunk_reaches_the_body_fitter_after_a_normal_finish(upsa
         for _ in range(6)
     ]
     client = SimpleNamespace(
-        generate=lambda *args, **kwargs: iter(chunks), last_stats=None, last_state_bytes=0
+        generate=lambda *args, **kwargs: iter(chunks),
+        last_stats=None,
+        last_live={
+            "state_bytes": 768_000,
+            "chunk_ms": 40.0,
+            "ms_per_token": 10.0,
+            "gpu_allocated_mb": 500.0,
+        },
     )
     buffers = StudioStreamBuffers()
     state = SimpleNamespace(
         stream_buffers=buffers,
+        live_stats=LiveStatsHistory(),
         smplx_fit=SmplxFitState(),
         client=client,
         fit_lookahead_chunks=2,
@@ -153,12 +162,20 @@ def test_a_dead_fit_thread_does_not_block_the_stream():
 
     chunks = [SimpleNamespace(joints=np.zeros((16, 22, 3), np.float32), yaw=0.0) for _ in range(6)]
     client = SimpleNamespace(
-        generate=lambda *args, **kwargs: iter(chunks), last_stats=None, last_state_bytes=0
+        generate=lambda *args, **kwargs: iter(chunks),
+        last_stats=None,
+        last_live={
+            "state_bytes": 768_000,
+            "chunk_ms": 40.0,
+            "ms_per_token": 10.0,
+            "gpu_allocated_mb": 500.0,
+        },
     )
     buffers = StudioStreamBuffers()
     buffers.take = 1
     state = SimpleNamespace(
         stream_buffers=buffers,
+        live_stats=LiveStatsHistory(),
         smplx_fit=SmplxFitState(),
         client=client,
         fit_lookahead_chunks=1,

@@ -10,6 +10,7 @@ import torch
 
 from text2motion.app.service.pipeline import LoadedInferencePipeline
 from text2motion.app.service.protocol import MotionStreamProtocol
+from text2motion.app.service.stats import process_memory_gb
 from text2motion.app.service.steering import StreamSteering
 from text2motion.evaluation.benchmark import streaming_state_size_bytes
 from text2motion.generation.contracts import SamplingConfig, StreamAnchors
@@ -33,10 +34,13 @@ class StreamRun:
     encode_seconds: float = 0.0
     state_bytes: int = 0
     peak_state_bytes: int = 0
+    cache_tokens: int = 0
+    last_chunk: tuple[float, float, int, int] = (0.0, 0.0, 0, 0)
 
     def note_state(self, state: list) -> None:
         self.state_bytes = streaming_state_size_bytes(state)
         self.peak_state_bytes = max(self.peak_state_bytes, self.state_bytes)
+        self.cache_tokens = cached_tokens(state)
 
     def state_report(self) -> dict[str, int]:
         return {"state_bytes": self.state_bytes, "peak_state_bytes": self.peak_state_bytes}
@@ -157,4 +161,50 @@ def wait_for_token_slot(run: StreamRun, policy: dict, token_seconds: float) -> N
 
 
 def placement_message(yaw: float, run: StreamRun) -> dict:
-    return {"type": "placement", "yaw": yaw, "state_bytes": run.state_bytes}
+    return {"type": "placement", "yaw": yaw, "live": live_stats(run, time.perf_counter())}
+
+
+def cached_tokens(state: list) -> int:
+    first = state[0]
+    return int(first[0].size(2)) if first is not None and first[0].dim() == 4 else 0
+
+
+def live_stats(run: StreamRun, now: float) -> dict:
+    at, generated, tokens, frames = run.last_chunk
+    timing = run.timing
+    chunk_generate = timing["generate"] - generated
+    elapsed = now - run.started
+    run.last_chunk = (now, timing["generate"], timing["tokens"], run.frames)
+    return {
+        "tokens": timing["tokens"],
+        "frames": run.frames,
+        "elapsed_s": elapsed,
+        "stream_s": run.frames / run.pipeline.fps,
+        "realtime_factor": run.frames / run.pipeline.fps / elapsed if elapsed > 0 else 0.0,
+        "first_chunk_ms": timing.get("first_chunk", elapsed) * 1e3,
+        "chunk_ms": (now - (at or run.started)) * 1e3,
+        "chunk_budget_ms": (run.frames - frames) / run.pipeline.fps * 1e3,
+        "chunk_generate_ms": chunk_generate * 1e3,
+        "ms_per_token": chunk_generate / max(1, timing["tokens"] - tokens) * 1e3,
+        "state_bytes": run.state_bytes,
+        "peak_state_bytes": run.peak_state_bytes,
+        "cache_tokens": run.cache_tokens,
+        **memory_mb(run.on_cuda),
+    }
+
+
+def memory_mb(on_cuda: bool) -> dict[str, float]:
+    host_rss, _ = process_memory_gb()
+    if not on_cuda:
+        return {
+            "gpu_allocated_mb": 0.0,
+            "gpu_peak_mb": 0.0,
+            "gpu_reserved_mb": 0.0,
+            "host_rss_mb": host_rss * 1e3,
+        }
+    return {
+        "gpu_allocated_mb": torch.cuda.memory_allocated() / 1e6,
+        "gpu_peak_mb": torch.cuda.max_memory_allocated() / 1e6,
+        "gpu_reserved_mb": torch.cuda.memory_reserved() / 1e6,
+        "host_rss_mb": host_rss * 1e3,
+    }

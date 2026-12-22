@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from array import array
 from pathlib import Path
 
 import imgui
@@ -10,6 +11,7 @@ from text2motion.studio.gui.layout import WINDOW_FLAGS, PanelLayout
 from text2motion.studio.gui.sampling import SamplingSection
 from text2motion.studio.live.actions import log_action
 from text2motion.studio.live.controller import StudioGenerationController
+from text2motion.studio.session.live_stats import PLOTS, model_lines, stream_lines
 
 
 ############################################################
@@ -37,6 +39,7 @@ class GenerationPanel:
         self.layout.dock(params)
         imgui.begin("Generation", False, WINDOW_FLAGS)
         self.model_controls()
+        self.live_stats()
         self.sampling.sampling_controls()
         self.avatar_section.avatar_controls()
         self.prompt_history()
@@ -62,6 +65,23 @@ class GenerationPanel:
             log_action("press Reload settings")
             self.host.reload_settings()
         self.layout.dim_text(self.state.load_status)
+
+    def live_stats(self) -> None:
+        if not imgui.collapsing_header("live stats", flags=imgui.TREE_NODE_DEFAULT_OPEN)[0]:
+            return
+        history = self.state.live_stats
+        for line in model_lines(self.state.client.hello):
+            self.layout.dim_text(line)
+        if history.latest is None:
+            self.layout.dim_text("no stream yet: the numbers appear with the first chunk")
+            return
+        for line in stream_lines(history.latest):
+            imgui.text_wrapped(line)
+        for key, label in PLOTS.items():
+            values = array("f", history.series[key])
+            imgui.plot_lines(
+                f"##{key}", values, overlay_text=f"{label}: {values[-1]:.2f}", graph_size=(0, 48)
+            )
 
     def prompt_history(self) -> None:
         if len(self.state.history) > 0 and imgui.collapsing_header("prompt history")[0]:

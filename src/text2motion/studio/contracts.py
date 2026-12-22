@@ -86,6 +86,7 @@ class StudioLaunchArguments(Protocol):
 class MotionInferenceClientPort(Protocol):
     hello: dict[str, Any]
     last_stats: dict[str, Any] | None
+    last_live: dict[str, Any] | None
 
     def generate(
         self,
