@@ -13,6 +13,7 @@ import torch
 
 from text2motion.app.runtime.context import ApplicationBootstrap
 from text2motion.evaluation.metrics import clip_set_digest
+from text2motion.evaluation.quality.rates import set_quality
 from text2motion.evaluation.reports import calculate_run_metrics
 from text2motion.generation.contracts import SamplingConfig
 from text2motion.motion.contracts import Split
@@ -59,7 +60,7 @@ def limit_depth(tokenizer, depth: int) -> None:
 
 
 def score_cell(evaluator, model, sampling, args) -> dict:
-    runs, ids, digest = [], None, None
+    runs, ids, digest, quality = [], None, None, {}
     for run in range(args.runs):
         samples = evaluator.generate_evaluation_set(
             model, Split.VALIDATION, args.max_clips, sampling, args.batch_size, run=run
@@ -69,6 +70,8 @@ def score_cell(evaluator, model, sampling, args) -> dict:
         if ids is not None and samples.sample_ids != ids:
             raise RuntimeError("runs scored different sample sets")
         ids, digest = samples.sample_ids, clip_set_digest(samples.reference)
+        if run == 0:
+            quality = set_quality(samples, evaluator.resources.data_fps)
         reference = evaluator.compute_motion_embeddings(samples.reference)
         generated = evaluator.compute_motion_embeddings(samples.generated)
         captions = evaluator.caption_embeddings(samples)
@@ -81,6 +84,7 @@ def score_cell(evaluator, model, sampling, args) -> dict:
     return {
         "clips": len(ids),
         "reference_digest": digest,
+        "quality": quality,
         **{key: float(np.mean([r[key] for r in runs])) for key in keys},
         **{f"{key}_runs": [float(r[key]) for r in runs] for key in keys},
     }
