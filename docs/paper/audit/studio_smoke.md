@@ -29,4 +29,15 @@ The service now reports the bytes of the decode state after each token. Studio s
 
 Guidance (cfg 2.5) runs two rows per stream, so each value is twice the single-row state. Mamba: 2 x 729,600 B, constant. Transformer: 2 x 20,480 B x 24 tokens at most, because configs/service.yml re-anchors every 8 tokens with 16 tokens of context. Studio therefore runs a bounded window policy, not the continuous-history policy of the real-time horizon test. A live view of the growing cache needs a continuous setting.
 
+## Continuous-history setting (configs/service_continuous.yml)
+
+Same models and prompt, re-anchoring off. The live record of the last chunk (60 s of motion):
+
+| Model       | State        | Cached tokens | ms per token | Last chunk ms | GPU allocated MB |
+| ----------- | ------------ | ------------- | ------------ | ------------- | ---------------- |
+| Mamba       | 1,459,200 B  | 0             | 19.6         | 320           | 560              |
+| Transformer | 24,576,000 B | 600           | 24.9         | 323           | 515              |
+
+The transformer value is exactly 2 rows x 20,480 B x 600 tokens. The rotary transformer has no position table, so the continuous setting needs no step limit. Chunk wall time includes the service pacing at 1.25 times real time. The continuous setting cannot change the prompt mid-stream, because steering needs re-anchoring.
+
 Not covered: the aitviewer window itself.
