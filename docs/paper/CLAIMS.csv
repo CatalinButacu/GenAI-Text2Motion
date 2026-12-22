@@ -20,3 +20,4 @@ C18,Demo,-,Studio streams both twins live on neutral male and female bodies with
 C19,Writing,all,Every statement about prior work cites a checked paper,open,docs/project/references.md,
 C20,Writing,all,The dissertation fits 40 main pages in English,open,,
 C21,Q5,-,Memory law is exact: Mamba state 15x640x(16+conv)x4 B constant; Transformer cache 20480 B per token (12328960 B per minute),proven,docs/paper/pics/a34_minutes.csv,docs/paper/audit/memory_law.py tests/evaluation/test_state_memory_law.py
+C22,Q5,-,With full history the Transformer misses the 400 ms real-time budget for 16 streams from minute 17 (median 401.7 ms); Mamba stays at 43 ms for 18 minutes; a line fit on minutes 1-10 predicts minute 18 within 0.7%,proven,docs/paper/pics/realtime_minutes.csv,docs/paper/audit/realtime_score.py

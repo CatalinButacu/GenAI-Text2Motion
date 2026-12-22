@@ -45,9 +45,10 @@ BEAT = OUT / "heartbeat"
 
 def gpu_pids():
     listed = subprocess.check_output(
-        ["nvidia-smi", "--query-compute-apps=pid", "--format=csv,noheader"], text=True
+        ["nvidia-smi", "--query-compute-apps=pid,process_name", "--format=csv,noheader"], text=True
     )
-    return {p.strip() for p in listed.splitlines() if p.strip()}
+    rows = [line.split(",", 1) for line in listed.splitlines() if line.strip()]
+    return {pid.strip() for pid, name in rows if not name.strip().lower().endswith("explorer.exe")}
 
 
 BASELINE = gpu_pids()

@@ -1,0 +1,15 @@
+# Real-time horizon: result (22 December 2026)
+
+The prediction is in [realtime_prediction.md](realtime_prediction.md), committed in 6ac1217 before the run. The run is one 18-minute stream batch of 16 per model, RTX 4050 Laptop GPU, TF32, with the same seeds and prompts as the 10-minute run. Per-minute values are in [realtime_minutes.csv](../pics/realtime_minutes.csv). The scoring script is [realtime_score.py](realtime_score.py).
+
+| Prediction                                                            | Measured                                                                                                                                                  | Verdict                                                 |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| 1. The Transformer's first chunk over 400 ms comes in minute 12 or 13 | Minute 13 (chunk 1939). The cold first chunk of each model also exceeded 400 ms (Transformer 509 ms, Mamba 721 ms), because this run had no warm-up steps | Holds after the cold start. As written, it fails        |
+| 2. The Transformer median passes 400 ms in minute 18                  | Minute 17 (401.7 ms). The fit crossed at 17.1                                                                                                             | Fails by one minute                                     |
+| 3. The minute-15 median is 352 ms, plus or minus 10%                  | 356.0 ms                                                                                                                                                  | Holds                                                   |
+| 4. The Mamba median stays below 60 ms, and no chunk reaches 400 ms    | Medians 42.2 to 44.2 ms in all 18 minutes. The only chunk over 400 ms is the cold first chunk                                                             | Medians hold. The no-chunk part fails on the cold start |
+| 5. Cache growth is exactly 12,328,960 bytes per stream per minute     | Exact in all 17 steps                                                                                                                                     | Holds                                                   |
+
+The straight-line fit from minutes 1 to 10 predicted 421.3 ms at minute 18. The measured value was 424.4 ms, an error of 0.7% at almost twice the fitted horizon.
+
+Conclusion: with full history, the Transformer serves 16 streams in real time until minute 16. Its median chunk exceeds the 400 ms of motion it supplies from minute 17 onwards. Mamba stays flat at about 43 ms. Two earlier attempts stopped on guard checks: the first counted the run's own cache as foreign memory, and the second saw desktop GPU activity. Their partial minutes 1 to 7 agree with this run within 2%.
