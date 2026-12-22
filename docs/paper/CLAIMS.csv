@@ -16,7 +16,7 @@ C14,A35,-,Memory interventions (A35) did not improve recall,negative,docs/projec
 C15,System,03_solutia_propusa.tex,The A34 RVQ tokenizer is causal: past tokens and decoded frames never depend on future input (32 val clips; 9 exact checks),proven,runs/outputs/A34/T10/lock.json,docs/paper/audit/tokenizer_causality.py
 C16,System,-,Twins match on parameter count within 2% (Mamba 15553480; Transformer 15269000; 1.86%),proven,A34 checkpoints,tests/evaluation/test_state_memory_law.py
 C17,System,-,Token decoding skipped the trained heading head; restoring it recovers 72/88 validation turns,proven,docs/project/directions/A54/README.md,
-C18,Demo,-,Studio streams both twins live on neutral male and female bodies with memory and latency shown,open,,
+C18,Demo,-,Studio streams both twins live on neutral male and female bodies with memory and latency shown,measuring,docs/paper/audit/studio_smoke.md,docs/paper/audit/studio_smoke.py
 C19,Writing,all,Every statement about prior work cites a checked paper,open,docs/project/references.md,
 C20,Writing,all,The dissertation fits 40 main pages in English,open,,
 C21,Q5,-,Memory law is exact: Mamba state 15x640x(16+conv)x4 B constant; Transformer cache 20480 B per token (12328960 B per minute),proven,docs/paper/pics/a34_minutes.csv,docs/paper/audit/memory_law.py tests/evaluation/test_state_memory_law.py
