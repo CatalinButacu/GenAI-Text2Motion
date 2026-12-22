@@ -1,63 +1,81 @@
 # Experimental log
 
-Only numbers recomputed from raw files on 2026-12-20 are listed. Paths are under D:/thesis/runs/outputs (local archive).
+Every number was recomputed from raw files and checked by a script, as of 22 December 2026. One training seed (2026), TF32, RTX 4050 Laptop GPU. The test split was scored once per checkpoint. All selection used validation.
 
 ## Setup
 
-- Data: strict HumanML3D at 20 fps. Selection on 356 validation segments. Seed 2026, TF32.
-- Tokenizer: causal, 8 codes of 1,024 per 2 frames (10 tokens/s, 800 bits/s). RVQ won selection over FSQ on validation FID (0.03857 vs 0.04629).
-- Generators: Mamba and transformer, width 320, epoch 80, 18,640 updates (A34/T10/lock.json).
-- Long streams: 96 synthetic streams of 600 s, 16 per model and policy, from 8 paired timelines (A34/T13). Not validation or test.
+- Data: strict HumanML3D at 20 fps, separated by source recording. Selection used 356 validation segments.
+- Tokenizer: causal residual vector quantizer, 8 codes of 1,024 per 2 frames (10 tokens/s). It won selection over FSQ on validation FID (0.03857 against 0.04629).
+- Causality check: on the trained tokenizer and 32 validation clips, changing future input never changed past tokens, and changing future tokens never changed past decoded frames, with or without the heading head. 9 exact checks.
+- Generators: Mamba (15 layers) and transformer (8 layers), width 320, epoch 80. Parameters 15,553,480 and 15,269,000 (1.86% apart).
+- Long streams: 16 streams per model, from 8 paired timelines with the same seeds and prompts. Three memory policies: continuous, sliding window, periodic reset.
 
-## Short clips, strict test, one pass per checkpoint (A34/T12/results.json)
+## Result 1. Memory per stream is exact
+
+- Transformer cache: 2 (key, value) x 8 layers x 320 width x 4 bytes = 20,480 bytes per token. At 602 tokens per minute, it grows by exactly 12,328,960 bytes per minute, which holds in every minute through minute 18.
+- Mamba state: 15 layers x 640 inner width x (16 state + conv columns) x 4 bytes. This is 768,000 bytes with the 4-column GPU step, and 729,600 bytes with the 3-column rebuild. The value is constant for the whole stream.
+- At minute 10: Mamba holds 0.77 MB per stream and the full-history transformer 123 MB.
+
+## Result 2. Real-time horizon (batch of 16 streams)
+
+- Each playback chunk supplies 400 ms of motion.
+- The prediction was written before the run: a line fit on minutes 1 to 10 gives 9.43 + 22.88 ms per minute for the transformer median chunk.
+
+| Minute | Mamba median ms | Transformer median ms | Fit ms |
+| ------ | --------------- | --------------------- | ------ |
+| 1      | 44.2            | 38.1                  | 32.3   |
+| 10     | 43.0            | 241.1                 | 238.2  |
+| 15     | 42.4            | 356.0                 | 352.6  |
+| 17     | 42.9            | 401.7                 | 398.4  |
+| 18     | 42.7            | 424.4                 | 421.3  |
+
+- The transformer's median first exceeds the budget in minute 17. The fit error at minute 18 is 0.7%.
+- The prediction said minute 18, so it missed by one minute.
+- Both cold first chunks exceeded 400 ms, because the run had no warm-up.
+- Bounded-history transformer policies stay near 37 ms per chunk and below 2 MiB.
+
+## Result 3. Motion smoothness after ten minutes, against real motion
+
+- The real reference is 531 strict-validation clips from 366 recordings, with recordings weighted equally.
+- Ratio = generated minute-10 value / real value. 95% intervals from 20,000 resamples of timelines and recordings.
+- The pass mark of 1.5 times real was fixed before the run.
+
+| Policy                 | Jerk ratio                   | Foot slide ratio             |
+| ---------------------- | ---------------------------- | ---------------------------- |
+| Mamba continuous       | 3.99 [3.56, 4.49] fail       | 2.63 [2.38, 2.94] fail       |
+| Mamba window           | 1.67 [1.00, 2.55] unresolved | 1.90 [1.04, 3.14] unresolved |
+| Mamba reset            | 1.79 [1.45, 2.17] unresolved | 2.15 [1.64, 2.68] fail       |
+| Transformer continuous | 1.10 [0.82, 1.38] pass       | 1.18 [0.70, 1.72] unresolved |
+| Transformer window     | 0.89 [0.65, 1.16] pass       | 0.81 [0.55, 1.09] pass       |
+| Transformer reset      | 0.95 [0.74, 1.19] pass       | 0.94 [0.68, 1.25] pass       |
+
+Limitation: the real clips are 4 to 10 seconds long, while the generated bins are 60 seconds. Both measures are per-frame averages.
+
+## Result 4. Short clips, strict test, one pass per checkpoint
 
 Paired differences, first minus second, 95% intervals by recording. 4,502 segments, R@1 on 4,480.
 
-| Endpoint                             | First | Second | Difference [95% CI]                 |
-| ------------------------------------ | ----- | ------ | ----------------------------------- |
-| Joint error mm, FSQ vs RVQ           | 62.77 | 53.10  | 9.67 [8.59, 10.71]                  |
-| FID, Mamba vs transformer            | 2.011 | 1.971  | 0.040 [-0.213, 0.300], inconclusive |
-| R@1 %, Mamba vs transformer          | 21.14 | 23.86  | -2.72 [-4.29, -1.05]                |
-| Foot slide m/s, Mamba vs transformer | 0.296 | 0.283  | 0.013 [0.006, 0.020]                |
+| Endpoint                             | First | Second | Difference [95% CI]               |
+| ------------------------------------ | ----- | ------ | --------------------------------- |
+| Joint error mm, FSQ vs RVQ           | 62.77 | 53.10  | 9.67 [8.59, 10.71]                |
+| FID, Mamba vs transformer            | 2.011 | 1.971  | 0.040 [-0.213, 0.300], unresolved |
+| R@1 %, Mamba vs transformer          | 21.14 | 23.86  | -2.72 [-4.29, -1.05]              |
+| Foot slide m/s, Mamba vs transformer | 0.296 | 0.283  | 0.013 [0.006, 0.020]              |
 
-## Ten-minute streams, minute 1 and minute 10 (A34/T13/minutes.csv)
+## Result 5. A decoding fix
 
-| Cell                   | Jerk cm/frame^3 m1 / m10 | Foot slide m/s m1 / m10 | R@1 m1 / m10 |
-| ---------------------- | ------------------------ | ----------------------- | ------------ |
-| Mamba continuous       | 1.98 / 2.18              | 0.394 / 0.406           | 0.19 / 0.07  |
-| Mamba window           | 0.79 / 0.92              | 0.213 / 0.292           | - / 0.43     |
-| Mamba reset            | 0.80 / 0.98              | 0.200 / 0.331           | - / 0.31     |
-| Transformer continuous | 0.53 / 0.60              | 0.173 / 0.183           | 0.48 / 0.53  |
-| Transformer window     | -                        | -                       | - / 0.62     |
-| Transformer reset      | -                        | -                       | - / 0.57     |
+- Historical token decoding skipped the trained heading head of the tokenizer.
+- Restoring the head recovered 72 of 88 strict-validation turns in reconstruction, against 7 without it.
+- This is reconstruction, not generation.
 
-No intervals and no real-motion reference yet.
+## Limitations: weak or negative results for both models (report with exact counts, not as findings)
 
-## Recall of an early cue at minute 10 (A34/T13/results.json, final)
+- Current instruction over shuffled captions: small gains in 3 of 6 cells (+1.4 to +2.5 points of rank-one retrieval). Mamba continuous showed none.
+- A new instruction at 588 seconds (three actions in order): 0 of 16 for both models, with or without the switch.
+- Recall of an earlier cue: the continuous transformer kept the cue ordering in 8 of 8 pairs. This measures the order of two scores, not recall of the action. A direct delayed test scored 0 of 16 for both models and their controls.
+- Memory interventions (reminders, caption retrieval, output adjustments, motion replay): none beat its matched control on both cues without more jerk or sliding.
+- Turning on command is rare and depends little on the prompt. Generated rotation of 90 degrees or more appears about as often on walk and stand prompts as on turn prompts.
 
-8 paired timelines per cell. Gain is continuous recall minus the reset control.
+## Script for each number (repository paths)
 
-| Cell                   | Recall [95% CI]     | Gain [95% CI]       | Outcome             |
-| ---------------------- | ------------------- | ------------------- | ------------------- |
-| Mamba continuous       | 0.625 [0.25, 0.875] | 0.125 [0.0, 0.375]  | inconclusive        |
-| Mamba window           | 0.625 [0.25, 0.875] | 0.125 [-0.5, 0.625] | inconclusive        |
-| Transformer continuous | 1.0 [1.0, 1.0]      | 0.75 [0.375, 1.0]   | above both controls |
-| Transformer window     | 0.25 [0.0, 0.5]     | 0.0 [-0.5, 0.5]     | inconclusive        |
-
-Caveat: recent motion was not held identical, so the transformer result may be motion persistence, not memory.
-
-## Cost per stream at minute 10 (A34/T14/isolated/minutes.csv, batch 16)
-
-| Cell                   | Peak state bytes | Median ms/token | Median ms per 8-frame chunk |
-| ---------------------- | ---------------- | --------------- | --------------------------- |
-| Mamba continuous       | 769,984          | 8.66            | 39.7                        |
-| Mamba window           | 733,120          | 12.17           | 53.2                        |
-| Transformer continuous | 123,291,392      | 58.97           | 239.6                       |
-| Transformer window     | 1,478,080        | 7.65            | 37.2                        |
-| Transformer reset      | 739,584          | 7.86            | 37.4                        |
-
-Transformer continuous grew from 12,330,752 bytes and 8.09 ms/token at minute 1. No chunk exceeded 400 ms.
-
-## Memory interventions (A35, validation, exploratory)
-
-55 tasks tested reminders, caption retrieval, learned output adjustments and motion replay. None beat its matched control on both cues without more jerk or slide. Example, T54: two motion tokens instead of 40 with the retrieved caption, combined sample. Mamba hand sign +7.8 points [-0.8, 17.2], walk +0.8 [-8.6, 9.4]. Transformer walk -10.9 [-18.8, -3.1], jerk +0.15.
+docs/paper/audit/memory_law.py, tests/evaluation/test_state_memory_law.py, docs/paper/audit/realtime_score.py, docs/paper/audit/q1_reference.py, docs/paper/audit/tokenizer_causality.py, docs/paper/audit/results_numbers.py.
