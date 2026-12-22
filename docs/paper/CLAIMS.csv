@@ -6,8 +6,8 @@ C04,Q6,results.tex,Transformer slides less on short clips (+0.013 m/s [0.006; 0.
 C05,Q5,results.tex,Mamba state stays at 0.77 MB while the Transformer cache reaches 123 MB at minute 10,audited,docs/paper/pics/a34_minutes.csv,docs/paper/audit/results_numbers.py
 C06,Q5,results.tex,All 9000 batch-16 playback chunks finish within 400 ms (slowest 326.95 ms),audited,docs/paper/pics/a34_minutes.csv,docs/paper/audit/results_numbers.py
 C07,Q5,diagnostics.tex,Batch-one playback finishes 27000 chunks below 400 ms,written,docs/project/directions/A37/playback.csv,
-C08,Q1,-,Mamba motion is not coherent at minute 10 (jerk 4.31x real [3.04; 7.16]),negative,runs/outputs/A37/cpu/q1_summary.json,
-C09,Q1,-,Transformer coherence at minute 10 is inconclusive (jerk 1.19x; slide 3.21x),negative,runs/outputs/A37/cpu/q1_summary.json,
+C08,Q1,-,Mamba continuous motion is not coherent at minute 10 against 366 real recordings (jerk 3.99x [3.56; 4.49]; slide 2.63x [2.38; 2.94]),negative,docs/paper/audit/q1_reference.csv,docs/paper/audit/q1_reference.py
+C09,Q1,-,Transformer window and reset stay within 1.5x real jerk and slide at minute 10; continuous passes jerk (1.10x [0.82; 1.38]) and slide is inconclusive,proven,docs/paper/audit/q1_reference.csv,docs/paper/audit/q1_reference.py
 C10,Q2,-,The current instruction persists over shuffled captions in 3 of 6 cells (+1.4 to +2.5 pp),proven,runs/outputs/A37/cpu,
 C11,Q3,diagnostics.tex,A new instruction at 588 s is not executed in order (0/16 both twins),written,runs/outputs/A37/gpu/q3-*.npz,
 C12,Q4,diagnostics.tex,Delayed recall fails (0/16 both twins and controls),written,docs/project/directions/A37/conditional-scores.csv,

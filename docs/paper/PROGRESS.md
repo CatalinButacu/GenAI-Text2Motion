@@ -19,8 +19,8 @@ Writing    --------------------   0.0%  (2)
 ## Open claims
 
 - C07 Batch-one playback finishes 27000 chunks below 400 ms (written)
-- C08 Mamba motion is not coherent at minute 10 (jerk 4.31x real [3.04; 7.16]) (negative)
-- C09 Transformer coherence at minute 10 is inconclusive (jerk 1.19x; slide 3.21x) (negative)
+- C08 Mamba continuous motion is not coherent at minute 10 against 366 real recordings (jerk 3.99x [3.56; 4.49]; slide 2.63x [2.38; 2.94]) (negative)
+- C09 Transformer window and reset stay within 1.5x real jerk and slide at minute 10; continuous passes jerk (1.10x [0.82; 1.38]) and slide is inconclusive (proven)
 - C10 The current instruction persists over shuffled captions in 3 of 6 cells (+1.4 to +2.5 pp) (proven)
 - C11 A new instruction at 588 s is not executed in order (0/16 both twins) (written)
 - C12 Delayed recall fails (0/16 both twins and controls) (written)
