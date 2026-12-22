@@ -13,7 +13,10 @@ os.chdir(TOOL)
 
 def main():
     import utils.scholar_utils as scholar
+    from dotenv import load_dotenv
     from run_outline import MODELS, answers
+
+    load_dotenv(TOOL / ".env")
     from s2_pacing import install
 
     if not os.environ.get("SEMANTIC_SCHOLAR_API_KEY"):
