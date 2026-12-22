@@ -20,9 +20,6 @@ MODELS = (
 
 sys.path.insert(0, str(TOOL))
 os.chdir(TOOL)
-from dotenv import load_dotenv
-
-load_dotenv(TOOL / ".env")
 
 
 def answers(model):
@@ -46,6 +43,9 @@ def answers(model):
 
 
 def main():
+    from dotenv import load_dotenv
+
+    load_dotenv(TOOL / ".env")
     model = next((m for m in MODELS if answers(m)), None)
     if model is None:
         raise SystemExit("no model in the list answers now")
