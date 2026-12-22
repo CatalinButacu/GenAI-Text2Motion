@@ -625,6 +625,12 @@
         "title": "Temperature",
         "type": "number"
       },
+      "top_p": {
+        "default": 0.9,
+        "description": "nucleus mass kept when sampling validation motion; 1.0 keeps every token",
+        "title": "Top P",
+        "type": "number"
+      },
       "vocab_dir": {
         "anyOf": [
           {

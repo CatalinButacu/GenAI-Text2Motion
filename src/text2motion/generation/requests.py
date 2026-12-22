@@ -30,6 +30,7 @@ class GeneratorTrainingRequest:
     max_eval_clips: int = 600
     eval_batch_size: int = 32
     temperature: float = 1.0
+    top_p: float = 0.9
     cfg_scale: float = 1.0
     checkpoint_name: str | None = None
     resume: bool = False

@@ -53,6 +53,7 @@ def build_training_request(args: TrainGeneratorRequest, name: str) -> GeneratorT
         max_eval_clips=args.max_eval_clips,
         eval_batch_size=args.eval_batch_size,
         temperature=args.temperature,
+        top_p=args.top_p,
         cfg_scale=args.cfg_scale,
         checkpoint_name=name,
         resume=args.resume,
@@ -113,7 +114,9 @@ def make_evaluate(
 ) -> Evaluator:
     evaluator = app.create_humanml3d_generation_evaluator(args.vocab_dir)
     pipeline = TextToMotionGenerator(setup.module, setup.text_encoder, setup.tokenizer)
-    sampling = SamplingConfig(temperature=request.temperature, cfg_scale=request.cfg_scale)
+    sampling = SamplingConfig(
+        temperature=request.temperature, top_p=request.top_p, cfg_scale=request.cfg_scale
+    )
 
     def evaluate(split: Split) -> dict[str, float]:
         return evaluator.evaluate_checkpoint_selection_metrics(

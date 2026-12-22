@@ -113,6 +113,10 @@ class TrainGeneratorRequest(CommandRequest):
         default=GeneratorTrainingRequest().temperature,
         description="sampling temperature for validation; higher gives more varied motion",
     )
+    top_p: float = Field(
+        default=GeneratorTrainingRequest().top_p,
+        description="nucleus mass kept when sampling validation motion; 1.0 keeps every token",
+    )
     vocab_dir: Path | None = Field(
         default=None,
         description="word-vector folder of the evaluator; default from the config",
