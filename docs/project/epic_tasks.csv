@@ -484,3 +484,10 @@ A57-T5,A57,dropped,orchestrator,-,Decision gate,16/64 turns with drift at or bel
 A57-T6,A57,dropped,gpu,-,Turn-balanced fine-tune if T5 fails,Two verified checkpoints from both twins,Owner closed A57 on 2026-12-22: dissertation first,A57-T5,2026-12-22
 A57-T7,A57,dropped,gpu,-,Evaluate the fine-tune once,Paired turn gain against A34 with drift and FID and 18 fits,Owner closed A57 on 2026-12-22: dissertation first,A57-T6,2026-12-22
 A57-T8,A57,dropped,orchestrator,-,Case study and close,One page with a verdict per twin and the next owner decision,Owner closed A57 on 2026-12-22: dissertation first,A57-T7,2026-12-22
+A58-T1,A58,open,gpu,-,Score real validation motion with our matcher,Real-motion R@1 and FID on val_strict next to the published 51.1% R@1,,A34,2026-12-22
+A58-T2,A58,open,gpu,-,Sampling sweep without training on validation for both twins,Validation FID and R@1 with intervals per setting of cfg scale temperature and top-p,,A58-T1,2026-12-22
+A58-T3,A58,open,gpu,-,Decode with the first k of 8 residual codes,Validation FID per k for both twins,,A58-T1,2026-12-22
+A58-T4,A58,open,gpu,-,Overfitting fix in 30-epoch pilots for both twins,Validation CE gap and FID against the A34 curve at the same epoch,,A58-T2,2026-12-22
+A58-T5,A58,open,gpu,-,Scale both twins to width 448 or 512 within 2% parameters,Validation FID at equal updates against width 320,,A58-T4,2026-12-22
+A58-T6,A58,open,gpu,-,Final retrain of both twins and one strict test pass,Validation-selected checkpoints and one test pass with paired intervals,,A58-T5,2026-12-22
+A58-T7,A58,open,orchestrator,-,Re-measure the streaming evidence on the new twins,Memory law tests real-time horizon and smoothness scripts rerun,,A58-T6,2026-12-22
