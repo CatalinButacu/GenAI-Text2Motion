@@ -64,28 +64,32 @@ def resolve_step_budget(args: StudioLaunchArguments, downsample: int, max_steps:
     return requested
 
 
+def read_registry_entries(registry: Path) -> list[StudioModelEntry]:
+    if not registry.is_file():
+        logger.info(f"[warn] model registry not found: {registry} -> launch args only")
+        return []
+    raw = yaml.safe_load(registry.read_text(encoding="utf-8")) or {}
+    defaults = raw.get("defaults", {})
+    entries: list[StudioModelEntry] = []
+    for entry in raw.get("models", []):
+        values = defaults | entry
+        entries.append(
+            StudioModelEntry(
+                name=values["name"],
+                version=str(values["version"]),
+                config=values["config"],
+                ckpt=values["ckpt"],
+                tokenizer_ckpt=values["tokenizer_ckpt"],
+                backbone=values.get("backbone", values["name"]),
+            )
+        )
+    return entries
+
+
 def load_model_registry(
     launch: StudioModelEntry | None, registry: Path
 ) -> tuple[list[StudioModelEntry], int]:
-    entries: list[StudioModelEntry] = []
-    if registry.is_file():
-        raw = yaml.safe_load(registry.read_text(encoding="utf-8")) or {}
-        defaults = raw.get("defaults", {})
-        for entry in raw.get("models", []):
-            values = defaults | entry
-            entries.append(
-                StudioModelEntry(
-                    name=values["name"],
-                    version=str(values["version"]),
-                    config=values["config"],
-                    ckpt=values["ckpt"],
-                    tokenizer_ckpt=values["tokenizer_ckpt"],
-                    backbone=values.get("backbone", values["name"]),
-                )
-            )
-    else:
-        logger.info(f"[warn] model registry not found: {registry} -> launch args only")
-    entries = loadable_entries(entries)
+    entries = loadable_entries(read_registry_entries(registry))
     if launch is None:
         return entries, 0
     launch_ckpt = Path(launch.ckpt).resolve()

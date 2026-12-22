@@ -212,3 +212,5 @@ date,module,kind,item,change,evidence
 2026-12-10,tokenization,freeze,d1086e5736a5e5e39c2e9501ece75d4cd29d056be0a2206a135efc9c9582cf9e,new hash after the stop target,module_freeze.py tokenization
 2026-12-20,tokenization,unfreeze,PAIRED-SAMPLING,"training/loop.py: paired sampling and EMA checks at common validation steps (234d96b); save_epoch helper keeps train_tokenizer under 30 lines",234d96b changed the frozen package without a ledger row; owner rule: no module is frozen until training starts
 2026-12-20,tokenization,freeze,5142622f8a2c16c3014947d498ff7e1cdb81c9755270a1fff8ceb75c014b894a,new hash after paired sampling and save_epoch,module_freeze.py tokenization
+2026-12-22,tokenization,unfreeze,HEADING-CORRECTION,"contracts.py and network/base.py: opt-in trained heading correction for token decoding (89c4e78)",89c4e78 changed the frozen package without a ledger row; owner rule: no module is frozen until training starts
+2026-12-22,tokenization,freeze,3c7cd63c205d4384ed0c6f023e1c962d900325dfe327d8ef96821eab024a3d8b,new hash after the heading correction,module_freeze.py tokenization
