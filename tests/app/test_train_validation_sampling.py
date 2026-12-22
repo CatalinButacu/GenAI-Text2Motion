@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from typing import Any, cast
 
 from text2motion.app.stages import train_generator_setup
 from text2motion.generation.requests import GeneratorTrainingRequest
@@ -21,7 +22,7 @@ def test_validation_samples_with_the_requested_guidance_and_top_p(monkeypatch):
     request = GeneratorTrainingRequest(temperature=1.0, top_p=1.0, cfg_scale=6.0)
 
     evaluate = train_generator_setup.make_evaluate(
-        app, SimpleNamespace(vocab_dir=None), setup, request
+        cast(Any, app), cast(Any, SimpleNamespace(vocab_dir=None)), cast(Any, setup), request
     )
     evaluate(Split.VALIDATION)
 
