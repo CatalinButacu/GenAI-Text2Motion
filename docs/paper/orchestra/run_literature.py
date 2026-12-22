@@ -1,4 +1,4 @@
-# C:/Users/ic.butacu/.codex/tools/paper-orchestra/.venv/Scripts/python.exe D:/thesis/docs/paper/orchestra/run_literature.py <outline run folder>
+# C:/Users/ic.butacu/.codex/tools/paper-orchestra/.venv/Scripts/python.exe D:/thesis/docs/paper/orchestra/run_literature.py <outline run folder> [deepseek-flash]
 import os
 import sys
 import threading
@@ -9,6 +9,7 @@ TOOL = Path("C:/Users/ic.butacu/.codex/tools/paper-orchestra")
 HERE = Path(__file__).parent
 SERP_MONTHLY = 250
 HARD_CODED = "gemini-3-flash-preview"
+DEEPSEEK_BUDGET_USD = 1.50
 GEMINI_GAP_S = 13.0
 GEMINI_TURN = threading.Lock()
 GEMINI_LAST = [0.0]
@@ -62,6 +63,22 @@ def install_discovery(agent_module, scholar, model):
     return finder
 
 
+def route_models(agent_module, parsing):
+    if len(sys.argv) > 2:
+        from deepseek_backend import DeepSeekBackend
+
+        deepseek = DeepSeekBackend(os.environ["DEEPSEEK_API_KEY"], sys.argv[2], DEEPSEEK_BUDGET_USD)
+        agent_module.call_gemini_with_contents = deepseek.call_contents
+        parsing.call_gemini_with_text_prompt = deepseek.call_text
+        return sys.argv[2], deepseek
+    model = pick_model()
+    agent_module.call_gemini_with_contents = swap_model(
+        agent_module.call_gemini_with_contents, model
+    )
+    parsing.call_gemini_with_text_prompt = swap_model(parsing.call_gemini_with_text_prompt, model)
+    return model, None
+
+
 def main():
     from dotenv import load_dotenv
 
@@ -74,12 +91,8 @@ def main():
     from s2_pacing import install
 
     install(scholar)
-    model = pick_model()
+    model, deepseek = route_models(agent_module, parsing)
     print("model", model, flush=True)
-    agent_module.call_gemini_with_contents = swap_model(
-        agent_module.call_gemini_with_contents, model
-    )
-    parsing.call_gemini_with_text_prompt = swap_model(parsing.call_gemini_with_text_prompt, model)
     finder = install_discovery(agent_module, scholar, model)
     run = Path(sys.argv[1])
     agent_module.HybridLiteratureAgent(
@@ -92,6 +105,8 @@ def main():
         max_workers=3,
     ).run(outline_path=str(run / "outline.json"), cutoff_date="2026-12")
     print("serp calls this run", finder.serp_calls, flush=True)
+    if deepseek is not None:
+        print(f"deepseek spend this run {deepseek.spent:.4f} USD at peak prices", flush=True)
 
 
 if __name__ == "__main__":
