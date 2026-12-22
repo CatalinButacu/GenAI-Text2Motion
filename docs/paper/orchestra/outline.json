@@ -1,0 +1,325 @@
+{
+    "plotting_plan": [
+        {
+            "figure_id": "fig_matched_streaming_architecture_overview",
+            "title": "Matched Causal Streaming Text-to-Motion Architecture",
+            "plot_type": "diagram",
+            "data_source": "both",
+            "objective": "Block diagram illustrating the controlled experimental setup: one shared causal RVQ motion tokenizer (8 codes of 1,024 per 2 frames, 10 tokens/s, with heading head) feeding two parameter-matched causal generators differing only in their sequence mixer\u201415-layer Mamba (15,553,480 parameters, constant recurrent state) versus 8-layer Transformer (15,269,000 parameters, growing KV cache)\u2014along with the three evaluated memory policies (continuous, sliding window, periodic reset) and causal decoder.",
+            "aspect_ratio": "16:9"
+        },
+        {
+            "figure_id": "fig_exact_memory_per_stream_scaling",
+            "title": "Exact Per-Stream Memory Growth Over 18 Minutes",
+            "plot_type": "plot",
+            "data_source": "experimental_log.md",
+            "objective": "Line chart comparing exact memory footprint per stream (MB) from minute 1 to minute 18: constant Mamba recurrent state (768,000 bytes GPU step / 0.77 MB at minute 10; 729,600 bytes rebuild), linearly growing full-history Transformer KV cache (20,480 bytes/token, 12,328,960 bytes/min at 602 tokens/min, reaching 123 MB at minute 10), and bounded-history Transformer policies (below 2 MiB).",
+            "aspect_ratio": "16:9"
+        },
+        {
+            "figure_id": "fig_realtime_latency_horizon_batch16",
+            "title": "Median Playback Chunk Latency and Real-Time Horizon (Batch of 16 Streams)",
+            "plot_type": "plot",
+            "data_source": "experimental_log.md",
+            "objective": "Line chart with linear-fit overlay and a horizontal 400 ms real-time budget line plotting median chunk latency (ms) at minutes 1, 10, 15, 17, and 18: Mamba flat (44.2, 43.0, 42.4, 42.9, 42.7 ms), full-history Transformer crossing 400 ms in minute 17 (38.1, 241.1, 356.0, 401.7, 424.4 ms), pre-run linear fit on minutes 1\u201310 (9.43 + 22.88 ms/min; 32.3, 238.2, 352.6, 398.4, 421.3 ms, 0.7% error at minute 18), and bounded-history Transformer annotation near 37 ms. Annotate that cold first chunks exceeded 400 ms due to no warm-up.",
+            "aspect_ratio": "16:9"
+        },
+        {
+            "figure_id": "fig_minute10_smoothness_ratios_forest",
+            "title": "Minute-10 Motion Smoothness Ratios Against Real HumanML3D Validation Motion",
+            "plot_type": "plot",
+            "data_source": "experimental_log.md",
+            "objective": "Two-panel horizontal forest plot (dot-and-whisker interval chart) of jerk ratio and foot slide ratio at minute 10 across all six model-policy pairs (Mamba and Transformer under continuous, window, and reset policies) with 95% bootstrap CIs (20,000 resamples of timelines and recordings), vertical reference lines at 1.0x (real motion) and 1.5x (pre-registered pass mark), and color-coded markers for pass, unresolved, and fail outcomes.",
+            "aspect_ratio": "4:3"
+        },
+        {
+            "figure_id": "fig_short_clip_paired_differences",
+            "title": "Strict Held-Out Test Paired Differences with 95% Recording-Clustered Intervals",
+            "plot_type": "plot",
+            "data_source": "experimental_log.md",
+            "objective": "Four-panel horizontal interval plot (dot-and-whisker chart) showing strict test paired differences (first minus second) and 95% recording-level CIs across 4,502 segments (R@1 on 4,480): FSQ vs RVQ joint error (9.67 [8.59, 10.71] mm), Mamba vs Transformer FID (0.040 [-0.213, 0.300], marked unresolved), Mamba vs Transformer R@1 (-2.72 [-4.29, -1.05] %), and Mamba vs Transformer foot slide (0.013 [0.006, 0.020] m/s), each anchored with a zero-difference dashed line.",
+            "aspect_ratio": "16:9"
+        },
+        {
+            "figure_id": "fig_heading_head_turn_recovery",
+            "title": "Turn Recovery in Tokenizer Reconstruction With and Without the Heading Head",
+            "plot_type": "plot",
+            "data_source": "experimental_log.md",
+            "objective": "Simple grouped bar chart comparing the count of recovered strict-validation turns (out of 88 total) during tokenizer reconstruction without the trained heading head (7/88) versus with the restored heading head (72/88), clearly labeled as reconstruction rather than generation.",
+            "aspect_ratio": "4:3"
+        }
+    ],
+    "intro_related_work_plan": {
+        "introduction_strategy": {
+            "hook_hypothesis": "Interactive text-driven avatars require continuous, causal motion generation that runs in real time within bounded GPU memory while maintaining human-like smoothness over long durations.",
+            "problem_gap_hypothesis": "Prior work has not systematically isolated the sequence-mixer trade-off between fixed-state recurrent models (Mamba) and growing key-value-cache Transformers under strictly matched causal tokenization, parameter count, and multi-minute streaming evaluation on strict recording-separated HumanML3D\u2014measuring exact memory, batch-16 playback latency against a 400 ms chunk budget, minute-10 jerk and foot sliding versus real motion capture, and strict short-clip quality (FID, R@1, foot slide). Do not generalize claims beyond HumanML3D, single training seed (2026), and 18-minute streaming horizons.",
+            "search_directions": [
+                "Find papers establishing real-world requirements and latency/memory constraints for real-time interactive or streaming text-driven 3D human avatars.",
+                "Search for published surveys or comprehensive review papers on 3D human motion generation from text (covering publication dates up to 2026-12).",
+                "Identify 3\u20135 foundational papers that introduced text-to-motion datasets (especially HumanML3D), discrete motion tokenizers, autoregressive motion generation, and selective state-space sequence models."
+            ]
+        },
+        "related_work_strategy": {
+            "overview": "Organize related literature into three focused technical clusters directly corresponding to our controlled comparison (Mamba vs Transformer mixers, memory policies, and causal RVQ vs FSQ motion tokenization). Restrict all searches to papers published on or before 2026-12, and do not introduce new external competitor baselines beyond the controlled comparisons reported in experimental_log.md.",
+            "subsections": [
+                {
+                    "subsection_title": "2.1 State-Space and Recurrent Sequence Models for Streaming Motion",
+                    "methodology_cluster": "Fixed-State Recurrent and Selective State-Space Models (Mamba / SSMs)",
+                    "sota_investigation_mission": "Survey papers up to 2026-12 applying Mamba or selective state-space models to human motion generation and long-horizon streaming sequences. Focus on conceptual architecture details, recurrent state-size formulas, and how state-space inference achieves constant memory and per-step latency.",
+                    "limitation_hypothesis": "While fixed-size recurrent states guarantee constant memory and flat inference latency, compressing long continuous motion histories into a bounded state may degrade long-horizon motion smoothness (elevating jerk and foot sliding) and short-clip text-motion alignment.",
+                    "limitation_search_queries": [
+                        "Mamba state space model long-horizon human motion drift jerk foot sliding",
+                        "selective state space model fixed state capacity degradation long sequence generation",
+                        "Mamba vs Transformer parameter-matched comparison streaming generation"
+                    ],
+                    "bridge_to_our_method": "We hold the causal RVQ tokenizer, width (320), training split, and parameter budget (~15.3M\u201315.6M, 1.86% apart) fixed to isolate Mamba's exact constant-state memory and flat latency against its minute-10 smoothness degradation and short-clip retrieval gap."
+                },
+                {
+                    "subsection_title": "2.2 Autoregressive Transformer Motion Generators and Cache Policies",
+                    "methodology_cluster": "Causal Transformers, Key-Value Caching, and Bounded-History Policies",
+                    "sota_investigation_mission": "Survey causal Transformer architectures for text-to-motion generation and inference-time memory management policies (full KV cache, sliding window attention, periodic state/cache reset) published up to 2026-12. Document standard KV-cache memory formulas and latency scaling behavior under batched streaming.",
+                    "limitation_hypothesis": "Full-history Transformers incur linear KV-cache memory growth and linearly rising per-chunk decoding latency that eventually violate fixed real-time playback budgets under multi-stream batching.",
+                    "limitation_search_queries": [
+                        "Transformer KV cache linear memory latency scaling real-time streaming generation",
+                        "sliding window attention periodic reset autoregressive motion generation trade-off",
+                        "batched streaming inference 400ms latency budget autoregressive Transformer"
+                    ],
+                    "bridge_to_our_method": "We quantify the exact KV-cache memory law (20,480 bytes/token) and batched latency horizon (crossing 400 ms at minute 17 for 16 streams), and evaluate sliding-window and periodic-reset policies that keep latency near 37 ms and memory below 2 MiB while staying within 1.5x real smoothness."
+                },
+                {
+                    "subsection_title": "2.3 Discrete Motion Tokenization and Causal Vector Quantization",
+                    "methodology_cluster": "RVQ vs FSQ Tokenizers, Strict Causality, and Root Heading Reconstruction",
+                    "sota_investigation_mission": "Survey discrete motion tokenization methods comparing Residual Vector Quantization (RVQ) and Finite Scalar Quantization (FSQ) for human motion up to 2026-12. Investigate strictly causal encoder-decoder designs and root heading/rotation representation failures in autoregressive motion codecs.",
+                    "limitation_hypothesis": "Non-causal tokenizers leak future motion into past tokens and cannot run in true online streaming; omitting or decoupling root heading heads causes severe turn-recovery loss during decoding; and FSQ may exhibit higher reconstruction error or FID than RVQ on strict recording-separated splits.",
+                    "limitation_search_queries": [
+                        "causal residual vector quantization RVQ 3D human motion tokenization streaming",
+                        "FSQ vs RVQ human motion reconstruction FID joint error comparison",
+                        "root heading prediction turn recovery failure autoregressive motion tokenizer"
+                    ],
+                    "bridge_to_our_method": "We select a strictly causal RVQ tokenizer (validated via 9 exact causality checks across 32 clips, outperforming FSQ on validation FID 0.03857 vs 0.04629 and test joint error 53.10 vs 62.77 mm) and restore its trained heading head to recover 72/88 validation turns in reconstruction."
+                }
+            ]
+        }
+    },
+    "section_plan": [
+        {
+            "section_title": "Abstract",
+            "subsections": [
+                {
+                    "subsection_title": "Abstract Content",
+                    "content_bullets": [
+                        "Strictly satisfy guidelines: 150 to 250 words, plain English, short sentences, no idioms or contractions, followed by 5 to 7 keywords.",
+                        "Cover context (real-time streaming text-driven avatars under bounded memory and smoothness constraints), objective (isolate sequence-mixer trade-off between Mamba and Transformer), and method (shared causal RVQ tokenizer; 15.55M Mamba vs 15.27M Transformer, 1.86% apart; up to 18-minute streams on strict recording-separated HumanML3D, single seed 2026).",
+                        "Summarize core results exactly: Mamba holds constant 0.77 MB/stream (4-column GPU step) and flat ~42\u201344 ms median chunk latency; full-history Transformer KV cache grows linearly (123 MB at minute 10) and exceeds the 400 ms budget for 16 streams in minute 17 (fit predicted minute 18); after 10 minutes, Mamba continuous is 3.99x jerkier and slides 2.63x more than real motion while bounded-history Transformer stays within 1.5x real; on strict short clips, Transformer improves R@1 (+2.72 points) and reduces foot slide (-0.013 m/s), while FID is unresolved (0.040 [-0.213, 0.300]).",
+                        "State weak instruction following and earlier-cue recall as limitations, and state concise conclusions."
+                    ],
+                    "citation_hints": []
+                }
+            ]
+        },
+        {
+            "section_title": "1. Introduction",
+            "subsections": [
+                {
+                    "subsection_title": "1.1 Context and Problem Statement",
+                    "content_bullets": [
+                        "Follow template and guidelines: plain words, short sentences, and strictly NO figures or tables in the Introduction.",
+                        "Introduce streaming text-driven human motion generation and frame the core tension between bounded memory, real-time chunk speed (400 ms budget for 16 concurrent streams), and human-like motion smoothness over multi-minute streams.",
+                        "Highlight why causal tokenization and strict recording-level data separation on HumanML3D are necessary to test online streaming without future leakage or recording memorization."
+                    ],
+                    "citation_hints": [
+                        "research paper or technical report introducing 'HumanML3D'"
+                    ]
+                },
+                {
+                    "subsection_title": "1.2 Objectives, Approach, and Paper Structure",
+                    "content_bullets": [
+                        "State the core research question directly from idea.md: can a text-driven avatar keep streaming motion at bounded memory and real-time speed while staying as smooth as real human motion?",
+                        "Outline the controlled comparison design: one shared causal RVQ tokenizer paired with matched Mamba (15.55M) and Transformer (15.27M) generators streamed up to 18 minutes under continuous, sliding-window, and periodic-reset policies.",
+                        "Preview the main trade-off finding (exact memory laws, predicted vs observed minute-17 latency crossing, minute-10 smoothness ratios vs real, short-clip strict test results) and transparently note that weak instruction following and cue recall are reported in the limitations subsection.",
+                        "Briefly map the remaining sections (Section 2 to Section 5) as required by the thesis guidelines."
+                    ],
+                    "citation_hints": [
+                        "Gu and Dao (Mamba: Linear-Time Sequence Modeling with Selective State Spaces)",
+                        "Vaswani et al. (Attention Is All You Need)"
+                    ]
+                }
+            ]
+        },
+        {
+            "section_title": "2. Theory and Related Work",
+            "subsections": [
+                {
+                    "subsection_title": "2.1 Streaming Sequence Modeling: Fixed States versus Growing Caches",
+                    "content_bullets": [
+                        "Present theoretical foundations of causal autoregressive generation contrasting selective state-space recurrent updates (constant state size) against causal multi-head self-attention with key-value (KV) caching (linear cache growth with sequence length).",
+                        "Explain how bounded-history inference policies (sliding window and periodic reset) modify memory and attention context in streaming Transformers and recurrent models."
+                    ],
+                    "citation_hints": [
+                        "Gu and Dao (Mamba: Linear-Time Sequence Modeling with Selective State Spaces)",
+                        "Vaswani et al. (Attention Is All You Need)",
+                        "research paper or technical report introducing 'Key-Value caching in autoregressive Transformer inference'"
+                    ]
+                },
+                {
+                    "subsection_title": "2.2 Discrete Motion Tokenization and Causal Quantization",
+                    "content_bullets": [
+                        "Review Residual Vector Quantization (RVQ) and Finite Scalar Quantization (FSQ) concepts in discrete motion modeling.",
+                        "Explain the mathematical requirement of strict causality in both encoder and decoder (future inputs must not alter past tokens; future tokens must not alter past decoded frames) and the role of explicit heading prediction for turning fidelity."
+                    ],
+                    "citation_hints": [
+                        "research paper or technical report introducing 'Residual Vector Quantization (RVQ)'",
+                        "research paper or technical report introducing 'Finite Scalar Quantization (FSQ)'"
+                    ]
+                },
+                {
+                    "subsection_title": "2.3 Evaluation Protocols and the Controlled-Comparison Gap",
+                    "content_bullets": [
+                        "Review standard short-clip text-to-motion metrics (FID, R@1 retrieval, foot sliding, joint reconstruction error) and explain why short-clip evaluation alone misses multi-minute latency blow-ups, memory scaling, and long-horizon smoothness drift.",
+                        "Synthesize the gap from the related work graph: lack of parameter-matched, shared-tokenizer causal comparisons measuring exact memory, batched real-time horizon, and minute-10 smoothness against real motion capture under strict recording separation."
+                    ],
+                    "citation_hints": [
+                        "research paper or technical report introducing 'HumanML3D'",
+                        "research paper or technical report introducing 'Fr\u00e9chet Inception Distance (FID)'",
+                        "research paper or technical report introducing 'HumanML3D text-to-motion evaluation metrics (FID, R-Precision / R@1)'"
+                    ]
+                }
+            ]
+        },
+        {
+            "section_title": "3. Proposed Solution",
+            "subsections": [
+                {
+                    "subsection_title": "3.1 System Architecture and Causal RVQ Tokenizer",
+                    "content_bullets": [
+                        "Reference fig_matched_streaming_architecture_overview to illustrate the unified pipeline sharing a single causal tokenizer across both generators.",
+                        "Specify the tokenizer from experimental_log.md: causal RVQ with 8 codes of codebook size 1,024 per 2 motion frames (10 tokens/s at 20 fps), selected over FSQ on validation FID (0.03857 vs 0.04629) across 356 validation segments.",
+                        "Detail the trained heading head and the 9 exact causality verification checks conducted on 32 validation clips (confirming future input never changes past tokens and future tokens never change past decoded frames, both with and without the heading head). State clearly that unlogged tokenizer internal hyperparameters are omitted rather than invented."
+                    ],
+                    "citation_hints": [
+                        "research paper or technical report introducing 'Residual Vector Quantization (RVQ)'",
+                        "research paper or technical report introducing 'Finite Scalar Quantization (FSQ)'"
+                    ]
+                },
+                {
+                    "subsection_title": "3.2 Matched Mamba and Transformer Generators",
+                    "content_bullets": [
+                        "Detail the two matched causal sequence generators at width 320, epoch 80: Mamba (15 layers, 15,553,480 parameters) and Transformer (8 layers, 15,269,000 parameters), differing by only 1.86% in parameter count.",
+                        "Formalize the exact per-stream memory laws from experimental_log.md: Transformer KV cache = 2 \u00d7 8 \u00d7 320 \u00d7 4 = 20,480 bytes/token (at 602 tokens/min = 12,328,960 bytes/min); Mamba state = 15 \u00d7 640 \u00d7 (16 + c_conv) \u00d7 4 bytes, yielding 768,000 bytes for the 4-column GPU step and 729,600 bytes for the 3-column rebuild.",
+                        "State explicitly that both generators were trained with one training seed (2026) and do not invent unlisted optimizer schedules or loss weighting terms."
+                    ],
+                    "citation_hints": [
+                        "Gu and Dao (Mamba: Linear-Time Sequence Modeling with Selective State Spaces)",
+                        "Vaswani et al. (Attention Is All You Need)",
+                        "research paper or technical report introducing 'Key-Value caching in autoregressive Transformer inference'"
+                    ]
+                },
+                {
+                    "subsection_title": "3.3 Streaming Decoder, Memory Policies, and Implementation",
+                    "content_bullets": [
+                        "Describe the online streaming playback setup (400 ms motion chunks, batch of 16 concurrent streams, up to 18 minutes) and the three evaluated memory policies: continuous (unbounded cache/state), sliding window, and periodic reset.",
+                        "Explain the decoding fix restoring the tokenizer's trained heading head during token-to-motion decoding, noting it applies to reconstruction validation.",
+                        "Document exact runtime and auditability details from experimental_log.md: TF32 precision, RTX 4050 Laptop GPU, cold-start timing behavior (no warm-up), recomputation date 22 December 2026, and the repository audit scripts (docs/paper/audit/memory_law.py, tests/evaluation/test_state_memory_law.py, docs/paper/audit/realtime_score.py, docs/paper/audit/q1_reference.py, docs/paper/audit/tokenizer_causality.py, docs/paper/audit/results_numbers.py)."
+                    ],
+                    "citation_hints": [
+                        "research paper or technical report introducing 'TensorFloat-32 (TF32) precision'"
+                    ]
+                }
+            ]
+        },
+        {
+            "section_title": "4. Testing and Experimental Results",
+            "subsections": [
+                {
+                    "subsection_title": "4.1 Experimental Protocol and Statistical Methods",
+                    "content_bullets": [
+                        "Describe the strict HumanML3D dataset at 20 fps separated by source recording: 356 validation segments for selection, 531 strict-validation clips from 366 recordings (recordings weighted equally) as the real motion reference, and strict held-out test set of 4,502 segments (R@1 evaluated on 4,480) scored exactly once per checkpoint.",
+                        "Detail the long-stream protocol: 16 streams per model from 8 paired timelines sharing identical seeds and prompts across continuous, window, and reset policies up to minute 18.",
+                        "Document all pre-specified thresholds and uncertainty methods: linear latency fit trained on minutes 1\u201310 before the 18-minute run; minute-10 smoothness pass mark fixed at 1.5x real motion; 95% CIs from 20,000 bootstrap resamples of timelines and recordings for smoothness ratios, and recording-clustered paired-difference 95% CIs for short clips. State explicitly that any interval crossing the pass mark or zero is labeled 'unresolved' and note reliance on a single training seed (2026)."
+                    ],
+                    "citation_hints": [
+                        "research paper or technical report introducing 'HumanML3D'",
+                        "research paper or technical report introducing 'Bootstrap confidence intervals'",
+                        "research paper or technical report introducing 'Fr\u00e9chet Inception Distance (FID)'",
+                        "research paper or technical report introducing 'HumanML3D text-to-motion evaluation metrics (FID, R-Precision / R@1)'"
+                    ]
+                },
+                {
+                    "subsection_title": "4.2 Exact Per-Stream Memory Scaling",
+                    "content_bullets": [
+                        "Present Result 1 with reference to fig_exact_memory_per_stream_scaling.",
+                        "Verify analytical formulas against measurements across every minute through minute 18: Transformer KV cache grows by exactly 20,480 bytes/token (12,328,960 bytes/min at 602 tokens/min), reaching 123 MB per stream at minute 10; Mamba holds exactly 768,000 bytes (4-column GPU step; 0.77 MB at minute 10) and 729,600 bytes (3-column rebuild) constantly throughout the stream."
+                    ],
+                    "citation_hints": []
+                },
+                {
+                    "subsection_title": "4.3 Real-Time Latency Horizon (Batch of 16 Streams)",
+                    "content_bullets": [
+                        "Present Result 2 with a table and fig_realtime_latency_horizon_batch16.",
+                        "Report exact median chunk latency values (400 ms playback budget) at minutes 1, 10, 15, 17, and 18 alongside the pre-run linear fit t(m) = 9.43 + 22.88 m ms (trained on minutes 1\u201310): Mamba (44.2, 43.0, 42.4, 42.9, 42.7 ms), Transformer (38.1, 241.1, 356.0, 401.7, 424.4 ms), Fit (32.3, 238.2, 352.6, 398.4, 421.3 ms).",
+                        "Analyze prediction accuracy: full-history Transformer median first exceeds 400 ms in minute 17, one minute earlier than the fit prediction of minute 18, with 0.7% fit error at minute 18. Report bounded-history Transformer latency (~37 ms/chunk, <2 MiB) and note cold first chunks exceeded 400 ms due to lack of warm-up."
+                    ],
+                    "citation_hints": []
+                },
+                {
+                    "subsection_title": "4.4 Minute-10 Motion Smoothness Against Real Motion",
+                    "content_bullets": [
+                        "Present Result 3 with a table and fig_minute10_smoothness_ratios_forest, clearly defining ratio = generated minute-10 value / real validation value and the pre-fixed 1.5x pass mark.",
+                        "Report every exact ratio, 95% CI, and pass/unresolved/fail status: Mamba continuous (jerk 3.99 [3.56, 4.49] fail; foot slide 2.63 [2.38, 2.94] fail), Mamba window (1.67 [1.00, 2.55] unresolved; 1.90 [1.04, 3.14] unresolved), Mamba reset (1.79 [1.45, 2.17] unresolved; 2.15 [1.64, 2.68] fail), Transformer continuous (1.10 [0.82, 1.38] pass; 1.18 [0.70, 1.72] unresolved), Transformer window (0.89 [0.65, 1.16] pass; 0.81 [0.55, 1.09] pass), Transformer reset (0.95 [0.74, 1.19] pass; 0.94 [0.68, 1.25] pass).",
+                        "Explicitly state the duration-matching caveat: real validation clips span 4 to 10 seconds whereas generated bins span 60 seconds, with both metrics computed as per-frame averages."
+                    ],
+                    "citation_hints": [
+                        "research paper or technical report introducing 'Bootstrap confidence intervals'"
+                    ]
+                },
+                {
+                    "subsection_title": "4.5 Short-Clip Strict Test Results and Tokenizer Decoding Fix",
+                    "content_bullets": [
+                        "Present Result 4 with a table and fig_short_clip_paired_differences (one test pass per checkpoint; 4,502 segments, R@1 on 4,480; paired differences first minus second, 95% CI by recording): FSQ vs RVQ joint error (62.77 vs 53.10 mm; diff 9.67 [8.59, 10.71] mm), Mamba vs Transformer FID (2.011 vs 1.971; diff 0.040 [-0.213, 0.300], unresolved), Mamba vs Transformer R@1 (21.14 vs 23.86%; diff -2.72 [-4.29, -1.05]%), Mamba vs Transformer foot slide (0.296 vs 0.283 m/s; diff 0.013 [0.006, 0.020] m/s).",
+                        "Present Result 5 with fig_heading_head_turn_recovery: restoring the skipped trained heading head recovered 72 of 88 strict-validation turns in reconstruction versus 7 of 88 without it. Emphasize clearly that this evaluates reconstruction, not generation."
+                    ],
+                    "citation_hints": [
+                        "research paper or technical report introducing 'Fr\u00e9chet Inception Distance (FID)'",
+                        "research paper or technical report introducing 'HumanML3D text-to-motion evaluation metrics (FID, R-Precision / R@1)'"
+                    ]
+                },
+                {
+                    "subsection_title": "4.6 Limitations and Negative Results",
+                    "content_bullets": [
+                        "Report all weak or negative results strictly as limitations with exact counts, NOT as main positive findings, matching experimental_log.md and conference_guidelines.md.",
+                        "Current instruction over shuffled captions: small gains in 3 of 6 cells (+1.4 to +2.5 points of R@1); Mamba continuous showed none.",
+                        "New instruction at 588 seconds (three actions in order): 0 of 16 for both models, with or without the switch.",
+                        "Earlier cue recall: continuous Transformer kept cue ordering in 8 of 8 pairs (clarify this measures ordering of two scores, not recall of the action); direct delayed test scored 0 of 16 for both models and their controls.",
+                        "Memory interventions (reminders, caption retrieval, output adjustments, motion replay): none beat its matched control on both cues without increasing jerk or sliding.",
+                        "Turning on command: rare with little prompt dependence; generated rotations of 90 degrees or more occurred roughly as often on walk and stand prompts as on turn prompts.",
+                        "Summarize methodological threats to validity: single training seed (2026), TF32 on a single laptop GPU (RTX 4050), real clip length (4\u201310 s) versus generated bin length (60 s), cold first-chunk timing without warm-up, and lack of cross-dataset evaluation beyond HumanML3D."
+                    ],
+                    "citation_hints": []
+                }
+            ]
+        },
+        {
+            "section_title": "5. Conclusions",
+            "subsections": [
+                {
+                    "subsection_title": "5.1 Degree of Goal Achievement and Core Contributions",
+                    "content_bullets": [
+                        "Follow guidelines strictly: summarize degree of goal achievement and own contributions with NO new experimental results, numbers, or extrapolations.",
+                        "Answer the research question directly via the measured trade-off: Mamba guarantees exact constant memory and flat real-time latency but fails minute-10 jerk and foot-slide thresholds under continuous streaming; the full-history Transformer breaches the 400 ms real-time budget at minute 17 for 16 streams, while bounded-history Transformer policies (window, reset) achieve bounded memory (<2 MiB), near-37 ms latency, and smoothness within 1.5x real motion.",
+                        "List core contributions: matched causal RVQ-based comparison isolating sequence mixers, exact verified memory laws and pre-run latency prediction evaluation, strict recording-separated short-clip and 10-minute smoothness benchmarks, heading-head reconstruction fix, and transparent reporting of negative instruction/recall outcomes plus audit scripts."
+                    ],
+                    "citation_hints": []
+                },
+                {
+                    "subsection_title": "5.2 Future Work",
+                    "content_bullets": [
+                        "Recommend multi-seed replication (beyond seed 2026) and warm-up benchmarking across server-grade GPUs and additional datasets.",
+                        "Suggest improving long-horizon instruction following, delayed cue recall, and prompt-conditioned turning (moving beyond the 0/16 delayed-recall and 0/16 588-second switch baselines).",
+                        "Suggest evaluating matched-duration real reference windows and exploring hybrid architectures or better training objectives to combine fixed recurrent memory with Transformer-level smoothness and retrieval."
+                    ],
+                    "citation_hints": []
+                }
+            ]
+        }
+    ]
+}
