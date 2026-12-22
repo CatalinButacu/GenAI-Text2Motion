@@ -18,4 +18,15 @@ SMPL-X fit on the first 10 s (200 frames), with the Studio fit defaults:
 | Mamba       | 1.10       | 1.14    | 1.23      |
 | Transformer | 1.08       | 1.08    | 1.23      |
 
-Not covered: the aitviewer window itself, and the display of state memory in the interface, which Studio does not show yet.
+## Model state measured live (second run, same day)
+
+The service now reports the bytes of the decode state after each token. Studio shows it in the status line and logs the peak.
+
+| Model       | State at first chunk | State at last chunk | Peak        |
+| ----------- | -------------------- | ------------------- | ----------- |
+| Mamba       | 1,459,200 B          | 1,459,200 B         | 1,459,200 B |
+| Transformer | 163,840 B            | 983,040 B           | 983,040 B   |
+
+Guidance (cfg 2.5) runs two rows per stream, so each value is twice the single-row state. Mamba: 2 x 729,600 B, constant. Transformer: 2 x 20,480 B x 24 tokens at most, because configs/service.yml re-anchors every 8 tokens with 16 tokens of context. Studio therefore runs a bounded window policy, not the continuous-history policy of the real-time horizon test. A live view of the growing cache needs a continuous setting.
+
+Not covered: the aitviewer window itself.

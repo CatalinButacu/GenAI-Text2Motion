@@ -25,11 +25,12 @@ def releases():
 
 
 def stream(client):
-    start, arrivals, frames = time.perf_counter(), [], []
+    start, arrivals, frames, states = time.perf_counter(), [], [], []
     for chunk in client.generate(PROMPT, STEPS, 1.0, 0.9, 2.5):
         arrivals.append(time.perf_counter() - start)
         frames.append(chunk.joints)
-    return np.concatenate(frames), arrivals
+        states.append(client.last_state_bytes)
+    return np.concatenate(frames), arrivals, states
 
 
 def smoke(release):
@@ -37,7 +38,7 @@ def smoke(release):
     process = start_motion_server(release, ADDRESS, log, "configs/service.yml")
     try:
         client = await_motion_server(ADDRESS, 240, log, process)
-        joints, arrivals = stream(client)
+        joints, arrivals, states = stream(client)
         stats = client.last_stats
         client.close()
     finally:
@@ -52,6 +53,7 @@ def smoke(release):
         "joint_shape": list(joints.shape[1:]),
         "finite": bool(np.isfinite(joints).all()),
         "chunks": len(arrivals),
+        "state_bytes_first_last_max": [states[0], states[-1], max(states)],
         "first_chunk_s": round(arrivals[0], 3),
         "total_s": round(arrivals[-1], 3),
         "stats": stats,
