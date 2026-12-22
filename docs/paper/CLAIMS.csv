@@ -1,0 +1,21 @@
+id,question,chapter,claim,state,evidence,test
+C01,Q6,results.tex,RVQ reconstructs test motion with lower joint error than FSQ (+9.67 mm [8.59; 10.71]),audited,docs/paper/pics/a34_short.csv,docs/paper/audit/results_numbers.py
+C02,Q6,results.tex,Short-clip FID ranking of the twins is unresolved (+0.040 [-0.213; 0.300]),audited,docs/paper/pics/a34_short.csv,docs/paper/audit/results_numbers.py
+C03,Q6,results.tex,Transformer retrieves the correct motion more often (R@1 -2.72 pp [-4.29; -1.05]),audited,docs/paper/pics/a34_short.csv,docs/paper/audit/results_numbers.py
+C04,Q6,results.tex,Transformer slides less on short clips (+0.013 m/s [0.006; 0.020]),audited,docs/paper/pics/a34_short.csv,docs/paper/audit/results_numbers.py
+C05,Q5,results.tex,Mamba state stays at 0.77 MB while the Transformer cache reaches 123 MB at minute 10,audited,docs/paper/pics/a34_minutes.csv,docs/paper/audit/results_numbers.py
+C06,Q5,results.tex,All 9000 batch-16 playback chunks finish within 400 ms (slowest 326.95 ms),audited,docs/paper/pics/a34_minutes.csv,docs/paper/audit/results_numbers.py
+C07,Q5,diagnostics.tex,Batch-one playback finishes 27000 chunks below 400 ms,written,docs/project/directions/A37/playback.csv,
+C08,Q1,-,Mamba motion is not coherent at minute 10 (jerk 4.31x real [3.04; 7.16]),negative,runs/outputs/A37/cpu/q1_summary.json,
+C09,Q1,-,Transformer coherence at minute 10 is inconclusive (jerk 1.19x; slide 3.21x),negative,runs/outputs/A37/cpu/q1_summary.json,
+C10,Q2,-,The current instruction persists over shuffled captions in 3 of 6 cells (+1.4 to +2.5 pp),proven,runs/outputs/A37/cpu,
+C11,Q3,diagnostics.tex,A new instruction at 588 s is not executed in order (0/16 both twins),written,runs/outputs/A37/gpu/q3-*.npz,
+C12,Q4,diagnostics.tex,Delayed recall fails (0/16 both twins and controls),written,docs/project/directions/A37/conditional-scores.csv,
+C13,Q4,results.tex,The continuous Transformer 8/8 measures cue ordering not recall,written,docs/project/directions/A37/review.md,
+C14,A35,-,Memory interventions (A35) did not improve recall,negative,docs/project/directions/A35-night/T54.md,
+C15,System,03_solutia_propusa.tex,The 20 fps tokenizer is causal,open,,
+C16,System,-,Twins match on parameter count within 2%,open,scripts/benchmarks/param_count_100m.py,
+C17,System,-,Token decoding skipped the trained heading head; restoring it recovers 72/88 validation turns,proven,docs/project/directions/A54/README.md,
+C18,Demo,-,Studio streams both twins live on neutral male and female bodies with memory and latency shown,open,,
+C19,Writing,all,Every statement about prior work cites a checked paper,open,docs/project/references.md,
+C20,Writing,all,The dissertation fits 40 main pages in English,open,,
