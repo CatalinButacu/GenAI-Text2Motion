@@ -34,14 +34,14 @@ The owner said "B, improve first" on 2026-12-22. The generator was weak (validat
 
 ## Now
 
-A58-T4: show that fine-tuning lowers jerk toward 0.68, with FID no worse than the baseline + 0.05.
+A58: fix the training stage. The generator does not yet have thesis quality (owner, 2026-12-23).
 
-- Plain arm done. Best validation FID: 0.249 Mamba, 0.233 Transformer (baseline 0.256 and 0.226). Jerk not yet measured.
-- Dynamics arm: Mamba resumed from epoch 19 at 2026-12-23 20:03 after a PC restart. The Transformer follows by itself.
-  log: D:/thesis/runs/outputs/A58/T4/dynamics_mamba_resumed.log
-  log: D:/thesis/runs/outputs/A58/T4/dynamics_transformer.log
-- Next: rescore the 4 candidates and the baseline for jerk, then pick the winner by the declared rule.
-- After: guided rerun of C22 and of the minute-10 continuity check.
+- Suspected fault: the 8 residual codes of a step are predicted independently, although each one corrects the ones before it. Validation loss per code rises from 2.4 to 6.4 (random is 6.93).
+- Running: a small head where each code sees the earlier ones, against an equal-size control that does not. Frozen twins, validation only.
+- Paused at epoch 22: the smoothness-loss fine-tune of Mamba. Its jerk rose from 0.98 to 1.05 by epoch 20. It can resume.
+  log: D:/thesis/runs/outputs/A58/depth_pilot/transformer.log
+  log: D:/thesis/runs/outputs/A58/depth_pilot/mamba.log
+- Next: if the new head beats the control, build it into both twins and retrain them.
 
 ## Open owner questions
 
