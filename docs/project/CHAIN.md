@@ -37,11 +37,10 @@ The owner said "B, improve first" on 2026-12-22. The generator was weak (validat
 A58: fix the training stage. The generator does not yet have thesis quality (owner, 2026-12-23).
 
 - Test 1, done, negative: letting each code see the earlier ones does not smooth the motion. Mamba at guidance 6: jerk 1.268 against 1.245 for the control and 1.103 with no extra head. The idea is dropped.
-- Test 2, queued: where the jitter enters. It compares true history with own history, and true codes with sampled codes per level.
+- Test 2, done: the jitter comes from random sampling at all 8 code levels. The finest four carry about 40% of the excess. The first code alone explains little, and there is no sign of error build-up.
+- Test 3, done, positive: sample the history as before, but decode the average of the fine codes. With the first two codes sampled, jerk falls about 20% (Mamba 1.121 to 0.905, Transformer 1.114 to 0.893). FID changes by +0.007 and +0.057, and R@1 by about one point. No training was needed.
 - Paused at epoch 22: the smoothness-loss fine-tune of Mamba. It can resume.
-  log: D:/thesis/runs/outputs/A58/jitter_source/rescore_transformer.log
-  log: D:/thesis/runs/outputs/A58/jitter_source/probe_transformer.log
-- Next: treat the source that test 2 finds.
+- Next: the owner decides if both twins use this decoding. Then add it to the streaming decoder, and treat the overfitting by retraining.
 
 ## Open owner questions
 
