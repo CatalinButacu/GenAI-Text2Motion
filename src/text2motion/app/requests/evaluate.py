@@ -74,6 +74,10 @@ class EvaluateRequest(DefaultConfigRequest):
         default=SamplingConfig().cfg_scale,
         description="guidance scale; 1 is no guidance, the thesis protocol uses 6",
     )
+    drawn_codes: int | None = Field(
+        default=None,
+        description="codes drawn per step for the decoder; it averages the finer ones; default draws all",
+    )
     length_mode: GenerationLengthPolicy = Field(
         default=GenerationLengthPolicy.FIXED,
         description="fixed uses the ground-truth length; end lets the model stop at its END token",

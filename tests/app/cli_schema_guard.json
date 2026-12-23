@@ -601,6 +601,19 @@
         "title": "Cfg Scale",
         "type": "number"
       },
+      "drawn_codes": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "validation codes drawn per step for the decoder; it averages the finer ones; default draws all",
+        "title": "Drawn Codes"
+      },
       "eval_every": {
         "default": 5,
         "description": "epochs between validation runs; each run can select a new best checkpoint",
@@ -932,6 +945,19 @@
         "description": "guidance scale; 1 is no guidance, the thesis protocol uses 6",
         "title": "Cfg Scale",
         "type": "number"
+      },
+      "drawn_codes": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "codes drawn per step for the decoder; it averages the finer ones; default draws all",
+        "title": "Drawn Codes"
       },
       "length_mode": {
         "$ref": "#/$defs/GenerationLengthPolicy",

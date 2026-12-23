@@ -32,6 +32,7 @@ class GeneratorTrainingRequest:
     temperature: float = 1.0
     top_p: float = 0.9
     cfg_scale: float = 1.0
+    drawn_codes: int | None = None
     checkpoint_name: str | None = None
     resume: bool = False
     fresh_selection: bool = False

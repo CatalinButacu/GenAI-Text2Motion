@@ -65,6 +65,7 @@ def build_evaluation_protocol(args: EvaluateRequest) -> GenerationEvaluationProt
             temperature=args.temperature,
             top_p=args.top_p,
             cfg_scale=args.cfg_scale,
+            drawn_codes=args.drawn_codes,
             stop_at_end=args.length_mode is GenerationLengthPolicy.END_TOKEN,
         ),
         mm_clips=args.mm_clips,
@@ -88,7 +89,7 @@ def log_evaluate_header(
 ) -> None:
     logger.info(
         f"device {app.device}  split {args.split.value}  cfg_scale {args.cfg_scale}  "
-        f"temp {args.temperature}  top_p {args.top_p}  length {args.length_mode.value}  "
+        f"temp {args.temperature}  top_p {args.top_p}  drawn_codes {args.drawn_codes}  length {args.length_mode.value}  "
         f"({request.reps} generation runs, our_vab)"
     )
 

@@ -65,13 +65,17 @@ class TokenizerNetwork(nn.Module):
         return indices
 
     def decode(self, indices: torch.Tensor) -> torch.Tensor:
-        code_vectors = self.quantizer_stack().indices_to_codes(indices)
-        return self.decoder(self.post_q(code_vectors))
+        return self.decode_codes(self.quantizer_stack().indices_to_codes(indices))
 
     def decode_with_heading(self, indices: torch.Tensor) -> torch.Tensor:
+        return self.decode_codes(self.quantizer_stack().indices_to_codes(indices), True)
+
+    def decode_codes(self, codes: torch.Tensor, with_heading: bool = False) -> torch.Tensor:
+        latent = self.post_q(codes)
+        if not with_heading:
+            return self.decoder(latent)
         if self.heading_head is None:
             raise ValueError("heading decoding requires a trained heading head")
-        latent = self.post_q(self.quantizer_stack().indices_to_codes(indices))
         return self.correct_heading(self.decoder(latent), latent)
 
     def forward(self, motion: torch.Tensor) -> TokenizerReconstruction:

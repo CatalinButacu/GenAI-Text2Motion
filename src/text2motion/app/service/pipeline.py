@@ -24,6 +24,7 @@ class LoadedInferencePipeline:
     identity: dict[str, str]
     anchor_every: int = 0
     anchor_context: int = 16
+    drawn_codes: int | None = None
     fps: int = FPS
 
     def hello(self) -> dict:
@@ -52,6 +53,7 @@ class LoadedInferencePipeline:
             "codebook_size": cfg.codebook_size,
             "anchor_every": self.anchor_every,
             "anchor_context": self.anchor_context,
+            "drawn_codes": self.drawn_codes,
             "fps": self.fps,
         }
 

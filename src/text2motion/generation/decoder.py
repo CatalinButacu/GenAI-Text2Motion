@@ -9,6 +9,7 @@ import torch
 
 from text2motion.generation.contracts import DEFAULT_SAMPLING, SamplingConfig
 from text2motion.generation.model.generator import MotionTokenGenerator
+from text2motion.generation.model.streaming.loop import stream_decodable
 from text2motion.tokenization.network.base import TokenizerNetwork
 
 
@@ -121,7 +122,9 @@ class StreamingMotionDecoder:
 
     @torch.no_grad()
     def decode_tokens(self, token_seq: torch.Tensor) -> torch.Tensor:
-        if self.correct_heading:
+        if token_seq.is_floating_point():
+            decoded = self.tokenizer.decode_codes(token_seq, self.correct_heading)
+        elif self.correct_heading:
             decoded = self.tokenizer.decode_with_heading(token_seq)
         else:
             decoded = self.tokenizer.decode(token_seq)
@@ -164,5 +167,5 @@ class StreamingMotionDecoder:
         sampling: SamplingConfig = DEFAULT_SAMPLING,
     ) -> Iterator[torch.Tensor]:
         yield from self.stream_tokens(
-            generator.stream_token_indices(text_emb, num_steps, sampling=sampling)
+            stream_decodable(generator, self.tokenizer, text_emb, num_steps, sampling)
         )

@@ -97,6 +97,10 @@ class TrainGeneratorRequest(CommandRequest):
         default=GeneratorTrainingRequest().cfg_scale,
         description="guidance scale for the validation samples; higher follows the text more closely",
     )
+    drawn_codes: int | None = Field(
+        default=None,
+        description="validation codes drawn per step for the decoder; it averages the finer ones; default draws all",
+    )
     eval_every: int = Field(
         default=GeneratorTrainingRequest().eval_every,
         description="epochs between validation runs; each run can select a new best checkpoint",

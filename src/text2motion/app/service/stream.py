@@ -14,6 +14,7 @@ from text2motion.app.service.stats import process_memory_gb
 from text2motion.app.service.steering import StreamSteering
 from text2motion.evaluation.benchmark import streaming_state_size_bytes
 from text2motion.generation.contracts import SamplingConfig, StreamAnchors
+from text2motion.generation.model.streaming.loop import stream_decodable
 from text2motion.motion.recovery import StreamingSkeletonRecovery
 
 
@@ -79,7 +80,9 @@ def start_stream(pipeline: LoadedInferencePipeline, run: StreamRun, request: dic
     synchronize_cuda(run.on_cuda)
     run.encode_seconds = time.perf_counter() - encode_started
     steering = StreamSteering(pipeline.anchor_every, pipeline.downsample, text_emb)
-    token_source = pipeline.generator.token_generator.stream_token_indices(
+    token_source = stream_decodable(
+        pipeline.generator.token_generator,
+        pipeline.decoder.tokenizer,
         text_emb,
         int(request["steps"]),
         sampling=SamplingConfig(
@@ -87,6 +90,7 @@ def start_stream(pipeline: LoadedInferencePipeline, run: StreamRun, request: dic
             top_p=float(request["top_p"]),
             cfg_scale=float(request["cfg_scale"]),
             stop_at_end=False,
+            drawn_codes=pipeline.drawn_codes,
         ),
         anchors=StreamAnchors(
             every=pipeline.anchor_every,

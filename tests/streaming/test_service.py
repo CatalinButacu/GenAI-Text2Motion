@@ -129,6 +129,7 @@ class _EndlessPipeline:
     checkpoint = "stub.pt"
     anchor_every = 0
     anchor_context = 16
+    drawn_codes = None
     fps = 20
 
     def __init__(self) -> None:
@@ -148,7 +149,7 @@ class _EndlessPipeline:
             text_encoder=lambda prompts: torch.zeros(1, 512),
             token_generator=SimpleNamespace(stream_token_indices=endless_tokens),
         )
-        self.decoder = SimpleNamespace(stream_tokens=chunks)
+        self.decoder = SimpleNamespace(stream_tokens=chunks, tokenizer=None)
 
     def hello(self) -> dict:
         return {"type": "hello", "ckpt": self.checkpoint, "backbone": self.backbone}
@@ -316,7 +317,7 @@ class _SteerablePipeline(_EndlessPipeline):
         self.generator = SimpleNamespace(
             text_encoder=text_encoder, token_generator=SimpleNamespace(stream_token_indices=tokens)
         )
-        self.decoder = SimpleNamespace(stream_tokens=chunks)
+        self.decoder = SimpleNamespace(stream_tokens=chunks, tokenizer=None)
 
 
 def test_steer_during_a_stream_keeps_the_stream_and_reports_the_joint_jump_in_cm():

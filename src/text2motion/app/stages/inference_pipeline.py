@@ -92,4 +92,5 @@ def build_loaded_pipeline(
         ).identity(),
         anchor_every=service.anchor_every_tokens,
         anchor_context=service.anchor_context_tokens,
+        drawn_codes=app.config.tokenizer.stream_drawn_codes,
     )

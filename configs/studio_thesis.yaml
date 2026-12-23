@@ -29,3 +29,13 @@ models:
     config: configs/generator/studio_a34/heading.yaml
     ckpt: runs/checkpoints/generator/a34_transformer_check080.pt
     tokenizer_ckpt: runs/checkpoints/tokenizer/a34_rvq_check100.pt
+  - name: mamba
+    version: "a34-smooth"
+    config: configs/generator/studio_a34/smooth.yaml
+    ckpt: runs/checkpoints/generator/a34_mamba_check080.pt
+    tokenizer_ckpt: runs/checkpoints/tokenizer/a34_rvq_check100.pt
+  - name: transformer
+    version: "a34-smooth"
+    config: configs/generator/studio_a34/smooth.yaml
+    ckpt: runs/checkpoints/generator/a34_transformer_check080.pt
+    tokenizer_ckpt: runs/checkpoints/tokenizer/a34_rvq_check100.pt

@@ -81,7 +81,10 @@ def test_studio_heading_variant_is_distinct_with_the_same_weights(tmp_path):
     legacy = yaml.safe_load((folder / "rvq.yaml").read_text())
     corrected = yaml.safe_load((folder / "heading.yaml").read_text())
     assert corrected["tokenizer"].pop("stream_heading_correction") is True
-    assert corrected == legacy
+    smooth = yaml.safe_load((folder / "smooth.yaml").read_text())
+    assert smooth["tokenizer"].pop("stream_heading_correction") is True
+    assert smooth["tokenizer"].pop("stream_drawn_codes") == 2
+    assert corrected == smooth == legacy
 
     registry = yaml.safe_load(Path("configs/studio_thesis.yaml").read_text())
     for item in registry["models"]:
@@ -96,3 +99,5 @@ def test_studio_heading_variant_is_distinct_with_the_same_weights(tmp_path):
         _, index = load_model_registry(target, path)
         assert models[index] == target
         assert load_config(target.config).tokenizer.stream_heading_correction
+        smooth_target = next(e for e in models if e.key == name + ":a34-smooth")
+        assert load_config(smooth_target.config).tokenizer.stream_drawn_codes == 2

@@ -8,6 +8,7 @@ import torch
 from text2motion.generation.contracts import DEFAULT_SAMPLING, SamplingConfig, StreamAnchors
 from text2motion.generation.decoder import StreamingMotionDecoder
 from text2motion.generation.model.generator import MotionTokenGenerator
+from text2motion.generation.model.streaming.loop import stream_decodable
 
 
 ############################################################
@@ -43,7 +44,9 @@ def reanchor_stream(
     )
     frame_index = 0
     for chunk in decoder.stream_tokens(
-        generator.stream_token_indices(old_text, num_steps, sampling, anchors=anchors)
+        stream_decodable(
+            generator, decoder.tokenizer, old_text, num_steps, sampling, anchors=anchors
+        )
     ):
         yield frame_index, chunk
         frame_index += chunk.shape[1]
@@ -70,10 +73,10 @@ def crossfade_stream(
         raise ValueError("blend_frames must be positive")
     start = switch_token * decoder.downsample
     old_chunks = decoder.stream_tokens(
-        generator.stream_token_indices(old_text, num_steps, sampling)
+        stream_decodable(generator, decoder.tokenizer, old_text, num_steps, sampling)
     )
     new_chunks = decoder.stream_tokens(
-        generator.stream_token_indices(new_text, num_steps, sampling)
+        stream_decodable(generator, decoder.tokenizer, new_text, num_steps, sampling)
     )
     frame_index = 0
     for old_chunk, new_chunk in zip(old_chunks, new_chunks, strict=True):

@@ -215,6 +215,7 @@ class SamplingConfig:
     top_p: float = 0.9
     cfg_scale: float = 1.0
     stop_at_end: bool = False
+    drawn_codes: int | None = None
 
 
 DEFAULT_SAMPLING = SamplingConfig()

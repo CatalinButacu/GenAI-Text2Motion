@@ -214,3 +214,5 @@ date,module,kind,item,change,evidence
 2026-12-20,tokenization,freeze,5142622f8a2c16c3014947d498ff7e1cdb81c9755270a1fff8ceb75c014b894a,new hash after paired sampling and save_epoch,module_freeze.py tokenization
 2026-12-22,tokenization,unfreeze,HEADING-CORRECTION,"contracts.py and network/base.py: opt-in trained heading correction for token decoding (89c4e78)",89c4e78 changed the frozen package without a ledger row; owner rule: no module is frozen until training starts
 2026-12-22,tokenization,freeze,3c7cd63c205d4384ed0c6f023e1c962d900325dfe327d8ef96821eab024a3d8b,new hash after the heading correction,module_freeze.py tokenization
+2026-12-24,tokenization,unfreeze,AVERAGED-CODES,"contracts.py and network/base.py: decode_codes accepts code vectors and stream_drawn_codes sets how many codes are drawn; index decoding is unchanged",owner approved two drawn codes in both twins on 2026-12-24; tests/generation/test_averaging.py
+2026-12-24,tokenization,freeze,c0c291c8e3d68df0bb071877ea3943f80183f4a2c79bc03c2b25b252e3474d60,new hash after averaged code decoding,module_freeze.py tokenization

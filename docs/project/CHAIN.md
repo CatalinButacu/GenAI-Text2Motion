@@ -39,8 +39,11 @@ A58: fix the training stage. The generator does not yet have thesis quality (own
 - Test 1, done, negative: letting each code see the earlier ones does not smooth the motion. Mamba at guidance 6: jerk 1.268 against 1.245 for the control and 1.103 with no extra head. The idea is dropped.
 - Test 2, done: the jitter comes from random sampling at all 8 code levels. The finest four carry about 40% of the excess. The first code alone explains little, and there is no sign of error build-up.
 - Test 3, done, positive: sample the history as before, but decode the average of the fine codes. With the first two codes sampled, jerk falls about 20% (Mamba 1.121 to 0.905, Transformer 1.114 to 0.893). FID changes by +0.007 and +0.057, and R@1 by about one point. No training was needed.
+- Decided by the owner on 2026-12-24: both twins draw two codes and average the finer six. It is in the shared decoding and the live service.
+- Now: retrain both twins with stronger history noise, against the overfitting. In November this recipe cut validation FID from about 0.3 to 0.15, but the current twins were trained without it.
 - Paused at epoch 22: the smoothness-loss fine-tune of Mamba. It can resume.
-- Next: the owner decides if both twins use this decoding. Then add it to the streaming decoder, and treat the overfitting by retraining.
+  log: D:/thesis/runs/outputs/A58/T12/queue.log
+- Next: compare the new twins with the current ones under the rule of task A58-T12.
 
 ## Open owner questions
 

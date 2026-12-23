@@ -4,9 +4,11 @@ from collections.abc import Iterator, Sequence
 
 import torch
 
-from text2motion.generation.contracts import SamplingConfig
+from text2motion.generation.contracts import NO_ANCHORS, SamplingConfig
 from text2motion.generation.model.generator import MotionTokenGenerator
 from text2motion.generation.model.sampling import seeded_sampling_uniforms
+from text2motion.generation.model.streaming.averaging import SampledStep, fine_code_average
+from text2motion.generation.model.streaming.loop import stream_steps
 from text2motion.generation.model.text_encoder import CLIPTextEncoder
 from text2motion.generation.requests import TextToMotionGenerationRequest
 from text2motion.motion.contracts import (
@@ -15,6 +17,14 @@ from text2motion.motion.contracts import (
     MotionTokens,
 )
 from text2motion.tokenization.network.frozen import FrozenMotionTokenizer
+
+
+def row_uniforms(
+    model: MotionTokenGenerator, seeds: Sequence[int] | None, steps: int, device: torch.device
+) -> torch.Tensor | None:
+    if seeds is None:
+        return None
+    return seeded_sampling_uniforms(seeds, steps, model.cfg.num_codebooks, device)
 
 
 ############################################################
@@ -44,31 +54,33 @@ class TextToMotionGenerator:
     def token_steps_for(self, frames: int) -> int:
         return max(1, frames // self.downsample)
 
-    def sample_token_sequences(
+    def sample_steps(
         self,
         captions: list[str],
         token_steps: int,
         sampling: SamplingConfig,
         seeds: Sequence[int] | None = None,
-    ) -> tuple[torch.Tensor, list[int]] | None:
+    ) -> list[SampledStep]:
         text_emb = self.text_encoder(captions)
-        uniforms = None
-        if seeds is not None:
-            uniforms = seeded_sampling_uniforms(
-                seeds, token_steps, self.token_generator.cfg.num_codebooks, text_emb.device
+        uniforms = row_uniforms(self.token_generator, seeds, token_steps, text_emb.device)
+        average = fine_code_average(self.tokenizer.network, sampling)
+        if average is None:
+            tokens = self.token_generator.stream_token_indices(
+                text_emb, token_steps, sampling=sampling, uniforms=uniforms
             )
-        steps = list(
-            self.token_generator.stream_token_indices(
-                text_emb,
-                token_steps,
-                sampling=sampling,
-                uniforms=uniforms,
-            )
+            return [SampledStep(step, None) for step in tokens]
+        steps = stream_steps(
+            self.token_generator,
+            text_emb,
+            token_steps,
+            sampling,
+            uniforms,
+            NO_ANCHORS,
+            None,
+            average,
         )
-        if not steps:
-            return None
-        indices = torch.stack(steps, dim=1)
-        return indices, self.row_lengths(indices)
+        with torch.no_grad():
+            return list(steps)
 
     def row_lengths(self, indices: torch.Tensor) -> list[int]:
         end_id = self.token_generator.end_id
@@ -78,13 +90,12 @@ class TextToMotionGenerator:
         first_end = ended.int().argmax(dim=1)
         return torch.where(ended.any(dim=1), first_end, indices.shape[1]).tolist()
 
-    def decode_rows(self, indices: torch.Tensor, lengths: list[int]) -> list[torch.Tensor]:
-        decoder = self.tokenizer.network
+    def decode_rows(self, steps: torch.Tensor, lengths: list[int]) -> list[torch.Tensor]:
+        network = self.tokenizer.network
+        decode = network.decode_codes if steps.is_floating_point() else network.decode
         if len(set(lengths)) == 1:
-            return list(decoder.decode(indices[:, : lengths[0]]))
-        return [
-            decoder.decode(indices[row : row + 1, :length])[0] for row, length in enumerate(lengths)
-        ]
+            return list(decode(steps[:, : lengths[0]]))
+        return [decode(steps[row : row + 1, :length])[0] for row, length in enumerate(lengths)]
 
     def generate_batch(
         self,
@@ -93,11 +104,12 @@ class TextToMotionGenerator:
         sampling: SamplingConfig,
         seeds: Sequence[int] | None = None,
     ) -> list[GeneratedMotion] | None:
-        sampled = self.sample_token_sequences(captions, token_steps, sampling, seeds)
-        if sampled is None:
+        steps = self.sample_steps(captions, token_steps, sampling, seeds)
+        if not steps:
             return None
-        indices, lengths = sampled
-        decoded = self.decode_rows(indices, lengths)
+        indices = torch.stack([step.tokens for step in steps], dim=1)
+        lengths = self.row_lengths(indices)
+        decoded = self.decode_rows(torch.stack([step.decodable for step in steps], dim=1), lengths)
         return [
             GeneratedMotion(
                 prompt=caption,

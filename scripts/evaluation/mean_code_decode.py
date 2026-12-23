@@ -64,7 +64,9 @@ def batch_motions(pipeline, resources, batch, steps: int, sampling, run: int, ar
     seeds = [deterministic_generation_seed(sample.sample_id, run) for sample in batch]
     recorded: list[torch.Tensor] = []
     with recorded_means(tables, recorded):
-        indices, lengths = pipeline.sample_token_sequences(captions, steps, sampling, seeds)
+        drawn = pipeline.sample_steps(captions, steps, sampling, seeds)
+    indices = torch.stack([step.tokens for step in drawn], dim=1)
+    lengths = pipeline.row_lengths(indices)
     means = torch.stack(recorded, dim=1)
     motions = {}
     for kept in arms:
