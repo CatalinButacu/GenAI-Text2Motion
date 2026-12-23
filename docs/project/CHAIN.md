@@ -37,8 +37,8 @@ The owner said "B, improve first" on 2026-12-22. The generator was weak (validat
 A58-T4: show that fine-tuning lowers jerk toward 0.68, with FID no worse than the baseline + 0.05.
 
 - Plain arm done. Best validation FID: 0.249 Mamba, 0.233 Transformer (baseline 0.256 and 0.226). Jerk not yet measured.
-- Dynamics arm running since 2026-12-23 18:54, ending about midnight.
-  log: D:/thesis/runs/outputs/A58/T4/dynamics_mamba.log
+- Dynamics arm: Mamba resumed from epoch 19 at 2026-12-23 20:03 after a PC restart. The Transformer follows by itself.
+  log: D:/thesis/runs/outputs/A58/T4/dynamics_mamba_resumed.log
   log: D:/thesis/runs/outputs/A58/T4/dynamics_transformer.log
 - Next: rescore the 4 candidates and the baseline for jerk, then pick the winner by the declared rule.
 - After: guided rerun of C22 and of the minute-10 continuity check.
