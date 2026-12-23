@@ -36,14 +36,12 @@ The owner said "B, improve first" on 2026-12-22. The generator was weak (validat
 
 A58: fix the training stage. The generator does not yet have thesis quality (owner, 2026-12-23).
 
-- Suspected fault: the 8 residual codes of a step are predicted independently, although each one corrects the ones before it. Validation loss per code rises from 2.4 to 6.4 (random is 6.93).
-- Test 1, half done: a small head where each code sees the earlier ones, against an equal-size control. Transformer at guidance 4: jerk 1.184 against 1.195, FID 0.323 against 0.276. No clear gain yet. Mamba is running. The Transformer cell at guidance 6 was lost when the laptop slept and will be scored again.
-- Rule: the head wins if, at guidance 6 in both twins, jerk falls by at least 0.05 and FID does not rise.
+- Test 1, done, negative: letting each code see the earlier ones does not smooth the motion. Mamba at guidance 6: jerk 1.268 against 1.245 for the control and 1.103 with no extra head. The idea is dropped.
 - Test 2, queued: where the jitter enters. It compares true history with own history, and true codes with sampled codes per level.
 - Paused at epoch 22: the smoothness-loss fine-tune of Mamba. It can resume.
-  log: D:/thesis/runs/outputs/A58/depth_pilot/mamba.log
+  log: D:/thesis/runs/outputs/A58/jitter_source/rescore_transformer.log
   log: D:/thesis/runs/outputs/A58/jitter_source/probe_transformer.log
-- Next: if the head wins, build it into both twins and retrain them. If not, treat the source that test 2 finds.
+- Next: treat the source that test 2 finds.
 
 ## Open owner questions
 
