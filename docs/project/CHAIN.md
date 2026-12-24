@@ -45,7 +45,9 @@ A58: fix the training stage. The generator does not yet have thesis quality (own
 - Test 6, done, negative: the smoothness loss lowers jerk (Mamba, epoch 20: 0.846 against 0.877 for the plain fine-tune and 0.903 for the current twin), but FID rises to 0.462 against 0.284. It is not worth finishing.
 - Pattern: history noise, cooler sampling and the smoothness loss all trade smoothness against FID. Only the averaged fine codes cut jerk by 20% at a small cost.
 - Best twins now: A34 epoch 80, guidance 6, temperature 1.0, top-p 1.0, two drawn codes. Mean of four validation runs: Mamba FID 0.284, R@1 36.8%, jerk 0.903; Transformer 0.303, 42.1%, 0.908.
-- Now: waiting for the owner. Freeze these twins and repeat the streaming and memory tests, or keep training?
+- Owner verdict in Studio, 2026-12-24: rejected. Body parts pass through each other and prompts are not followed well. The twins are not frozen. Training continues, with pretraining and fine-tuning allowed.
+- Test 7, done: both faults come from the generator. Crossing frames: real 1.4%, tokenizer 1.3%, twins about 6%. Turn captions: R@1 67% for real motion, 37% and 43% for the twins. The whole caption enters the model as one vector.
+- Now: a new training plan waits for the owner: word-level text input, then pretraining on more motion, then fine-tuning against body crossing.
 
 ## Open owner questions
 
