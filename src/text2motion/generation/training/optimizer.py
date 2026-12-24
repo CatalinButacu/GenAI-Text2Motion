@@ -190,3 +190,13 @@ def build_optimizer(
         groups, lr=training_config.lr, weight_decay=training_config.weight_decay
     )
     return optimizer, clip_params
+
+
+def clip_gradients(parameters: list[nn.Parameter], limit: float) -> torch.Tensor:
+    gradients = [parameter.grad for parameter in parameters if parameter.grad is not None]
+    norms = [torch.linalg.vector_norm(gradient, dtype=torch.float64) for gradient in gradients]
+    total = torch.linalg.vector_norm(torch.stack(norms))
+    if not torch.isfinite(total):
+        raise RuntimeError("the gradients hold non-finite values, so they cannot be clipped")
+    nn.utils.clip_grads_with_norm_(parameters, limit, total)
+    return total

@@ -7,7 +7,6 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from torch import nn
 
 from text2motion.generation.contracts import GeneratorTrainingConfig
 from text2motion.generation.model.generator import MotionTokenGenerator
@@ -17,6 +16,7 @@ from text2motion.generation.training.generator_batch import GeneratorBatch
 from text2motion.generation.training.optimizer import (
     build_optimizer,
     build_weighter,
+    clip_gradients,
     warmup_cosine_factor,
 )
 from text2motion.motion.representation import FPS
@@ -161,9 +161,7 @@ class GeneratorTrainer:
             for parameter in self._clip_params:
                 if parameter.grad is not None:
                     parameter.grad.mul_(accum / pending)
-        nn.utils.clip_grad_norm_(
-            self._clip_params, self.training_config.grad_clip, error_if_nonfinite=True
-        )
+        clip_gradients(self._clip_params, self.training_config.grad_clip)
         self.optimizer.step()
         if self.scheduler is not None:
             self.scheduler.step()
