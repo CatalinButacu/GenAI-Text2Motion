@@ -54,6 +54,9 @@ A58: fix the training stage. The generator does not yet have thesis quality (own
 - Now: step 2, pretraining on HumanML3D plus BABEL labels, then HumanML3D alone, with the same number of clips seen as step 1 (A58-T17). BABEL mostly adds precise labels: 79% of its clips come from recordings that HumanML3D training already uses.
   log: D:/thesis/runs/outputs/A58/T17/queue.log
 - Fixed before step 2: a start from a checkpoint dropped the trained text encoder. The earlier fine-tunes of test 6 had this handicap.
+- Step 2, Mamba trained: single validation checks, stage 2 epoch 35: FID 0.325, R@1 39.5%, against 0.238 and 40.5% for the word-text Mamba. The rule is applied when both twins are done.
+- Step 2, Transformer: the first start crashed in the fourth batch. The padding slots of the word prefix start as exact zeros, so the bias of the text projection gets a gradient near 1e19 for two optimizer steps, and its norm overflowed. The norm now uses 64 bits. This stage runs without torch.compile, which fails on batches of short clips.
+- Open for the final twins: start the text bias above zero in both twins (`text_bias_std`). Not changed in step 2, to keep the comparison with the control.
 - Next: apply the rule of A58-T17, then the crossing penalty trial (A58-T18).
 
 ## Open owner questions
