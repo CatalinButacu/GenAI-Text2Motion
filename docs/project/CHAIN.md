@@ -42,10 +42,10 @@ A58: fix the training stage. The generator does not yet have thesis quality (own
 - Decided by the owner on 2026-12-24: both twins draw two codes and average the finer six. It is in the shared decoding and the live service.
 - Test 4, done, mixed: both twins retrained with stronger history noise. At epoch 95 the written rule is met: FID falls from 0.263 to 0.218 (Mamba) and from 0.283 to 0.213 (Transformer), with R@1 about equal. But over four runs jerk rises about 10% in both twins (0.903 to 0.987, 0.908 to 0.996). The Mamba FID gain is small on fresh runs and absent at epochs 90 and 100. The new twins are not adopted.
 - Test 5, done, negative: a lower sampling temperature does not repair this. At 0.8 the new twins are about as smooth as the old ones, but FID roughly doubles. The old twins stay, at temperature 1.0.
-- Now: check the saved epoch 20 checkpoint of the smoothness-loss fine-tune (Mamba), to decide if finishing it is worth the GPU time (A58-T14).
-- Paused at epoch 22: the smoothness-loss fine-tune of Mamba. It can resume.
-  log: D:/thesis/runs/outputs/A58/T14
-- Next: apply the rule of A58-T14, then propose the next training to the owner.
+- Test 6, done, negative: the smoothness loss lowers jerk (Mamba, epoch 20: 0.846 against 0.877 for the plain fine-tune and 0.903 for the current twin), but FID rises to 0.462 against 0.284. It is not worth finishing.
+- Pattern: history noise, cooler sampling and the smoothness loss all trade smoothness against FID. Only the averaged fine codes cut jerk by 20% at a small cost.
+- Best twins now: A34 epoch 80, guidance 6, temperature 1.0, top-p 1.0, two drawn codes. Mean of four validation runs: Mamba FID 0.284, R@1 36.8%, jerk 0.903; Transformer 0.303, 42.1%, 0.908.
+- Now: waiting for the owner. Freeze these twins and repeat the streaming and memory tests, or keep training?
 
 ## Open owner questions
 
