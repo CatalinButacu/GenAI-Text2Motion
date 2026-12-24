@@ -1,4 +1,4 @@
-# $env:PYTHONPATH="src"; .\.venv\Scripts\python.exe scripts/evaluation/body_and_prompt_check.py --out runs/outputs/A58/diagnosis/body_prompt.json
+# $env:PYTHONPATH="src"; .\.venv\Scripts\python.exe scripts/evaluation/body_and_prompt_check.py --config configs/generator/studio_a34/heading.yaml --twin mamba --checkpoint a34_mamba_check080 --out runs/outputs/A58/T16/final_mamba_a34.json
 from __future__ import annotations
 
 import argparse
@@ -12,7 +12,7 @@ import torch
 
 from text2motion.app.runtime.context import ApplicationBootstrap
 from text2motion.evaluation.metrics import fid, own_caption_ranks
-from text2motion.evaluation.samples import chosen_caption_index
+from text2motion.evaluation.quality.rates import clip_quality
 from text2motion.generation.contracts import SamplingConfig
 from text2motion.motion.contracts import Split
 from text2motion.motion.recovery import recover_skeleton
@@ -20,7 +20,6 @@ from text2motion.motion.recovery import recover_skeleton
 SEED = 2026
 SHUFFLES = 40
 SAMPLES_PER_BONE = 12
-CONFIG = "configs/generator/studio_a34/heading.yaml"
 TOKENIZER = Path("runs/checkpoints/tokenizer/a34_rvq_check100.pt")
 CONTACTS = MappingProxyType(
     {
@@ -44,6 +43,7 @@ ACTIONS = MappingProxyType(
         "left_or_right": r"\b(left|right)\b",
         "dance": r"\bdanc",
         "bend_pick": r"\b(bend|bends|bending|pick|picks|picking)\b",
+        "details": r"\b(turn|spin|rotat|then\b|(arm|arms|hand|hands|left|right)\b)",
         "two_steps_then": r"\b(then|and then|before|after)\b",
     }
 )
@@ -99,43 +99,60 @@ def reconstruct(network, resources, motions: list[np.ndarray]) -> list[np.ndarra
     return rebuilt
 
 
+def describe(evaluator, text, reference, motions, captions: list[str]) -> dict:
+    embedded = evaluator.compute_motion_embeddings(motions)
+    quality = clip_quality(motions, evaluator.resources.data_fps)
+    return {
+        "fid": round(float(fid(reference, embedded)), 4),
+        "jerk": round(quality["quality_20fps_mean_jerk_cm_per_frame3"], 4),
+        "slide": round(quality["quality_20fps_foot_skate_m_per_s"], 4),
+        "crossing": crossing_rates(motions),
+        "prompt": prompt_scores(text, embedded, captions),
+    }
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--config", required=True)
+    parser.add_argument("--twin", choices=("mamba", "transformer"), required=True)
+    parser.add_argument("--checkpoint", required=True)
+    parser.add_argument("--runs", type=int, nargs="+", default=[1, 2, 3, 4])
+    parser.add_argument("--references", action="store_true")
+    parser.add_argument("--out", type=Path, required=True)
+    return parser.parse_args()
+
+
 @torch.inference_mode()
 def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--out", type=Path, required=True)
-    args = parser.parse_args()
+    args = parse_args()
     if args.out.exists():
         raise FileExistsError(args.out)
-    app = ApplicationBootstrap.from_config(CONFIG, seed=SEED)
+    app = ApplicationBootstrap.from_config(args.config, seed=SEED)
     evaluator = app.create_humanml3d_generation_evaluator()
     tokenizer = app.models.load_tokenizer(TOKENIZER)
+    model = app.models.load_text_to_motion_generator(
+        args.twin,
+        Path(f"runs/checkpoints/generator/{args.checkpoint}.pt"),
+        tokenizer,
+        tokenizer_checkpoint=TOKENIZER,
+    ).eval()
     sampling = SamplingConfig(temperature=1.0, top_p=1.0, cfg_scale=6.0, drawn_codes=2)
-    sets = {}
-    for twin in ("mamba", "transformer"):
-        model = app.models.load_text_to_motion_generator(
-            twin,
-            Path(f"runs/checkpoints/generator/a34_{twin}_check080.pt"),
-            tokenizer,
-            tokenizer_checkpoint=TOKENIZER,
-        ).eval()
-        scored = evaluator.generate_evaluation_set(model, Split.VALIDATION, 600, sampling, 32)
-        sets[twin] = scored.generated
-    samples, _ = evaluator.evaluation_samples(Split.VALIDATION, 600)
-    if [s.captions[chosen_caption_index(s, 0)] for s in samples] != scored.captions:
-        raise RuntimeError("caption order differs between the twins and the samples")
-    network = tokenizer.network.to(evaluator.resources.device).eval()
-    reconstructed = reconstruct(network, evaluator.resources, scored.reference)
-    sets = {"real": scored.reference, "tokenizer": reconstructed, **sets}
-    text, _ = evaluator.caption_embeddings(scored)
-    embeddings = {name: evaluator.compute_motion_embeddings(rows) for name, rows in sets.items()}
-    report = {
-        name: {
-            "fid": round(float(fid(embeddings["real"], embeddings[name])), 4),
-            "crossing": crossing_rates(rows),
-            "prompt": prompt_scores(text, embeddings[name], scored.captions),
+    report = {"checkpoint": args.checkpoint, "config": args.config, "runs": {}}
+    for run in args.runs:
+        scored = evaluator.generate_evaluation_set(
+            model, Split.VALIDATION, 600, sampling, 32, run=run
+        )
+        text, _ = evaluator.caption_embeddings(scored)
+        reference = evaluator.compute_motion_embeddings(scored.reference)
+        rows = {"generated": scored.generated}
+        if args.references:
+            network = tokenizer.network.to(evaluator.resources.device).eval()
+            rows["real"] = scored.reference
+            rows["tokenizer"] = reconstruct(network, evaluator.resources, scored.reference)
+        report["runs"][run] = {
+            name: describe(evaluator, text, reference, motions, scored.captions)
+            for name, motions in rows.items()
         }
-        for name, rows in sets.items()
-    }
     args.out.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print("DONE")
 
