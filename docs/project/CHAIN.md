@@ -40,12 +40,11 @@ A58: fix the training stage. The generator does not yet have thesis quality (own
 - Test 2, done: the jitter comes from random sampling at all 8 code levels. The finest four carry about 40% of the excess. The first code alone explains little, and there is no sign of error build-up.
 - Test 3, done, positive: sample the history as before, but decode the average of the fine codes. With the first two codes sampled, jerk falls about 20% (Mamba 1.121 to 0.905, Transformer 1.114 to 0.893). FID changes by +0.007 and +0.057, and R@1 by about one point. No training was needed.
 - Decided by the owner on 2026-12-24: both twins draw two codes and average the finer six. It is in the shared decoding and the live service.
-- Now: retrain both twins with stronger history noise, against the overfitting. In November this recipe cut validation FID from about 0.3 to 0.15, but the current twins were trained without it.
-  - Mamba finished on 2026-12-24 at 05:16. Overfitting is weaker but still there: final validation CE 5.18 against 5.37 before, lowest at epoch 34. Single-run validation FID moves between 0.20 and 0.26 over the last six checks, and R@1 between 34% and 37%. No verdict before the two-run rescore.
-  - The Transformer training started at 05:16.
+- Test 4, done, mixed: both twins retrained with stronger history noise. At epoch 95 the written rule is met: FID falls from 0.263 to 0.218 (Mamba) and from 0.283 to 0.213 (Transformer), with R@1 about equal. But over four runs jerk rises about 10% in both twins (0.903 to 0.987, 0.908 to 0.996). The Mamba FID gain is small on fresh runs and absent at epochs 90 and 100. The new twins are not adopted.
+- Now: test without training if a lower sampling temperature removes the added jitter and keeps the FID gain (A58-T13).
 - Paused at epoch 22: the smoothness-loss fine-tune of Mamba. It can resume.
-  log: D:/thesis/runs/outputs/A58/T12/queue.log
-- Next: compare the new twins with the current ones under the rule of task A58-T12.
+  log: D:/thesis/runs/outputs/A58/T13
+- Next: apply the rule of A58-T13, then the owner chooses which twins continue.
 
 ## Open owner questions
 
