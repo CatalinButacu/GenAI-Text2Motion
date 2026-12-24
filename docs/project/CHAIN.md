@@ -48,9 +48,9 @@ A58: fix the training stage. The generator does not yet have thesis quality (own
 - Owner verdict in Studio, 2026-12-24: rejected. Body parts pass through each other and prompts are not followed well. The twins are not frozen. Training continues, with pretraining and fine-tuning allowed.
 - Test 7, done: both faults come from the generator. Crossing frames: real 1.4%, tokenizer 1.3%, twins about 6%. Turn captions: R@1 67% for real motion, 37% and 43% for the twins. The whole caption enters the model as one vector.
 - Plan approved by the owner on 2026-12-24, about 30 GPU hours: (1) word-level text input, (2) pretraining on BABEL, (3) fine-tuning against body crossing. It replaces the plan for bigger twins.
-- Now: step 1, training both twins with the caption words in the text prefix (A58-T16). The prompt still enters once, so the memory questions keep their meaning. Mamba finished 100 epochs at 15:08 on 2026-12-24 (best single validation check: FID 0.238, R@1 40.5%, no verdict yet). The Transformer is training.
-  log: D:/thesis/runs/outputs/A58/T16/queue.log
-- Next: apply the rule of A58-T16, then the short pretraining trial (A58-T17).
+- Step 1, done, split result: caption words as text input, epoch 100, four fresh runs. Mamba passes the written rule: R@1 on detailed prompts 34.6% to 38.2%, on all prompts 36.6% to 39.5%, FID equal, jerk just inside the limit (0.909 to 0.939). The Transformer fails: detailed prompts 40.5% to 40.1%, jerk 0.909 to 0.980, crossing frames 6.4% to 7.4%, but FID improves from 0.326 to 0.217.
+- With words, the R@1 gap between the twins falls from 5.0 to 2.3 points. One training seed, so this is an observation, not a claim.
+- Now: the owner decides which text input both twins use for the pretraining trial (A58-T17).
 
 ## Open owner questions
 
