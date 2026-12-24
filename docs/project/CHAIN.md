@@ -41,6 +41,8 @@ A58: fix the training stage. The generator does not yet have thesis quality (own
 - Test 3, done, positive: sample the history as before, but decode the average of the fine codes. With the first two codes sampled, jerk falls about 20% (Mamba 1.121 to 0.905, Transformer 1.114 to 0.893). FID changes by +0.007 and +0.057, and R@1 by about one point. No training was needed.
 - Decided by the owner on 2026-12-24: both twins draw two codes and average the finer six. It is in the shared decoding and the live service.
 - Now: retrain both twins with stronger history noise, against the overfitting. In November this recipe cut validation FID from about 0.3 to 0.15, but the current twins were trained without it.
+  - Mamba finished on 2026-12-24 at 05:16. Overfitting is weaker but still there: final validation CE 5.18 against 5.37 before, lowest at epoch 34. Single-run validation FID moves between 0.20 and 0.26 over the last six checks, and R@1 between 34% and 37%. No verdict before the two-run rescore.
+  - The Transformer training started at 05:16.
 - Paused at epoch 22: the smoothness-loss fine-tune of Mamba. It can resume.
   log: D:/thesis/runs/outputs/A58/T12/queue.log
 - Next: compare the new twins with the current ones under the rule of task A58-T12.
