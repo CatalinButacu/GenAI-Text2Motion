@@ -56,6 +56,15 @@ def initial_generator(
     return module
 
 
+def initial_text_encoder(app: ApplicationContext, init_ckpt: Path | None) -> CLIPTextEncoder:
+    if init_ckpt is None:
+        return app.models.load_text_encoder()
+    _, text_state, _ = load_generator_checkpoint(init_ckpt, map_location=app.device)
+    origin = "the original CLIP weights" if text_state is None else str(init_ckpt)
+    logger.info(f"initialised text encoder from {origin}")
+    return app.models.load_text_encoder(text_state)
+
+
 def compile_generator(module: MotionTokenGenerator, device: str) -> bool:
     if not str(device).startswith("cuda") or importlib.util.find_spec("triton") is None:
         logger.warning("--compile needs CUDA and Triton; the generator runs eager")
@@ -76,7 +85,7 @@ def prepare_generator(app: ApplicationContext, args: TrainGeneratorRequest) -> G
     architecture = app.models.resolve_training_spec(args.backbone, tokenizer.codebook_size)
     verify_overfit_gate(args, tokenizer_ckpt, architecture, app.config.train.freeze)
     module = build_generator_module(app, args, architecture)
-    text_encoder = app.models.load_text_encoder()
+    text_encoder = initial_text_encoder(app, args.init_ckpt)
     repository = app.create_motion_repository()
     loader = repository.captioned_batch_loader(
         Split.TRAIN, args.batch_size, num_workers=args.num_workers
