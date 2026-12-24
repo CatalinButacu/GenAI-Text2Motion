@@ -14,6 +14,14 @@ from text2motion.generation.contracts import (
 )
 
 
+def word_slots(attention_mask: torch.Tensor, slots: int) -> tuple[torch.Tensor, torch.Tensor]:
+    if slots < 1:
+        raise ValueError(f"word slots must be >= 1, got {slots}")
+    words = (attention_mask.sum(-1) - 2).clamp(min=0, max=slots)
+    source = torch.arange(1, slots + 1, device=attention_mask.device) - (slots - words)[:, None]
+    return source.clamp(min=0), source >= 1
+
+
 ############################################################
 #       CLIPTextEncoder
 ############################################################
@@ -116,10 +124,11 @@ class CLIPTextEncoder(nn.Module):
         if self.cfg.prefix_len == 1:
             return text_embeds
 
-        seq = last_hidden_state[:, : self.cfg.prefix_len - 1]
-        seq_mask = tokens["attention_mask"][:, : self.cfg.prefix_len - 1]
-        seq = seq * seq_mask.unsqueeze(-1).to(seq.dtype)
-        return torch.cat([text_embeds.unsqueeze(1), seq], dim=1)
+        source, present = word_slots(tokens["attention_mask"], self.cfg.prefix_len - 1)
+        rows = torch.arange(source.size(0), device=source.device).unsqueeze(1)
+        words = self.model.text_projection(last_hidden_state[rows, source])
+        words = words * present.unsqueeze(-1).to(words.dtype)
+        return torch.cat([words, text_embeds.unsqueeze(1)], dim=1)
 
     def forward(self, texts: list[str]) -> torch.Tensor:
         t = self.tokens(texts)

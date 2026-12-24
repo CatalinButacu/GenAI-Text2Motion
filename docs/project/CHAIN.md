@@ -47,7 +47,10 @@ A58: fix the training stage. The generator does not yet have thesis quality (own
 - Best twins now: A34 epoch 80, guidance 6, temperature 1.0, top-p 1.0, two drawn codes. Mean of four validation runs: Mamba FID 0.284, R@1 36.8%, jerk 0.903; Transformer 0.303, 42.1%, 0.908.
 - Owner verdict in Studio, 2026-12-24: rejected. Body parts pass through each other and prompts are not followed well. The twins are not frozen. Training continues, with pretraining and fine-tuning allowed.
 - Test 7, done: both faults come from the generator. Crossing frames: real 1.4%, tokenizer 1.3%, twins about 6%. Turn captions: R@1 67% for real motion, 37% and 43% for the twins. The whole caption enters the model as one vector.
-- Now: a new training plan waits for the owner: word-level text input, then pretraining on more motion, then fine-tuning against body crossing.
+- Plan approved by the owner on 2026-12-24, about 30 GPU hours: (1) word-level text input, (2) pretraining on BABEL, (3) fine-tuning against body crossing. It replaces the plan for bigger twins.
+- Now: step 1, training both twins with the caption words in the text prefix (A58-T16). The prompt still enters once, so the memory questions keep their meaning. Mamba first, then the Transformer.
+  log: D:/thesis/runs/outputs/A58/T16/queue.log
+- Next: apply the rule of A58-T16, then the short pretraining trial (A58-T17).
 
 ## Open owner questions
 

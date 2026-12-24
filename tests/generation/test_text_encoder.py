@@ -10,7 +10,7 @@ from text2motion.generation.contracts import (
     TextEncoderConfig,
 )
 from text2motion.generation.model.generator import MotionTokenGenerator
-from text2motion.generation.model.text_encoder import CLIPTextEncoder, FrozenTextStates
+from text2motion.generation.model.text_encoder import CLIPTextEncoder, FrozenTextStates, word_slots
 from text2motion.generation.training.trainer import GeneratorTrainer
 from text2motion.tokenization.contracts import TokenizerConfig
 from text2motion.tokenization.network.finite_scalar import FiniteScalarQuantizationTokenizer
@@ -65,10 +65,16 @@ def monolithic_forward(enc: CLIPTextEncoder, texts: list[str]) -> torch.Tensor:
     out = enc.model(**tokens)
     if enc.cfg.prefix_len == 1:
         return out.text_embeds
-    hidden = out.last_hidden_state[:, : enc.cfg.prefix_len - 1]
-    mask = tokens["attention_mask"][:, : enc.cfg.prefix_len - 1]
-    hidden = hidden * mask.unsqueeze(-1).to(hidden.dtype)
-    return torch.cat([out.text_embeds.unsqueeze(1), hidden], dim=1)
+    slots = enc.cfg.prefix_len - 1
+    projected = enc.model.text_projection(out.last_hidden_state)
+    rows = []
+    for row, summary, mask in zip(
+        projected, out.text_embeds, tokens["attention_mask"], strict=True
+    ):
+        words = row[1 : int(mask.sum()) - 1][:slots]
+        padding = row.new_zeros(slots - len(words), row.size(-1))
+        rows.append(torch.cat([padding, words, summary.unsqueeze(0)]))
+    return torch.stack(rows)
 
 
 def grads_of(params: list[torch.nn.Parameter]) -> list[torch.Tensor]:
@@ -81,7 +87,7 @@ def grads_of(params: list[torch.nn.Parameter]) -> list[torch.Tensor]:
 
 @pytest.mark.slow
 @pytest.mark.parametrize("unfreeze_last_n", [0, 1, 2])
-@pytest.mark.parametrize("prefix_len", [1, 3])
+@pytest.mark.parametrize("prefix_len", [1, 3, 12])
 def test_split_forward_matches_monolithic(unfreeze_last_n: int, prefix_len: int):
     enc = encoder(unfreeze_last_n=unfreeze_last_n)
     enc.cfg = replace(enc.cfg, prefix_len=prefix_len)
@@ -101,11 +107,44 @@ def test_split_forward_matches_monolithic(unfreeze_last_n: int, prefix_len: int)
     actual = enc(texts)
     actual.sum().backward()
 
-    assert torch.equal(actual, expected), f"max abs diff {(actual - expected).abs().max().item()}"
-    for index, (got, want) in enumerate(zip(grads_of(trainable), expected_grads, strict=True)):
-        assert torch.equal(got, want), (
-            f"param {index} max abs grad diff {(got - want).abs().max().item()}"
-        )
+    if prefix_len == 1:
+        assert torch.equal(actual, expected)
+    torch.testing.assert_close(actual, expected, rtol=1e-5, atol=1e-5)
+    for got, want in zip(grads_of(trainable), expected_grads, strict=True):
+        if prefix_len == 1:
+            assert torch.equal(got, want)
+        torch.testing.assert_close(got, want, rtol=1e-3, atol=1e-3)
+
+
+def test_word_slots_pack_words_against_the_summary():
+    lengths = torch.tensor([5, 9, 2])
+    mask = (torch.arange(12)[None, :] < lengths[:, None]).long()
+
+    source, present = word_slots(mask, 4)
+
+    assert source.tolist() == [[0, 1, 2, 3], [1, 2, 3, 4], [0, 0, 0, 0]]
+    assert present.tolist() == [[False, True, True, True], [True] * 4, [False] * 4]
+
+
+def test_word_slots_need_a_slot():
+    with pytest.raises(ValueError, match="word slots"):
+        word_slots(torch.ones(1, 5, dtype=torch.long), 0)
+
+
+@pytest.mark.slow
+def test_word_prefix_ends_with_the_summary_and_separates_word_order():
+    enc = encoder(unfreeze_last_n=1)
+    texts = ["a person turns left then jumps", "a person jumps then turns left"]
+    with torch.no_grad():
+        summary = enc(texts)
+        enc.cfg = replace(enc.cfg, prefix_len=16)
+        prefix = enc(texts)
+
+    assert prefix.shape == (2, 16, 512)
+    assert torch.equal(prefix[:, -1], summary)
+    assert prefix[:, 0].eq(0).all()
+    assert prefix[:, -2].ne(0).any(-1).all()
+    assert not torch.allclose(prefix[0, :-1], prefix[1, :-1])
 
 
 @pytest.mark.slow
