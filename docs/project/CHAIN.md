@@ -50,7 +50,11 @@ A58: fix the training stage. The generator does not yet have thesis quality (own
 - Plan approved by the owner on 2026-12-24, about 30 GPU hours: (1) word-level text input, (2) pretraining on BABEL, (3) fine-tuning against body crossing. It replaces the plan for bigger twins.
 - Step 1, done, split result: caption words as text input, epoch 100, four fresh runs. Mamba passes the written rule: R@1 on detailed prompts 34.6% to 38.2%, on all prompts 36.6% to 39.5%, FID equal, jerk just inside the limit (0.909 to 0.939). The Transformer fails: detailed prompts 40.5% to 40.1%, jerk 0.909 to 0.980, crossing frames 6.4% to 7.4%, but FID improves from 0.326 to 0.217.
 - With words, the R@1 gap between the twins falls from 5.0 to 2.3 points. One training seed, so this is an observation, not a claim.
-- Now: the owner decides which text input both twins use for the pretraining trial (A58-T17).
+- Owner decision, 2026-12-24: both twins use word-level text.
+- Now: step 2, pretraining on HumanML3D plus BABEL labels, then HumanML3D alone, with the same number of clips seen as step 1 (A58-T17). BABEL mostly adds precise labels: 79% of its clips come from recordings that HumanML3D training already uses.
+  log: D:/thesis/runs/outputs/A58/T17/queue.log
+- Fixed before step 2: a start from a checkpoint dropped the trained text encoder. The earlier fine-tunes of test 6 had this handicap.
+- Next: apply the rule of A58-T17, then the crossing penalty trial (A58-T18).
 
 ## Open owner questions
 
