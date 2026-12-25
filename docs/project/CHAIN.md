@@ -44,7 +44,7 @@ A58: fix the training stage. The generator does not yet have thesis quality (own
 - Test 5, done, negative: a lower sampling temperature does not repair this. At 0.8 the new twins are about as smooth as the old ones, but FID roughly doubles. The old twins stay, at temperature 1.0.
 - Test 6, done, negative: the smoothness loss lowers jerk (Mamba, epoch 20: 0.846 against 0.877 for the plain fine-tune and 0.903 for the current twin), but FID rises to 0.462 against 0.284. It is not worth finishing.
 - Pattern: history noise, cooler sampling and the smoothness loss all trade smoothness against FID. Only the averaged fine codes cut jerk by 20% at a small cost.
-- Best twins now: A34 epoch 80, guidance 6, temperature 1.0, top-p 1.0, two drawn codes. Mean of four validation runs: Mamba FID 0.284, R@1 36.8%, jerk 0.903; Transformer 0.303, 42.1%, 0.908.
+- Best twins on 2026-12-24: A34 epoch 80, guidance 6, temperature 1.0, top-p 1.0, two drawn codes. Mean of four validation runs: Mamba FID 0.284, R@1 36.8%, jerk 0.903; Transformer 0.303, 42.1%, 0.908.
 - Owner verdict in Studio, 2026-12-24: rejected. Body parts pass through each other and prompts are not followed well. The twins are not frozen. Training continues, with pretraining and fine-tuning allowed.
 - Test 7, done: both faults come from the generator. Crossing frames: real 1.4%, tokenizer 1.3%, twins about 6%. Turn captions: R@1 67% for real motion, 37% and 43% for the twins. The whole caption enters the model as one vector.
 - Plan approved by the owner on 2026-12-24, about 30 GPU hours: (1) word-level text input, (2) pretraining on BABEL, (3) fine-tuning against body crossing. It replaces the plan for bigger twins.
@@ -56,10 +56,10 @@ A58: fix the training stage. The generator does not yet have thesis quality (own
 - Fixed in step 2: empty word slots start as exact zeros, which overflowed the gradient norm in the Transformer. The norm now uses 64 bits.
 - Found: in the word-text Transformer the bias of the text projection has a larger gradient than all other weights together, at epochs 20, 60 and 100, so every measured step is clipped. In Mamba it stays small. The effect on quality is not measured. It is a possible unfairness in the twin comparison.
 - Owner decision, 2026-12-25: retrain both word-text twins with the corrected start. In a check of 200 steps, the new start removes the gradient fault in the Transformer (200 of 200 steps to 0 of 200).
-- Now: this retraining, Transformer first, then Mamba (A58-T19). The new twins replace the old ones only if neither twin gets worse, by the written limits.
-  log: D:/thesis/runs/outputs/A58/T19/queue.log
+- Retraining done, adopted (A58-T19): both twins pass every written limit at common epoch 65. The gradient fault is gone (0 of 60 steps). Four fresh runs: Mamba FID 0.281, R@1 40.2%, jerk 0.946, crossing 6.4%; Transformer 0.223, 43.3%, 0.947, 7.1%. This fixes a fault. It is not a quality gain for Mamba.
+- Best twins now: a58_wordbias_{twin}_check065 (validation only). With the fix the R@1 gap is 3.1 points, against 2.3 before it. One seed, so this is an observation.
 - Found before step 3: a usual penalty would not work. The averaged motion that the training loss sees crosses in 1.6% (Transformer) and 1.8% (Mamba) of frames, about as real motion. Generated validation motion crosses in 7.1% and 6.3% at guidance 6, and 4.3% and 4.0% without guidance. With real history, guidance 6 and two drawn codes it is 3.8% and 3.5%. So the penalty must act on guided, drawn motion. It can reach only part of the excess, because the rest appears when the model runs on its own output.
-- Next: apply the rule of A58-T19, then the crossing penalty trial on the chosen twins (A58-T18).
+- Now: the crossing penalty trial on the adopted twins (A58-T18), with a plain fine-tune as control.
 
 ## Open owner questions
 
