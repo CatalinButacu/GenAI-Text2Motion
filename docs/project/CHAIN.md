@@ -55,8 +55,10 @@ A58: fix the training stage. The generator does not yet have thesis quality (own
 - Fixed before step 2: a start from a checkpoint dropped the trained text encoder. The earlier fine-tunes of test 6 had this handicap.
 - Fixed in step 2: empty word slots start as exact zeros, which overflowed the gradient norm in the Transformer. The norm now uses 64 bits.
 - Found: in the word-text Transformer the bias of the text projection has a larger gradient than all other weights together, at epochs 20, 60 and 100, so every measured step is clipped. In Mamba it stays small. The effect on quality is not measured. It is a possible unfairness in the twin comparison.
-- Open for the final twins: start the text bias above zero in both twins (`text_bias_std`). It needs a retraining of both twins, so the owner decides.
-- Next: the crossing penalty trial on the word-text twins (A58-T18).
+- Owner decision, 2026-12-25: retrain both word-text twins with the corrected start. In a check of 200 steps, the new start removes the gradient fault in the Transformer (200 of 200 steps to 0 of 200).
+- Now: this retraining, Transformer first, then Mamba (A58-T19). The new twins replace the old ones only if neither twin gets worse, by the written limits.
+  log: D:/thesis/runs/outputs/A58/T19/queue.log
+- Next: apply the rule of A58-T19, then the crossing penalty trial on the chosen twins (A58-T18).
 
 ## Open owner questions
 
