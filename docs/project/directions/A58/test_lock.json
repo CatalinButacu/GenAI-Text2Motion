@@ -1,0 +1,21 @@
+{
+  "chosen_by": "A58-T18, validation only",
+  "config": "configs/generator/a58/word_bias_crossing.yaml",
+  "tokenizer": "runs/checkpoints/tokenizer/a34_rvq_check100.pt",
+  "generators": {
+    "mamba": "runs/checkpoints/generator/a58_ftcrossing_mamba_check010.pt",
+    "transformer": "runs/checkpoints/generator/a58_ftcrossing_transformer_check010.pt"
+  },
+  "sampling": {
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "cfg_scale": 6.0,
+    "drawn_codes": 2
+  },
+  "sha256": {
+    "configs/generator/a58/word_bias_crossing.yaml": "515e2494c3eaa16016d9c25d0bbb1303d8974aeb7845bb8195c147c4a0f0c701",
+    "runs/checkpoints/tokenizer/a34_rvq_check100.pt": "4126f70a49282698ea6efbf7fab74ad4836fda09d814d3f70d1740eab428136d",
+    "runs/checkpoints/generator/a58_ftcrossing_mamba_check010.pt": "e80b0a81c3710a354fa397c014fc69680615c3dd1f613f599e8c9f9045040cf6",
+    "runs/checkpoints/generator/a58_ftcrossing_transformer_check010.pt": "71d7ea8031e9edfbd836e71ac24f59c5e2fb45fe6ff071e2564c15ad7b707fbd"
+  }
+}
