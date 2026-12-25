@@ -154,13 +154,18 @@ class LossWeights:
     fk_gt: float = 0.0
     foot_skate: float = 0.0
     accel: float = 0.0
+    crossing: float = 0.0
 
     def as_dict(self) -> dict[str, float]:
         return asdict(self)
 
     def active_terms(self) -> tuple[str, ...]:
         weights = self.as_dict()
-        return tuple(name for name in (*GEO_TERMS, *FK_TERMS, *DYNAMICS_TERMS) if weights[name] > 0)
+        return tuple(
+            name
+            for name in (*GEO_TERMS, *FK_TERMS, *DYNAMICS_TERMS, "crossing")
+            if weights[name] > 0
+        )
 
     @property
     def fk_enabled(self) -> bool:
@@ -172,7 +177,7 @@ class LossWeights:
 
     @property
     def needs_positions(self) -> bool:
-        return self.fk_enabled or self.dynamics_enabled
+        return self.fk_enabled or self.dynamics_enabled or self.crossing > 0
 
 
 ############################################################

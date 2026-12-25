@@ -108,6 +108,22 @@ def test_fk_consistency_terms_finite():
         assert term in parts and parts[term] == parts[term]
 
 
+def test_the_crossing_loss_acts_in_training_and_not_in_validation():
+    trainer = GeneratorTrainer(
+        MotionTokenGenerator(GEN),
+        FiniteScalarQuantizationTokenizer(TOK),
+        GeneratorTrainingConfig(loss_weights=LossWeights(crossing=1.0)),
+        mean=np.zeros(263, np.float32),
+        std=np.ones(263, np.float32),
+        downsample=4,
+    )
+    gt, text, lengths = torch.randn(2, 32, 263), torch.randn(2, GEN.d_text), torch.tensor([32, 24])
+    _, trained = trainer.batch_loss_parts(gt, text, lengths, True)
+    _, validated = trainer.batch_loss_parts(gt, text, lengths, False)
+    assert torch.isfinite(trained["crossing"])
+    assert "crossing" not in validated
+
+
 def test_uncertainty_weighting_optimizes_log_vars():
     tok = FiniteScalarQuantizationTokenizer(TOK)
     gen = MotionTokenGenerator(GEN)

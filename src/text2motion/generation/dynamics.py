@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import torch
+from torch.nn import functional as F
 
 from text2motion.motion.recovery import (
     recover_from_ric,
@@ -10,6 +11,20 @@ from text2motion.motion.representation import (
     FPS,
     JOINTS,
     SLICES,
+)
+
+GUIDANCE = 6.0
+DRAWN_CODES = 2
+SAMPLES_PER_BONE = 12
+CONTACT_LIMITS = (
+    ((18, 20), (0, 9), 0.12),
+    ((19, 21), (0, 9), 0.12),
+    ((18, 20), (1, 4), 0.08),
+    ((19, 21), (2, 5), 0.08),
+    ((18, 20), (19, 21), 0.06),
+    ((18, 20), (12, 15), 0.10),
+    ((19, 21), (12, 15), 0.10),
+    ((4, 7), (5, 8), 0.07),
 )
 
 
@@ -62,3 +77,48 @@ def acceleration_term(
     acceleration_valid = (valid[:, 2:] * valid[:, 1:-1] * valid[:, :-2]).unsqueeze(-1)
     acceleration_gap = (recon_acceleration - gt_acceleration).abs() * acceleration_valid
     return acceleration_gap.sum() / (acceleration_valid.sum().clamp(min=1.0) * JOINTS * 3)
+
+
+def drawn_codes(
+    logits: torch.Tensor, null_logits: torch.Tensor, tables: list[torch.Tensor]
+) -> list[torch.Tensor]:
+    null = null_logits.detach().float()
+    guided = null + GUIDANCE * (logits.float() - null)
+    codes = []
+    for level, table in enumerate(tables):
+        chances = guided[..., level, : table.size(0)].softmax(-1)
+        if level < DRAWN_CODES:
+            drawn = torch.multinomial(chances.detach().flatten(0, -2), 1).view(chances.shape[:-1])
+            chances = F.one_hot(drawn, table.size(0)) + chances - chances.detach()
+        codes.append(chances @ table.float())
+    return codes
+
+
+def bone_points(positions: torch.Tensor, bone: tuple[int, int]) -> torch.Tensor:
+    share = torch.linspace(0, 1, SAMPLES_PER_BONE, device=positions.device)[:, None]
+    first, last = positions[..., bone[0], None, :], positions[..., bone[1], None, :]
+    return first * (1 - share) + last * share
+
+
+def bone_gaps(positions: torch.Tensor) -> torch.Tensor:
+    gaps = [
+        torch.cdist(bone_points(positions, first), bone_points(positions, second)).amin((-1, -2))
+        for first, second, _ in CONTACT_LIMITS
+    ]
+    return torch.stack(gaps, dim=-1)
+
+
+def crossing_term(
+    motion: torch.Tensor,
+    gt: torch.Tensor,
+    frame_lengths: torch.Tensor | None,
+    mean: torch.Tensor,
+    std: torch.Tensor,
+) -> torch.Tensor:
+    limits = torch.tensor([limit for *_, limit in CONTACT_LIMITS], device=motion.device)
+    allowed = torch.minimum(bone_gaps(recover_from_ric(gt * std + mean, JOINTS)), limits)
+    gaps = bone_gaps(recover_from_ric(motion * std + mean, JOINTS))
+    depth = ((allowed - gaps).clamp(min=0) / limits).sum(-1, keepdim=True)
+    mask = frame_mask(motion, frame_lengths)
+    valid = torch.ones_like(depth) if mask is None else mask
+    return (depth * valid).sum() / valid.sum().clamp(min=1.0)

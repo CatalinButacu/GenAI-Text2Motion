@@ -26,6 +26,7 @@ _LOSS_WEIGHT_KEYS = MappingProxyType(
         "w_fk_gt": "fk_gt",
         "w_foot_skate": "foot_skate",
         "w_accel": "accel",
+        "w_crossing": "crossing",
     }
 )
 

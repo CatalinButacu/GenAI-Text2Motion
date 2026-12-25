@@ -8,7 +8,7 @@ from torch import nn
 from torch.nn import functional as F
 
 from text2motion.generation.contracts import LossWeights as LossWeights
-from text2motion.generation.dynamics import dynamics_terms, frame_mask
+from text2motion.generation.dynamics import crossing_term, drawn_codes, dynamics_terms, frame_mask
 from text2motion.motion.recovery import (
     recover_from_ric,
     recover_from_rot,
@@ -141,6 +141,7 @@ class LossBatch:
     lengths: torch.Tensor | None = None
     token_lengths: torch.Tensor | None = None
     token_weights: torch.Tensor | None = None
+    null_logits: torch.Tensor | None = None
 
 
 ############################################################
@@ -196,6 +197,23 @@ def optional_dynamics_terms(
     return {name: value for name, value in dynamics.items() if weight_map[name] > 0}
 
 
+def optional_crossing_terms(batch: LossBatch, setup: LossSetup) -> dict[str, torch.Tensor]:
+    if setup.weights.crossing <= 0 or batch.null_logits is None:
+        return {}
+    if setup.mean is None or setup.std is None:
+        raise ValueError("the crossing loss needs mean and std to recover joint positions")
+    steps = batch.gt_motion.size(1) // setup.downsample
+    tokenizer = setup.tokenizer
+    tables = codebook_tables(tokenizer, batch.logits.device)
+    codes = drawn_codes(batch.logits[:, :steps], batch.null_logits[:, :steps], tables)
+    motion = tokenizer.decoder(
+        tokenizer.post_q(tokenizer.quantizer_stack().combine_code_vectors(codes))
+    )
+    return {
+        "crossing": crossing_term(motion, batch.gt_motion, batch.lengths, setup.mean, setup.std)
+    }
+
+
 def weighted_total(
     ce: torch.Tensor, terms: dict[str, torch.Tensor], setup: LossSetup
 ) -> torch.Tensor:
@@ -221,6 +239,7 @@ def generator_loss(
     terms = reconstruction_terms(recon, batch.gt_motion, batch.lengths)
     terms.update(optional_fk_terms(recon, batch, setup))
     terms.update(optional_dynamics_terms(recon, batch, setup))
+    terms.update(optional_crossing_terms(batch, setup))
     total = weighted_total(ce, terms, setup)
 
     parts = {

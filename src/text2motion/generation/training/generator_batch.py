@@ -37,6 +37,15 @@ def build_kinematic_context(
     return mean_tensor, std_tensor, skeleton
 
 
+def unguided_logits(
+    trainer: GeneratorTrainer, input_tokens: torch.Tensor, text_emb: torch.Tensor, training: bool
+) -> torch.Tensor | None:
+    if not training or trainer.training_config.loss_weights.crossing <= 0:
+        return None
+    with torch.no_grad():
+        return trainer.token_generator(input_tokens, torch.zeros_like(text_emb))
+
+
 ############################################################
 #       GeneratorBatch
 ############################################################
@@ -152,6 +161,9 @@ class GeneratorBatch:
                     lengths=lengths,
                     token_lengths=token_lengths,
                     token_weights=weights,
+                    null_logits=unguided_logits(
+                        self.trainer, input_tokens, text_emb, with_training_noise
+                    ),
                 ),
                 self.loss_setup(),
             )
