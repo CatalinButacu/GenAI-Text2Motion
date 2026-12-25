@@ -1,0 +1,15 @@
+{
+  "train_entries": 23384,
+  "val_entries": 1460,
+  "val_clean_entries": 1002,
+  "sha256": {
+    "train.txt": "6e7a263596ff8d42fc80c3084c50348c1665e8dab359c2a7159db5e2c2166f9b",
+    "val.txt": "a6dc41af9dc20a7757c63a3b60ccefa09fcd888fdfb5b348d11fbb2d0eba3f8f",
+    "test.txt": "2173bda01698d36a708ca65266b20908c0427d2da58709842b9e4a346fa19f89",
+    "Mean.npy": "770db1118bfd17f37c0d091a1ed06a6a9bba991091cd4a4db7f55febf4354f1c",
+    "Std.npy": "ef4c97f8f057ecff697866d5d01294ef5a011dc2abb6de284ef74469bf25cc7c",
+    "official_val_clean.txt": "bbdbda66897a7a239460fab4559fa9473d5b759d430b163494b154837f97f26c",
+    "baseline_mamba": "441c9008c06c3a507b71bc673f2ee4681f568689cb5959c4689aac5b018fd134",
+    "baseline_transformer": "5ff01144d28063725d6dd34be3430bb04c865b04a6d7669f582de31752fef91f"
+  }
+}

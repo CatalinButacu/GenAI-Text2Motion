@@ -68,7 +68,9 @@ A58: fix the training stage. The generator does not yet have thesis quality (own
 - What changed since November: a causal tokenizer, 10 tokens per second instead of 5, and 15,740 training entries instead of 23,384. The share of each cause is not measured.
 - Our strict test list is not the official one: 4,860 of its 5,992 entries come from the official training list. So its scores cannot be compared with published papers. The strict validation list is small and differs strongly from the strict test list (real against real FID 10.4), so validation FID near 0.2 was too optimistic.
 - Studio has the new twins as a58-words. The live check is open.
-- Now: the owner decision on the claims, then the long-stream, real-time and memory tests (A58-T7).
+- Now (owner, 2026-12-25): train both twins on the full official training list with the causal tokenizer (A58-T22), about 13 GPU hours. It measures the effect of the training data only. Claims C02 to C04 wait for it.
+  log: D:/thesis/runs/outputs/A58/T22/queue.log
+- Next: the owner decides on adoption. Then causal against noncausal tokenizer, if approved. Before the long-stream tests, check their held-out recordings against the official training list.
 
 ## Open owner questions
 

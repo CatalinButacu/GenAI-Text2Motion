@@ -1,0 +1,65 @@
+avatar:
+  gender: neutral
+  model_type: smplx
+  models_path: data/models/smplx_models
+  up_axis: z
+  use_pca: false
+data:
+  eval_protocol: official
+  fps: 20
+  max_motion_len: 196
+  min_motion_len: 40
+  mirror_augment: true
+  sources:
+  - humanml3d
+  track: hml3d263
+  train_list: train.txt
+device: cuda
+generator:
+  d_model: 320
+  dt_rank: 20
+  max_seq_len: 160
+  position: rotary
+  text_bias_std: 0.02
+  text_prefix_len: 48
+  use_end_token: true
+  use_kernel: true
+paths:
+  cache_dir: data/.cache
+  checkpoints_dir: runs/checkpoints
+  eval_matcher: data/models/evaluator/extracted/text_mot_match/model/finest.tar
+  eval_stats_dir: data/models/evaluator/extracted/Comp_v6_KLD005/meta
+  glove_dir: data/models/glove
+  hml3d_index_csv: data/HumanML3D_official/index.csv
+  hml3d_out_dir: runs/outputs/A58/T22/view
+  outputs_dir: runs/outputs
+  smplx_models: data/models/smplx_models
+  source_masters:
+    babel: data/BABEL_120fps
+    humman: data/HuMMan_120fps
+  texts_dir: data/HumanML3D_120fps/texts
+seed: 2026
+tokenizer:
+  kind: rvq
+  causal: true
+  quant_dropout: 0.0
+  downsample: 2
+  fsq_levels:
+  - 8
+  - 8
+  - 4
+  - 4
+  heading_correction: true
+  heading_weight: 0.01
+  num_quantizers: 8
+  width: 1024
+rvq_baseline:
+  width: 1024
+  downsample: 2
+  n_resblocks: 3
+  num_quantizers: 8
+  codebook_size: 1024
+  code_dim: 32
+  quant_dropout: 0.0
+text_encoder:
+  prefix_len: 48
