@@ -58,6 +58,7 @@ A58: fix the training stage. The generator does not yet have thesis quality (own
 - Owner decision, 2026-12-25: retrain both word-text twins with the corrected start. In a check of 200 steps, the new start removes the gradient fault in the Transformer (200 of 200 steps to 0 of 200).
 - Now: this retraining, Transformer first, then Mamba (A58-T19). The new twins replace the old ones only if neither twin gets worse, by the written limits.
   log: D:/thesis/runs/outputs/A58/T19/queue.log
+- Found before step 3: a usual penalty would not work. The averaged motion that the training loss sees crosses in 1.6% (Transformer) and 1.8% (Mamba) of frames, about as real motion. Generated validation motion crosses in 7.1% and 6.3% at guidance 6, and 4.3% and 4.0% without guidance. With real history, guidance 6 and two drawn codes it is 3.8% and 3.5%. So the penalty must act on guided, drawn motion. It can reach only part of the excess, because the rest appears when the model runs on its own output.
 - Next: apply the rule of A58-T19, then the crossing penalty trial on the chosen twins (A58-T18).
 
 ## Open owner questions
