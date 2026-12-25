@@ -51,13 +51,12 @@ A58: fix the training stage. The generator does not yet have thesis quality (own
 - Step 1, done, split result: caption words as text input, epoch 100, four fresh runs. Mamba passes the written rule: R@1 on detailed prompts 34.6% to 38.2%, on all prompts 36.6% to 39.5%, FID equal, jerk just inside the limit (0.909 to 0.939). The Transformer fails: detailed prompts 40.5% to 40.1%, jerk 0.909 to 0.980, crossing frames 6.4% to 7.4%, but FID improves from 0.326 to 0.217.
 - With words, the R@1 gap between the twins falls from 5.0 to 2.3 points. One training seed, so this is an observation, not a claim.
 - Owner decision, 2026-12-24: both twins use word-level text.
-- Now: step 2, pretraining on HumanML3D plus BABEL labels, then HumanML3D alone, with the same number of clips seen as step 1 (A58-T17). BABEL mostly adds precise labels: 79% of its clips come from recordings that HumanML3D training already uses.
-  log: D:/thesis/runs/outputs/A58/T17/queue.log
+- Step 2, done, negative: pretraining on HumanML3D plus BABEL labels, then HumanML3D alone, with about the same number of clips seen. Four fresh runs against the word-text twins. Detailed prompts do not improve (Mamba 38.2% to 38.3%, Transformer 40.1% to 38.9%). FID gets worse (0.279 to 0.329, 0.217 to 0.329), and crossing frames rise (6.1% to 6.7%, 7.4% to 8.7%). The word-text twins stay.
 - Fixed before step 2: a start from a checkpoint dropped the trained text encoder. The earlier fine-tunes of test 6 had this handicap.
-- Step 2, Mamba trained: single validation checks, stage 2 epoch 35: FID 0.325, R@1 39.5%, against 0.238 and 40.5% for the word-text Mamba. The rule is applied when both twins are done.
-- Step 2, Transformer: the first start crashed in the fourth batch. The padding slots of the word prefix start as exact zeros, so the bias of the text projection gets a gradient near 1e19 for two optimizer steps, and its norm overflowed. The norm now uses 64 bits. This stage runs without torch.compile, which fails on batches of short clips.
-- Open for the final twins: start the text bias above zero in both twins (`text_bias_std`). Not changed in step 2, to keep the comparison with the control.
-- Next: apply the rule of A58-T17, then the crossing penalty trial (A58-T18).
+- Fixed in step 2: empty word slots start as exact zeros, which overflowed the gradient norm in the Transformer. The norm now uses 64 bits.
+- Found: in the word-text Transformer the bias of the text projection has a larger gradient than all other weights together, at epochs 20, 60 and 100, so every measured step is clipped. In Mamba it stays small. The effect on quality is not measured. It is a possible unfairness in the twin comparison.
+- Open for the final twins: start the text bias above zero in both twins (`text_bias_std`). It needs a retraining of both twins, so the owner decides.
+- Next: the crossing penalty trial on the word-text twins (A58-T18).
 
 ## Open owner questions
 
