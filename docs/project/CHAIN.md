@@ -61,6 +61,7 @@ A58: fix the training stage. The generator does not yet have thesis quality (own
 - Found before step 3: a usual penalty would not work. The averaged motion that the training loss sees crosses in 1.6% (Transformer) and 1.8% (Mamba) of frames, about as real motion. Generated validation motion crosses in 7.1% and 6.3% at guidance 6, and 4.3% and 4.0% without guidance. With real history, guidance 6 and two drawn codes it is 3.8% and 3.5%. So the penalty must act on guided, drawn motion. It can reach only part of the excess, because the rest appears when the model runs on its own output.
 - Now: the crossing penalty trial on the adopted twins (A58-T18), with a plain fine-tune as control. Penalty weight 0.1, 10 epochs, four runs: each twin with and without the penalty. The last epoch is scored on four fresh runs.
   log: D:/thesis/runs/outputs/A58/T18/queue.log
+- Next (owner, 2026-12-25): stay causal. If the trial passes, adopt and freeze. If it fails, train both twins for up to 200 epochs with dropout inside the layers, because the twins memorise the training clips after about epoch 25 (A58-T20). Then freeze, one test pass, and the long-stream tests.
 
 ## Open owner questions
 
