@@ -59,7 +59,8 @@ A58: fix the training stage. The generator does not yet have thesis quality (own
 - Retraining done, adopted (A58-T19): both twins pass every written limit at common epoch 65. The gradient fault is gone (0 of 60 steps). Four fresh runs: Mamba FID 0.281, R@1 40.2%, jerk 0.946, crossing 6.4%; Transformer 0.223, 43.3%, 0.947, 7.1%. This fixes a fault. It is not a quality gain for Mamba.
 - Best twins now: a58_wordbias_{twin}_check065 (validation only). With the fix the R@1 gap is 3.1 points, against 2.3 before it. One seed, so this is an observation.
 - Found before step 3: a usual penalty would not work. The averaged motion that the training loss sees crosses in 1.6% (Transformer) and 1.8% (Mamba) of frames, about as real motion. Generated validation motion crosses in 7.1% and 6.3% at guidance 6, and 4.3% and 4.0% without guidance. With real history, guidance 6 and two drawn codes it is 3.8% and 3.5%. So the penalty must act on guided, drawn motion. It can reach only part of the excess, because the rest appears when the model runs on its own output.
-- Now: the crossing penalty trial on the adopted twins (A58-T18), with a plain fine-tune as control.
+- Now: the crossing penalty trial on the adopted twins (A58-T18), with a plain fine-tune as control. Penalty weight 0.1, 10 epochs, four runs: each twin with and without the penalty. The last epoch is scored on four fresh runs.
+  log: D:/thesis/runs/outputs/A58/T18/queue.log
 
 ## Open owner questions
 
