@@ -64,6 +64,9 @@ A58: fix the training stage. The generator does not yet have thesis quality (own
 - Test pass, done (A58-T21), once: Mamba FID 0.817, R@1 40.8%, crossing 2.7%; Transformer 0.486, 45.6%, 2.8%. Before (2026-12-22): 0.891, 39.8% and 0.754, 43.7%. Jerk falls from about 1.15 to 0.96 in both.
 - Paired against the old twins: the Transformer gain is clear (FID -0.27, R@1 +1.9 points). The Mamba gain in FID and R@1 is inconclusive. Real test motion: R@1 57.1%, crossing 1.0%.
 - Found: the Transformer gained more, so the FID gap grew from 0.14 to 0.33 [0.24; 0.44]. Claim C02 says that the FID ranking is unresolved. That no longer holds for these twins. The owner decides the claim text.
+- Found 2026-12-25 after an owner question: the November twins were much better on the same clips. Official validation list, 765 clips: November FID 0.168 (Transformer) and 0.177 (Mamba); now 0.624 and 0.956 (one run). November test FID was 0.085 and 0.110. Their weights are lost.
+- What changed since November: a causal tokenizer, 10 tokens per second instead of 5, and 15,740 training entries instead of 23,384. The share of each cause is not measured.
+- Our strict test list is not the official one: 4,860 of its 5,992 entries come from the official training list. So its scores cannot be compared with published papers. The strict validation list is small and differs strongly from the strict test list (real against real FID 10.4), so validation FID near 0.2 was too optimistic.
 - Studio has the new twins as a58-words. The live check is open.
 - Now: the owner decision on the claims, then the long-stream, real-time and memory tests (A58-T7).
 
