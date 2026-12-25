@@ -39,3 +39,13 @@ models:
     config: configs/generator/studio_a34/smooth.yaml
     ckpt: runs/checkpoints/generator/a34_transformer_check080.pt
     tokenizer_ckpt: runs/checkpoints/tokenizer/a34_rvq_check100.pt
+  - name: mamba
+    version: "a58-words"
+    config: configs/generator/studio_a58/words.yaml
+    ckpt: runs/checkpoints/generator/a58_ftcrossing_mamba_check010.pt
+    tokenizer_ckpt: runs/checkpoints/tokenizer/a34_rvq_check100.pt
+  - name: transformer
+    version: "a58-words"
+    config: configs/generator/studio_a58/words.yaml
+    ckpt: runs/checkpoints/generator/a58_ftcrossing_transformer_check010.pt
+    tokenizer_ckpt: runs/checkpoints/tokenizer/a34_rvq_check100.pt

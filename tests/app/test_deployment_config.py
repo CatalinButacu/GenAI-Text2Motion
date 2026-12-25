@@ -1,6 +1,8 @@
+import json
 from pathlib import Path
 
 import pytest
+import yaml
 
 from text2motion.app.cli import parse_request
 from text2motion.app.config.loading import load_config, load_service_config
@@ -73,7 +75,6 @@ def test_missing_model_selection_fails_loudly():
 
 
 def test_studio_heading_variant_is_distinct_with_the_same_weights(tmp_path):
-    import yaml
 
     from text2motion.studio.session.model_registry import load_model_registry
 
@@ -101,3 +102,15 @@ def test_studio_heading_variant_is_distinct_with_the_same_weights(tmp_path):
         assert load_config(target.config).tokenizer.stream_heading_correction
         smooth_target = next(e for e in models if e.key == name + ":a34-smooth")
         assert load_config(smooth_target.config).tokenizer.stream_drawn_codes == 2
+
+
+def test_studio_words_entry_streams_the_scored_recipe():
+    scored = yaml.safe_load(Path("configs/generator/a58/word_bias_crossing.yaml").read_text())
+    live = yaml.safe_load(Path("configs/generator/studio_a58/words.yaml").read_text())
+    assert live["tokenizer"].pop("stream_heading_correction") is True
+    assert live["tokenizer"].pop("stream_drawn_codes") == 2
+    assert live == scored
+    lock = json.loads(Path("docs/project/directions/A58/test_lock.json").read_text())
+    registry = yaml.safe_load(Path("configs/studio_thesis.yaml").read_text())
+    entries = {e["name"]: e["ckpt"] for e in registry["models"] if e["version"] == "a58-words"}
+    assert entries == lock["generators"]
