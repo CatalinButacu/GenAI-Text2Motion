@@ -61,7 +61,10 @@ A58: fix the training stage. The generator does not yet have thesis quality (own
 - Found before step 3: a usual penalty would not work. The averaged motion that the training loss sees crosses in 1.6% (Transformer) and 1.8% (Mamba) of frames, about as real motion. Generated validation motion crosses in 7.1% and 6.3% at guidance 6, and 4.3% and 4.0% without guidance. With real history, guidance 6 and two drawn codes it is 3.8% and 3.5%. So the penalty must act on guided, drawn motion. It can reach only part of the excess, because the rest appears when the model runs on its own output.
 - Crossing penalty, done, adopted (A58-T18): both twins pass every written limit. Four fresh runs against the start twins: crossing frames 7.1% to 4.1% (Transformer) and 6.4% to 4.0% (Mamba). The plain fine-tune stays at 6.7% and 6.3%, so the penalty causes the gain. FID, R@1 and jerk stay inside the limits. Real motion is 1.4%, so an excess remains. Cost: in the Transformer, R@1 falls 8.2 points on dance and 6.2 on wave captions, in all four runs. Mamba does not show this.
 - Best twins now: a58_ftcrossing_{twin}_check010 (validation only). The longer training (A58-T20) is not needed by the written rule and does not run.
-- Now: freeze the twins: one test pass, Studio, then the long-stream, real-time and memory tests (A58-T7).
+- Test pass, done (A58-T21), once: Mamba FID 0.817, R@1 40.8%, crossing 2.7%; Transformer 0.486, 45.6%, 2.8%. Before (2026-12-22): 0.891, 39.8% and 0.754, 43.7%. Jerk falls from about 1.15 to 0.96 in both.
+- Found: the Transformer gained more, so the FID gap grew from 0.14 to 0.33 [0.24; 0.44]. Claim C02 says that the FID ranking is unresolved. That no longer holds for these twins. The owner decides the claim text.
+- Studio has the new twins as a58-words. The live check is open.
+- Now: the owner decision on the claims, then the long-stream, real-time and memory tests (A58-T7).
 
 ## Open owner questions
 
