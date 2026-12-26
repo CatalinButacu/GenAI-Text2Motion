@@ -70,8 +70,9 @@ A58: fix the training stage. The generator does not yet have thesis quality (own
 - Studio has the new twins as a58-words. The live check is open.
 - Full official training list, done (A58-T22): the rule fails. FID on official validation, old list to full list: Transformer 0.717 to 0.718, Mamba 0.932 to 0.885, both inconclusive. Only the Mamba R@1 gain is clear (+3.4 points [1.1; 5.3]). More training data is not the main cause of the loss since November.
 - Found 2026-12-26 in the old logs: November used 8 clips per weight update, today 64, with the same learning rate. So November made 8 times more updates per epoch (2,802 against 350), and also 50% noise on whole past steps. At about 34,000 updates the Transformer has the same FID in both periods (0.76 without the noise, against 0.72 to 0.78 now). Mamba does not match (0.50 against 0.70 to 0.88), so something else also hurts Mamba. Old curves use 628 clips, new ones 765. This is a lead, not a proof.
-- Now: check the cost of the November recipe on the causal tokenizer (8 clips per update, 50% whole-step noise). The Transformer needs the compiler switched off at 8 clips per update, because of a PyTorch bug.
-- Next: the owner approves or refuses that training. Claims C02 to C04 wait for the final twins. Before the long-stream tests, check their held-out recordings against the official training list.
+- Now (owner, 2026-12-26): train both twins with the November recipe on the causal tokenizer (A58-T23), about 17 GPU hours: 8 clips per update, 50% whole-step noise, 60 epochs. It tests if the recipe restores the November quality.
+  log: D:/thesis/runs/outputs/A58/T23/queue.log
+- Next: score both twins against the A58-T22 twins, then the owner decides on adoption. Claims C02 to C04 wait for the final twins. Before the long-stream tests, check their held-out recordings against the official training list.
 
 ## Open owner questions
 
